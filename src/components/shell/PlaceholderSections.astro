@@ -7,6 +7,10 @@ import TechStack from '../sections/TechStack.astro';
 import Expertise from '../sections/Expertise.astro';
 import Highlights from '../sections/Highlights.astro';
 import About from '../about/About.astro';
+import ExperienceSection from '../sections/ExperienceSection.astro';
+import EventsSection from '../sections/EventsSection.astro';
+import Certificates from '../sections/Certificates.astro';
+import Testimonials from '../sections/Testimonials.astro';
 
 interface Props {
   sections: SectionId[];
@@ -27,6 +31,14 @@ const { sections, locale } = Astro.props;
       <Highlights locale={locale} index={i + 1} />
     ) : id === 'about' ? (
       <About locale={locale} index={i + 1} />
+    ) : id === 'experience' ? (
+      <ExperienceSection locale={locale} index={i + 1} />
+    ) : id === 'events' ? (
+      <EventsSection locale={locale} index={i + 1} />
+    ) : id === 'certificates' ? (
+      <Certificates locale={locale} index={i + 1} />
+    ) : id === 'testimonials' ? (
+      <Testimonials locale={locale} index={i + 1} />
     ) : (
       <section id={id} class="placeholder-section">
         <p class="eyebrow">{String(i + 1).padStart(2, '0')} · {t(locale, `nav.${id}` as const).toUpperCase()}</p>

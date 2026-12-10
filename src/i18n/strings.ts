@@ -88,6 +88,19 @@ const id = {
   'highlight.dataProjects': "Proyek data",
   'highlight.dashboards': "Dashboard live",
   'highlight.certificates': "Sertifikat",
+  'heading.experience': "Perjalanan *belajar & kerja*",
+  'heading.events': "Acara & *tonggak*",
+  'heading.certificates': "Sertifikat *terverifikasi*",
+  'heading.testimonials': "Dipercaya *oleh*",
+  'experience.tabs': "Jenis pengalaman",
+  'experience.education': "Pendidikan",
+  'experience.work': "Pekerjaan",
+  'experience.organization': "Organisasi",
+  'experience.present': "sekarang",
+  'events.label': "Galeri acara",
+  'certificates.count': "{n} dari {total} sertifikat",
+  'certificates.view': "Lihat kredensial",
+  'certificates.issuedBy': "Diterbitkan oleh",
 } as const;
 
 export type StringKey = keyof typeof id;
@@ -182,6 +195,19 @@ const en: Record<StringKey, string> = {
   'highlight.dataProjects': "Data projects",
   'highlight.dashboards': "Live dashboards",
   'highlight.certificates': "Certificates",
+  'heading.experience': "My *journey* so far",
+  'heading.events': "Events & *milestones*",
+  'heading.certificates': "Verified *certificates*",
+  'heading.testimonials': "Trusted *by*",
+  'experience.tabs': "Experience type",
+  'experience.education': "Education",
+  'experience.work': "Work",
+  'experience.organization': "Organizations",
+  'experience.present': "present",
+  'events.label': "Events gallery",
+  'certificates.count': "{n} of {total} certificates",
+  'certificates.view': "View credential",
+  'certificates.issuedBy': "Issued by",
 };
 
 export const strings: { id: Record<StringKey, string>; en: Record<StringKey, string> } = { id, en };

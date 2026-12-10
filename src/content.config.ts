@@ -2,9 +2,21 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
-// Single place that decides where each collection is loaded from
-// (Task 11 can switch this to tests/fixtures/content/<name> for CONTENT_FIXTURES=1).
-const contentBase = (name: string) => `./src/content/${name}`;
+import { existsSync } from 'node:fs';
+
+// Single place that decides where each collection is loaded from.
+// With CONTENT_FIXTURES=1 (the `build:fixtures` e2e build) a collection is read from
+// tests/fixtures/content/<name> when that folder exists; collections without a fixtures
+// folder (projects, tech, expertise, about) fall back to the real src/content/<name>,
+// so real content is never duplicated. Fixture folders exist only for the four data-gated
+// collections (experience, events, certificates, testimonials), which are empty in the real build.
+const contentBase = (name: string) => {
+  if (process.env.CONTENT_FIXTURES === '1') {
+    const fixtures = `./tests/fixtures/content/${name}`;
+    if (existsSync(fixtures)) return fixtures;
+  }
+  return `./src/content/${name}`;
+};
 // Entries are shared across locales by `slug`, so the id must come from the file name
 // (`<slug>.<locale>`), not from the `slug` data field (glob would otherwise collapse locales).
 const loader = (name: string) =>

@@ -1,0 +1,62 @@
+---
+import { getCollection } from 'astro:content';
+import { byLocale } from '../../lib/content';
+import { t, splitEmphasis, type Locale } from '../../lib/i18n';
+import { formatMonth } from '../../lib/dates';
+import './sections.css';
+import '../work/work.css';
+
+export interface Props {
+  locale: Locale;
+  index: number;
+}
+const { locale, index } = Astro.props;
+import WorkFilter from '../work/WorkFilter';
+const items = byLocale(await getCollection('certificates'), locale)
+  .map((e) => e.data)
+  .sort((a, b) => b.date.localeCompare(a.date));
+const categories = [...new Set(items.map((c) => c.category))];
+const labels = { all: t(locale, 'filter.all'), ...Object.fromEntries(categories.map((c) => [c, c])) };
+const eyebrow = `${String(index).padStart(2, '0')} · ${t(locale, 'nav.certificates').toUpperCase()}`;
+---
+
+{
+  items.length > 0 && (
+    <section id="certificates" class="sec" aria-labelledby="certificates-heading">
+      <p class="eyebrow">{eyebrow}</p>
+      <h2 id="certificates-heading" class="sec-heading">
+        {splitEmphasis(t(locale, 'heading.certificates')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}
+      </h2>
+      {categories.length > 1 && (
+        <WorkFilter
+          client:visible
+          labels={labels}
+          label={t(locale, 'filter.label')}
+          kinds={['all', ...categories]}
+          countTemplate={t(locale, 'certificates.count')}
+          total={items.length}
+          scope="#cert-grid"
+          item="[data-cert-card]"
+          attr="category"
+        />
+      )}
+      <ul id="cert-grid" class="cert-grid">
+        {items.map((c) => (
+          <li class="cert-card" data-cert-card data-category={c.category}>
+            <img src={c.image} alt="" width="320" height="200" loading="lazy" decoding="async" />
+            <div class="cert-body">
+              <p class="cert-cat">{c.category}</p>
+              <h3 class="cert-title">{c.title}</h3>
+              <p class="cert-meta">{t(locale, 'certificates.issuedBy')} {c.issuer} · {formatMonth(c.date, locale)}</p>
+              {c.url && (
+                <a class="cert-link" href={c.url} target="_blank" rel="noopener noreferrer">
+                  {t(locale, 'certificates.view')} <span aria-hidden="true">↗</span>
+                </a>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
