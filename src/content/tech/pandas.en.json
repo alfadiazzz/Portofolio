@@ -1,0 +1,8 @@
+{
+  "slug": "pandas",
+  "locale": "en",
+  "name": "pandas",
+  "category": "data",
+  "note": "Cleaning and analysing tabular data",
+  "icon": "pandas"
+}

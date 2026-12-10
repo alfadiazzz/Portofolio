@@ -1,0 +1,8 @@
+{
+  "slug": "vscode",
+  "locale": "en",
+  "name": "VS Code",
+  "category": "tools",
+  "note": "Code editor",
+  "icon": "vscode"
+}

@@ -1,0 +1,8 @@
+{
+  "slug": "python",
+  "locale": "en",
+  "name": "Python",
+  "category": "data",
+  "note": "Language for the data analysis in the Olist and HDI projects",
+  "icon": "python"
+}

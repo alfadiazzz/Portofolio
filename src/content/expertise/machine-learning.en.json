@@ -1,0 +1,15 @@
+{
+  "slug": "machine-learning",
+  "locale": "en",
+  "order": 4,
+  "title": "Machine learning (in progress)",
+  "description": "Statistics and machine learning are still in progress. What is documented in projects so far is basic statistics: correlation and simple linear regression to find deviating provinces.",
+  "stack": [
+    "scikit-learn",
+    "TensorFlow"
+  ],
+  "projects": [
+    "eda-ipm-kemiskinan-ump"
+  ],
+  "draft": true
+}

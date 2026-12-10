@@ -1,0 +1,8 @@
+{
+  "slug": "jupyter",
+  "locale": "id",
+  "name": "Jupyter",
+  "category": "data",
+  "note": "Notebook analisis di kedua proyek data",
+  "icon": "jupyter"
+}

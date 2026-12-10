@@ -1,0 +1,8 @@
+{
+  "slug": "git",
+  "locale": "en",
+  "name": "Git",
+  "category": "tools",
+  "note": "Version control",
+  "icon": "git"
+}

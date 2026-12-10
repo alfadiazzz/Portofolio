@@ -1,0 +1,8 @@
+{
+  "slug": "react",
+  "locale": "en",
+  "name": "React",
+  "category": "web",
+  "note": "PinjamLab interface (through Inertia)",
+  "icon": "react"
+}

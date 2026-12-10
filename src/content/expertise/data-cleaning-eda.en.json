@@ -1,0 +1,18 @@
+{
+  "slug": "data-cleaning-eda",
+  "locale": "en",
+  "order": 1,
+  "title": "Data cleaning & EDA",
+  "description": "Turning raw data into a sound base for analysis, for example BPS tables for 34 provinces (including merging the Papua split-off provinces back together) and Olist order data with explicit definitions for customers and time window. Then exploring it to find patterns and outliers.",
+  "stack": [
+    "Python",
+    "pandas",
+    "Jupyter",
+    "DuckDB"
+  ],
+  "projects": [
+    "eda-ipm-kemiskinan-ump",
+    "olist-ecommerce-analytics"
+  ],
+  "draft": true
+}

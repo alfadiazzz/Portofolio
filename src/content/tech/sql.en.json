@@ -1,0 +1,8 @@
+{
+  "slug": "sql",
+  "locale": "en",
+  "name": "SQL",
+  "category": "data",
+  "note": "CTEs, window functions and cohort logic in the Olist project",
+  "icon": "sql"
+}

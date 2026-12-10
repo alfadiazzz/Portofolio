@@ -1,0 +1,15 @@
+{
+  "slug": "sql-analytics",
+  "locale": "en",
+  "order": 2,
+  "title": "SQL analytics",
+  "description": "Answering business questions with SQL: CTEs, window functions (ROW_NUMBER, PERCENT_RANK), cohort analysis and RFM segmentation, with shared rules kept in one set of views.",
+  "stack": [
+    "SQL",
+    "DuckDB"
+  ],
+  "projects": [
+    "olist-ecommerce-analytics"
+  ],
+  "draft": true
+}

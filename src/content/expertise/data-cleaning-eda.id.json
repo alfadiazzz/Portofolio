@@ -1,0 +1,18 @@
+{
+  "slug": "data-cleaning-eda",
+  "locale": "id",
+  "order": 1,
+  "title": "Data cleaning & EDA",
+  "description": "Merapikan data mentah menjadi dasar analisis, misalnya tabel BPS 34 provinsi (termasuk menggabungkan kembali provinsi pemekaran Papua) dan data pesanan Olist dengan definisi pelanggan dan jangka waktu yang eksplisit. Lalu menjelajahinya untuk menemukan pola dan penyimpangan.",
+  "stack": [
+    "Python",
+    "pandas",
+    "Jupyter",
+    "DuckDB"
+  ],
+  "projects": [
+    "eda-ipm-kemiskinan-ump",
+    "olist-ecommerce-analytics"
+  ],
+  "draft": true
+}

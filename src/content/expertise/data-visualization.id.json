@@ -1,0 +1,17 @@
+{
+  "slug": "data-visualization",
+  "locale": "id",
+  "order": 3,
+  "title": "Visualisasi data & dasbor",
+  "description": "Menyajikan temuan lewat dasbor Streamlit interaktif dan grafik Plotly serta matplotlib, termasuk peta rasio UMP per provinsi.",
+  "stack": [
+    "Streamlit",
+    "Plotly",
+    "matplotlib"
+  ],
+  "projects": [
+    "olist-ecommerce-analytics",
+    "eda-ipm-kemiskinan-ump"
+  ],
+  "draft": true
+}

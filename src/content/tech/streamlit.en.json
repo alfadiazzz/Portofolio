@@ -1,0 +1,8 @@
+{
+  "slug": "streamlit",
+  "locale": "en",
+  "name": "Streamlit",
+  "category": "data",
+  "note": "Interactive dashboards for Olist and HDI",
+  "icon": "streamlit"
+}

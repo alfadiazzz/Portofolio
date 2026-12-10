@@ -1,0 +1,8 @@
+{
+  "slug": "php",
+  "locale": "id",
+  "name": "PHP",
+  "category": "web",
+  "note": "Bahasa di balik proyek Laravel",
+  "icon": "php"
+}

@@ -1,0 +1,8 @@
+{
+  "slug": "mysql",
+  "locale": "id",
+  "name": "MySQL",
+  "category": "data",
+  "note": "Basis data relasional",
+  "icon": "mysql"
+}

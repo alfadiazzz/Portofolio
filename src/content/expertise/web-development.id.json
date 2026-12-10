@@ -1,0 +1,20 @@
+{
+  "slug": "web-development",
+  "locale": "id",
+  "order": 5,
+  "title": "Web development (Laravel & React)",
+  "description": "Pengembangan web sebagai side quest: aplikasi Laravel dengan autentikasi dan peran, serta antarmuka React lewat Inertia, seperti PinjamLab, LogikaKu, Aplikasi Kasir, dan Perpustakaan.",
+  "stack": [
+    "Laravel",
+    "PHP",
+    "React",
+    "Tailwind CSS"
+  ],
+  "projects": [
+    "pinjamlab",
+    "logikaku",
+    "aplikasi-kasir",
+    "perpustakaan"
+  ],
+  "draft": true
+}

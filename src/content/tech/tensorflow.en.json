@@ -1,0 +1,8 @@
+{
+  "slug": "tensorflow",
+  "locale": "en",
+  "name": "TensorFlow",
+  "category": "data",
+  "note": "Machine learning, still in progress",
+  "icon": "tensorflow"
+}

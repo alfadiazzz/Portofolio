@@ -1,0 +1,8 @@
+{
+  "slug": "numpy",
+  "locale": "id",
+  "name": "NumPy",
+  "category": "data",
+  "note": "Komputasi numerik",
+  "icon": "numpy"
+}

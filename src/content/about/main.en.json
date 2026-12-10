@@ -1,0 +1,7 @@
+{
+  "slug": "main",
+  "locale": "en",
+  "heading": "About me",
+  "draft": true,
+  "body": "I am Muhammad Syahrial Alfadiaz (Diaz), an Information Technology Education student at the Faculty of Computer Science, Universitas Brawijaya, in Malang.\n\nI am working toward becoming a data analyst and data scientist (in progress). My current focus is data cleaning, EDA and visualization, plus statistics and machine learning, which I am still learning. As a side quest, I build web apps with Laravel and React.\n\nMy motto: \"In God we trust. All others must bring data.\" (W. Edwards Deming)."
+}

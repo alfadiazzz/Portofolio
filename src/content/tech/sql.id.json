@@ -1,0 +1,8 @@
+{
+  "slug": "sql",
+  "locale": "id",
+  "name": "SQL",
+  "category": "data",
+  "note": "CTE, window function, dan logika kohort di proyek Olist",
+  "icon": "sql"
+}

@@ -1,0 +1,8 @@
+{
+  "slug": "javascript",
+  "locale": "id",
+  "name": "JavaScript",
+  "category": "web",
+  "note": "Frontend LogikaKu tanpa langkah build",
+  "icon": "javascript"
+}

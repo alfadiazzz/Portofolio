@@ -1,0 +1,8 @@
+{
+  "slug": "postgresql",
+  "locale": "id",
+  "name": "PostgreSQL",
+  "category": "data",
+  "note": "Basis data relasional (Supabase di LogikaKu)",
+  "icon": "postgresql"
+}

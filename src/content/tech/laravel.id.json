@@ -1,0 +1,8 @@
+{
+  "slug": "laravel",
+  "locale": "id",
+  "name": "Laravel",
+  "category": "web",
+  "note": "Framework di PinjamLab, LogikaKu, Aplikasi Kasir, dan Perpustakaan",
+  "icon": "laravel"
+}

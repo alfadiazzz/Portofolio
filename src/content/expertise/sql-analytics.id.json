@@ -1,0 +1,15 @@
+{
+  "slug": "sql-analytics",
+  "locale": "id",
+  "order": 2,
+  "title": "SQL analytics",
+  "description": "Menjawab pertanyaan bisnis dengan SQL: CTE, window function (ROW_NUMBER, PERCENT_RANK), analisis kohort, dan segmentasi RFM, dengan aturan bersama di satu berkas view.",
+  "stack": [
+    "SQL",
+    "DuckDB"
+  ],
+  "projects": [
+    "olist-ecommerce-analytics"
+  ],
+  "draft": true
+}

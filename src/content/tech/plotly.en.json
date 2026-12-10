@@ -1,0 +1,8 @@
+{
+  "slug": "plotly",
+  "locale": "en",
+  "name": "Plotly",
+  "category": "data",
+  "note": "Interactive charts in the dashboards",
+  "icon": "plotly"
+}

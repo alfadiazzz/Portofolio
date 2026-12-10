@@ -1,0 +1,8 @@
+{
+  "slug": "javascript",
+  "locale": "en",
+  "name": "JavaScript",
+  "category": "web",
+  "note": "LogikaKu frontend with no build step",
+  "icon": "javascript"
+}

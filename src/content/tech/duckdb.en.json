@@ -1,0 +1,8 @@
+{
+  "slug": "duckdb",
+  "locale": "en",
+  "name": "DuckDB",
+  "category": "data",
+  "note": "SQL engine behind the Olist analysis",
+  "icon": "duckdb"
+}
