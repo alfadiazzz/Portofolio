@@ -1,6 +1,8 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const fixtures = process.env.CONTENT_FIXTURES === '1';
 
@@ -19,6 +21,32 @@ const site =
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : 'https://portofolio-alfadiaz.vercel.app');
 
+// `draft: true` is only a review marker: drafted text is published as-is. On a Vercel production
+// build, list the files still marked so they are not forgotten (a warning, never a failure).
+function draftWarning() {
+  return {
+    name: 'draft-warning',
+    hooks: {
+      'astro:build:start': ({ logger }) => {
+        if (process.env.VERCEL_ENV !== 'production') return;
+        const drafts = [];
+        const walk = (dir) => {
+          for (const e of readdirSync(dir, { withFileTypes: true })) {
+            const p = join(dir, e.name);
+            if (e.isDirectory()) walk(p);
+            else if (/\.(md|json)$/.test(e.name) && /^\s*"?draft"?\s*:\s*true\b/m.test(readFileSync(p, 'utf8'))) drafts.push(p);
+          }
+        };
+        walk('./src/content');
+        if (drafts.length)
+          logger.warn(
+            `${drafts.length} content file(s) still marked draft: true (published as written; review them, then set draft: false):\n  ${drafts.join('\n  ')}`,
+          );
+      },
+    },
+  };
+}
+
 // CONTENT_FIXTURES=1 builds against tests/fixtures/content into a separate dir (see src/content.config.ts).
 export default defineConfig({
   site,
@@ -27,6 +55,7 @@ export default defineConfig({
   ...(fixtures ? { cacheDir: './node_modules/.astro-fixtures' } : {}),
   integrations: [
     react(),
+    draftWarning(),
     sitemap({
       i18n: { defaultLocale: 'id', locales: { id: 'id-ID', en: 'en-US' } },
     }),
