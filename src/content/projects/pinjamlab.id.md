@@ -14,7 +14,7 @@ stack:
   - "Tailwind CSS"
   - "MariaDB / MySQL"
   - "Pest"
-role: "Proyek portofolio pribadi"
+role: "Aplikasi web Laravel + React"
 image: "/projects/pinjamlab.png"
 links:
   repo: "https://github.com/alfadiazzz/PinjamLab"
@@ -29,10 +29,6 @@ PinjamLab memindahkan pengajuan peminjaman lab komputer Filkom Universitas Brawi
 - Jadwal lab per minggu dengan status tiap sesi, dan pengajuan 1 sampai 3 sesi berurutan beserta surat BEM.
 - Alur persetujuan oleh admin (tinjau, setujui atau tolak), pengajuan kedaluwarsa otomatis lewat penjadwal Laravel, serta pembatalan dengan sanksi blokir.
 - Pengaturan aturan peminjaman, kalender akademik, dan notifikasi di dalam web.
-
-## Peran
-
-Proyek portofolio pribadi.
 
 ## Stack
 

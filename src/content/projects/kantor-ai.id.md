@@ -11,7 +11,7 @@ stack:
   - "Python"
   - "GitHub Actions"
   - "GitHub Pages"
-role: "Proyek pribadi"
+role: "Repositori agen AI, pemeriksa laporan & kantor 3D"
 image: "/projects/kantor-ai.png"
 links:
   repo: "https://github.com/alfadiazzz/kantor-ai"

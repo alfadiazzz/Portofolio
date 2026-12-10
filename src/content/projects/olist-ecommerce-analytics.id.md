@@ -63,7 +63,7 @@ Cakupan: pesanan terkirim Januari 2017 sampai Agustus 2018 di Olist, marketplace
 1. **Pertumbuhan mendatar.** Pendapatan R$ 13,2 juta dari 96,2 ribu pesanan, nilai pesanan rata-rata sekitar R$ 137. Pendapatan bulanan tumbuh sekitar 8 kali lipat selama 2017 dan memuncak saat Black Friday (R$ 988 ribu pada November 2017). Sepanjang 2018 tetap datar di R$ 0,83 sampai 0,98 juta per bulan. Lima kategori teratas menyumbang 40% pendapatan, dan negara bagian São Paulo saja 38%.
 2. **Hampir tidak ada yang membeli dua kali.** Hanya 3,0% dari 93,1 ribu pelanggan yang melakukan pesanan kedua. Jika dua pesanan di hari yang sama dihitung satu kunjungan, angkanya turun menjadi 2,2%. Rata-rata hanya 0,5% dari satu kohort bulanan yang memesan lagi di bulan berikutnya.
 3. **Keterlambatan menghancurkan rating.** 6,8% pesanan tiba setelah tanggal yang dijanjikan. Rata-rata rating 4,29 untuk pesanan tepat waktu, 3,29 untuk terlambat 1 sampai 3 hari, dan sekitar 1,7 untuk terlambat 8 hari atau lebih. Pesanan terlambat adalah 33% dari ulasan bintang 1 sampai 2, tetapi hanya 2% dari ulasan bintang 4 sampai 5.
-4. **Pendapatan bertumpu pada pembeli sekali jalan.** Pelanggan "At Risk" (belanja besar, lama tidak aktif) adalah 15% pelanggan dan menyumbang 29% pendapatan. Pelanggan dengan dua pesanan atau lebih hanya 3% pelanggan dan menyumbang 5% pendapatan.
+4. **Pendapatan tersebar pada pembeli sekali jalan.** Pelanggan "At Risk" (belanja besar, lama tidak aktif) adalah 15% pelanggan dan menyumbang 29% pendapatan. Pelanggan dengan dua pesanan atau lebih hanya 3% pelanggan dan menyumbang 5% pendapatan.
 
 ## Rekomendasi
 

@@ -63,7 +63,7 @@ Scope: delivered orders from Jan 2017 to Aug 2018 on Olist, a Brazilian marketpl
 1. **Growth has plateaued.** Revenue was R$ 13.2M from 96.2K orders, with an average order value of about R$ 137. Monthly revenue grew about 8x during 2017 and peaked at Black Friday (R$ 988K in Nov 2017). Through 2018 it stayed flat at R$ 0.83 to 0.98M a month. The top 5 categories bring 40% of revenue, and São Paulo state alone brings 38%.
 2. **Almost nobody buys twice.** Only 3.0% of 93.1K customers placed a second order. If two orders on the same day count as one visit, the figure drops to 2.2%. On average, only 0.5% of a monthly cohort orders again in the following month.
 3. **Late delivery destroys ratings.** 6.8% of orders arrived after the promised date. The average review score is 4.29 for on-time orders, 3.29 at 1 to 3 days late, and about 1.7 at 8+ days late. Late orders make up 33% of 1 to 2 star reviews but only 2% of 4 to 5 star reviews.
-4. **Revenue rests on one-time buyers.** "At Risk" customers (high spend, long inactive) are 15% of customers and bring 29% of revenue. Customers with two or more orders are only 3% of customers and bring 5% of revenue.
+4. **Revenue is spread across one-time buyers.** "At Risk" customers (high spend, long inactive) are 15% of customers and bring 29% of revenue. Customers with two or more orders are only 3% of customers and bring 5% of revenue.
 
 ## Recommendations
 

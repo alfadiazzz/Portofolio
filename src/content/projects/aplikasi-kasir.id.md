@@ -10,7 +10,7 @@ stack:
   - "Laravel"
   - "PHP"
   - "MySQL / MariaDB"
-role: "Proyek pribadi"
+role: "Aplikasi web Laravel"
 image: "/projects/aplikasi-kasir.png"
 links:
   repo: "https://github.com/alfadiazzz/aplikasi-kasir"

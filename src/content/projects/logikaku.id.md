@@ -13,7 +13,7 @@ stack:
   - "HTML"
   - "CSS"
   - "JavaScript"
-role: "Proyek pribadi"
+role: "Aplikasi web Laravel + Supabase"
 image: "/projects/logikaku.png"
 links:
   repo: "https://github.com/alfadiazzz/LogikaKu"

@@ -11,7 +11,7 @@ stack:
   - "Python"
   - "GitHub Actions"
   - "GitHub Pages"
-role: "Personal project"
+role: "AI agent repo, report checker & 3D office"
 image: "/projects/kantor-ai.png"
 links:
   repo: "https://github.com/alfadiazzz/kantor-ai"

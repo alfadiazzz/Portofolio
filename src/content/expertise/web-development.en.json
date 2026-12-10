@@ -3,7 +3,7 @@
   "locale": "en",
   "order": 5,
   "title": "Web development (Laravel & React)",
-  "description": "Web development as a side quest: Laravel apps with authentication and roles, and React interfaces through Inertia, such as PinjamLab, LogikaKu, Aplikasi Kasir and Perpustakaan.",
+  "description": "Web development as a side quest: Laravel apps such as LogikaKu (Laravel + Supabase, plain JavaScript frontend), Aplikasi Kasir (Laravel) and Perpustakaan (Laravel + JWT), plus PinjamLab, built with Laravel, React and Inertia.",
   "stack": [
     "Laravel",
     "PHP",
