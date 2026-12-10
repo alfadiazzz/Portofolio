@@ -78,6 +78,6 @@ const selfPath = Astro.url.pathname;
     <div id="top" class="page">
       <slot />
     </div>
-    <BottomBar client:load sections={sections} locale={locale} />
+    <BottomBar client:load sections={sections} locale={locale} base={navBase} />
   </body>
 </html>

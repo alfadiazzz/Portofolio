@@ -32,7 +32,7 @@ const eyebrow = `${String(index).padStart(2, '0')} · ${t(locale, 'nav.work').to
   <h2 id="work-heading" class="work-heading">
     {splitEmphasis(t(locale, 'heading.work')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}
   </h2>
-  <WorkFilter client:visible labels={labels} label={t(locale, 'filter.label')} kinds={[...kinds]} />
+  <WorkFilter client:visible labels={labels} label={t(locale, 'filter.label')} kinds={[...kinds]} countTemplate={t(locale, 'filter.count')} total={projects.length} />
   <div id="work-grid" class="work-grid">
     {projects.map((p, i) => <ProjectCard project={p} locale={locale} featured={i === 0} priority={i === 0} />)}
   </div>

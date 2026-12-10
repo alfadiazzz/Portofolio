@@ -118,3 +118,22 @@ test('Escape closes the mobile menu and refocuses the button', async ({ page }) 
   await expect(page.locator('[data-menu-panel]')).toBeHidden();
   await expect(page.locator('[data-menu-button]')).toBeFocused();
 });
+
+for (const [prefix, home] of [
+  ['', '/#work'],
+  ['/en', '/en/#work'],
+] as const) {
+  test(`key 1 on a project page navigates home to #work (${prefix || 'id'})`, async ({ page }) => {
+    await page.addInitScript(() => {
+      try {
+        sessionStorage.setItem('intro-seen', '1');
+      } catch {}
+    });
+    await page.goto(`${prefix}/projects/olist-ecommerce-analytics/`);
+    await page.locator('.bottom-bar').waitFor();
+    await expect(async () => {
+      await page.keyboard.press('1');
+      await expect(page).toHaveURL(new RegExp(`${home.replace('/', '\\/')}$`), { timeout: 1000 });
+    }).toPass();
+  });
+}

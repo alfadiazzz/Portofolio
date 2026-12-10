@@ -69,3 +69,19 @@ test('no horizontal overflow at 360px on home work and project page', async ({ p
     expect(over, url).toBeLessThanOrEqual(0);
   }
 });
+
+test('other pill shows only Kantor AI and announces the count', async ({ page }) => {
+  await page.goto('/');
+  const pill = page.locator('#work [data-filter="other"]');
+  await pill.scrollIntoViewIfNeeded();
+  await expect(async () => {
+    await pill.click();
+    await expect(pill).toHaveAttribute('aria-pressed', 'true');
+  }).toPass();
+  const visible = page.locator('#work [data-project-card]:visible');
+  await expect(visible).toHaveCount(1);
+  await expect(visible.first()).toContainText('Kantor AI');
+  await expect(page.locator('#work [data-project-card][data-kind="data"]').first()).toBeHidden();
+  await expect(page.locator('#work [data-project-card][data-kind="web"]').first()).toBeHidden();
+  await expect(page.locator('#work [data-filter-status]')).toHaveText(/^1 dari \d+ proyek$/);
+});

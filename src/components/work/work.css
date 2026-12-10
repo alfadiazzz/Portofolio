@@ -20,6 +20,9 @@
 .case-title em {
   font-style: italic;
 }
+:root:not(.js) .work-filter {
+  display: none;
+}
 .work-filter {
   display: flex;
   flex-wrap: wrap;
@@ -336,12 +339,4 @@
 .case-body img {
   max-width: 100%;
   height: auto;
-}
-
-/* Scroll-in: only when JS is on and motion is allowed; content is visible by default. */
-@media (prefers-reduced-motion: no-preference) {
-  .js .work-card[data-reveal='pending'] {
-    opacity: 0;
-    transform: translateY(24px);
-  }
 }

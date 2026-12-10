@@ -6,9 +6,11 @@ import { toggleTheme } from '../../lib/theme';
 interface Props {
   sections: SectionId[];
   locale: Locale;
+  /** Home path prefix for pages without section elements (e.g. project pages). */
+  base?: string;
 }
 
-export default function BottomBar({ sections, locale }: Props) {
+export default function BottomBar({ sections, locale, base = '' }: Props) {
   const [on, setOn] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
   const wantOn = useRef(false);
@@ -30,12 +32,14 @@ export default function BottomBar({ sections, locale }: Props) {
           target.scrollIntoView({
             behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
           });
+        } else if (id && base) {
+          location.href = `${base}#${id}`;
         }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [sections]);
+  }, [sections, base]);
 
   useEffect(() => () => audio.current?.pause(), []);
 
