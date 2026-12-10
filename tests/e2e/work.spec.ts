@@ -1,0 +1,71 @@
+import { test, expect } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem('intro-seen', '1');
+    } catch {}
+  });
+});
+
+test('first card is Olist (featured) and group projects are badged', async ({ page }) => {
+  await page.goto('/');
+  const cards = page.locator('#work [data-project-card]');
+  await expect(cards.first()).toContainText('Olist');
+  await expect(cards.first()).toHaveAttribute('data-featured', 'true');
+  expect(await cards.count()).toBeGreaterThanOrEqual(5);
+  await expect(page.locator('#work [data-group-badge]').first()).toContainText('Proyek kelompok');
+});
+
+test('all cards are visible without JavaScript', async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  await page.goto('/en/');
+  const cards = page.locator('#work [data-project-card]');
+  expect(await cards.count()).toBeGreaterThanOrEqual(5);
+  for (const c of await cards.all()) await expect(c).toBeVisible();
+  await ctx.close();
+});
+
+test('web pill hides both data cards; all restores', async ({ page }) => {
+  await page.goto('/');
+  const data = page.locator('#work [data-project-card][data-kind="data"]');
+  expect(await data.count()).toBe(2);
+  const pill = page.locator('#work [data-filter="web"]');
+  await pill.scrollIntoViewIfNeeded(); // client:visible hydrates on scroll
+  await expect(async () => {
+    await pill.click();
+    await expect(pill).toHaveAttribute('aria-pressed', 'true');
+  }).toPass();
+  await expect(data.first()).toBeHidden();
+  await expect(data.nth(1)).toBeHidden();
+  await expect(page.locator('#work [data-project-card][data-kind="web"]').first()).toBeVisible();
+  await page.locator('#work [data-filter="all"]').click();
+  await expect(data.first()).toBeVisible();
+});
+
+test('project page shows findings and live link (id)', async ({ page }) => {
+  await page.goto('/projects/olist-ecommerce-analytics/');
+  await expect(page.locator('h1')).toContainText('Olist');
+  await expect(page.locator('[data-findings]')).toContainText('3,0%');
+  const live = page.locator('a[data-link="live"]');
+  await expect(live).toHaveAttribute('href', /streamlit\.app/);
+  await expect(live).toHaveAttribute('target', '_blank');
+  await expect(live).toHaveAttribute('rel', /noopener/);
+  await expect(page.locator('a[data-back]')).toHaveAttribute('href', '/#work');
+});
+
+test('project page (en) uses en strings and back link', async ({ page }) => {
+  await page.goto('/en/projects/olist-ecommerce-analytics/');
+  await expect(page.locator('[data-findings]')).toContainText('3.0%');
+  await expect(page.locator('a[data-back]')).toHaveAttribute('href', '/en/#work');
+});
+
+test('no horizontal overflow at 360px on home work and project page', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const url of ['/', '/projects/olist-ecommerce-analytics/']) {
+    await page.goto(url);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(over, url).toBeLessThanOrEqual(0);
+  }
+});

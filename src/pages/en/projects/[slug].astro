@@ -1,0 +1,28 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import CaseStudy from '../../../components/work/CaseStudy.astro';
+import { getVisibleSections } from '../../../lib/sections';
+import { byLocale } from '../../../lib/content';
+import { switchLocalePath } from '../../../lib/i18n';
+
+export async function getStaticPaths() {
+  const projects = byLocale(await getCollection('projects'), 'en');
+  return projects.map((project) => ({ params: { slug: project.data.slug }, props: { project } }));
+}
+const { project } = Astro.props;
+const sections = await getVisibleSections('en');
+---
+
+<BaseLayout
+  locale="en"
+  title={`${project.data.title} · Portofolio`}
+  description={project.data.summary}
+  alternatePath={switchLocalePath(Astro.url.pathname, 'id')}
+  sections={sections}
+  navBase="/en/"
+>
+  <main>
+    <CaseStudy project={project} locale="en" />
+  </main>
+</BaseLayout>

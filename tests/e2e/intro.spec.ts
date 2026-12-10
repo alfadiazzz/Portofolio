@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 /** Islands hydrated and their effects (key handlers) attached. */
 async function hydrated(page: Page) {
-  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
+  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]:not([client="visible"])'));
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
 

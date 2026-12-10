@@ -1,0 +1,39 @@
+---
+import { getCollection } from 'astro:content';
+import { byLocale, sortProjects } from '../../lib/content';
+import { t, splitEmphasis, type Locale } from '../../lib/i18n';
+import ProjectCard from './ProjectCard.astro';
+import WorkFilter from './WorkFilter';
+import './work.css';
+
+export interface Props {
+  locale: Locale;
+  /** 1-based position among visible sections, for the eyebrow number. */
+  index: number;
+}
+const { locale, index } = Astro.props;
+const projects = sortProjects(
+  byLocale(await getCollection('projects'), locale).map((entry) => ({ entry, ...entry.data })),
+).map((x) => x.entry);
+const kinds = (['all', 'data', 'web', 'other'] as const).filter(
+  (k) => k === 'all' || projects.some((p) => p.data.kind === k),
+);
+const labels = {
+  all: t(locale, 'filter.all'),
+  data: t(locale, 'filter.data'),
+  web: t(locale, 'filter.web'),
+  other: t(locale, 'filter.other'),
+};
+const eyebrow = `${String(index).padStart(2, '0')} · ${t(locale, 'nav.work').toUpperCase()}`;
+---
+
+<section id="work" class="work" aria-labelledby="work-heading">
+  <p class="eyebrow">{eyebrow}</p>
+  <h2 id="work-heading" class="work-heading">
+    {splitEmphasis(t(locale, 'heading.work')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}
+  </h2>
+  <WorkFilter client:visible labels={labels} label={t(locale, 'filter.label')} kinds={[...kinds]} />
+  <div id="work-grid" class="work-grid">
+    {projects.map((p, i) => <ProjectCard project={p} locale={locale} featured={i === 0} priority={i === 0} />)}
+  </div>
+</section>

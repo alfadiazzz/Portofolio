@@ -1,0 +1,72 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { t, type Locale } from '../../lib/i18n';
+
+export interface Props {
+  project: CollectionEntry<'projects'>;
+  locale: Locale;
+  featured?: boolean;
+  /** Eager-load the image (first card only). */
+  priority?: boolean;
+}
+const { project, locale, featured = false, priority = false } = Astro.props;
+const d = project.data;
+const href = `${locale === 'en' ? '/en' : ''}/projects/${d.slug}/`;
+const ext = { target: '_blank', rel: 'noopener noreferrer' };
+const linkKeys = ['live', 'repo', 'notebook'] as const;
+---
+
+<article
+  class:list={['work-card', { 'work-card--featured': featured }]}
+  data-project-card
+  data-kind={d.kind}
+  data-featured={featured ? 'true' : 'false'}
+>
+  <a class="work-card-media" href={href} tabindex="-1" aria-hidden="true">
+    <img
+      src={d.image}
+      alt=""
+      width={featured ? 1600 : 800}
+      height={featured ? 1000 : 500}
+      loading={priority ? 'eager' : 'lazy'}
+      decoding="async"
+    />
+  </a>
+  <div class="work-card-body">
+    <p class="work-card-meta">
+      <span>{t(locale, `project.kind.${d.kind}` as const)}</span>
+      {d.group && <span class="work-badge" data-group-badge>{t(locale, 'project.group')}</span>}
+    </p>
+    <h3 class="work-card-title"><a href={href}>{d.title}</a></h3>
+    <p class="work-card-summary">{d.summary}</p>
+    {
+      featured && d.findings && d.findings.length > 0 && (
+        <dl class="work-findings" data-findings>
+          {d.findings.map((f) => (
+            <div>
+              <dt class="work-finding-value">{f.value}</dt>
+              <dd class="work-finding-label">{f.label}</dd>
+            </div>
+          ))}
+        </dl>
+      )
+    }
+    <ul class="work-chips" aria-label={t(locale, 'project.stack')}>
+      {d.stack.map((s) => <li>{s}</li>)}
+    </ul>
+    <p class="work-card-links">
+      <a class="work-cta" href={href}>{t(locale, 'project.view')} <span aria-hidden="true">→</span></a>
+      {
+        featured &&
+          linkKeys.map(
+            (k) =>
+              d.links[k] && (
+                <a class="work-link" href={d.links[k]} {...ext}>
+                  {t(locale, `project.${k}` as const)} ↗
+                </a>
+              ),
+          )
+      }
+    </p>
+  </div>
+</article>

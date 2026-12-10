@@ -1,7 +1,8 @@
 ---
-// Temporary anchors; later tasks replace each with the real section.
+// Renders the real component for sections that have one; temporary anchors for the rest.
 import type { SectionId } from '../../lib/content';
 import { t, type Locale } from '../../lib/i18n';
+import WorkSection from '../work/WorkSection.astro';
 
 interface Props {
   sections: SectionId[];
@@ -11,10 +12,14 @@ const { sections, locale } = Astro.props;
 ---
 
 {
-  sections.map((id, i) => (
-    <section id={id} class="placeholder-section">
-      <p class="eyebrow">{String(i + 1).padStart(2, '0')} · {t(locale, `nav.${id}` as const).toUpperCase()}</p>
-      <h2>{t(locale, `nav.${id}` as const)}</h2>
-    </section>
-  ))
+  sections.map((id, i) =>
+    id === 'work' ? (
+      <WorkSection locale={locale} index={i + 1} />
+    ) : (
+      <section id={id} class="placeholder-section">
+        <p class="eyebrow">{String(i + 1).padStart(2, '0')} · {t(locale, `nav.${id}` as const).toUpperCase()}</p>
+        <h2>{t(locale, `nav.${id}` as const)}</h2>
+      </section>
+    ),
+  )
 }

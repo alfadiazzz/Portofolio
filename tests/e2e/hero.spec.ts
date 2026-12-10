@@ -70,7 +70,7 @@ test.describe('reduced motion', () => {
   test('ribbon stays static, photo visible', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('[data-hero-photo]')).toBeVisible();
-    await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
+    await page.waitForFunction(() => !document.querySelector('astro-island[ssr]:not([client="visible"])'));
     await page.waitForTimeout(500);
     await expect(page.locator('[data-ribbon]')).toHaveAttribute('data-ribbon', 'static');
   });

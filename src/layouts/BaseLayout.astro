@@ -20,9 +20,11 @@ export interface Props {
   alternatePath: string;
   /** Visible section ids in page order (drives nav and keyboard jumps). */
   sections?: SectionId[];
+  /** Prefix for nav anchors on non-home pages ("/" or "/en/"). */
+  navBase?: string;
 }
 
-const { locale, title, description, alternatePath, sections = [] } = Astro.props;
+const { locale, title, description, alternatePath, sections = [], navBase = '' } = Astro.props;
 const other = locale === 'id' ? 'en' : 'id';
 const selfPath = Astro.url.pathname;
 ---
@@ -70,7 +72,7 @@ const selfPath = Astro.url.pathname;
   <body>
     <IntroGate client:load locale={locale} />
     <CodeRain client:idle />
-    <PillNav client:load sections={sections} locale={locale}>
+    <PillNav client:load sections={sections} locale={locale} base={navBase}>
       <LangToggle locale={locale} />
     </PillNav>
     <div id="top" class="page">

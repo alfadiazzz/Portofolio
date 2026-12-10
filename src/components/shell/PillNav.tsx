@@ -7,10 +7,12 @@ import ThemeToggle from './ThemeToggle';
 interface Props {
   sections: SectionId[];
   locale: Locale;
+  /** Prefix for in-page links when rendered outside the home page, e.g. "/" or "/en/". */
+  base?: string;
   children?: ReactNode; // language toggle (rendered by Astro)
 }
 
-export default function PillNav({ sections, locale, children }: Props) {
+export default function PillNav({ sections, locale, base = '', children }: Props) {
   const [active, setActive] = useState<SectionId | null>(null);
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLElement | null>(null);
@@ -43,14 +45,14 @@ export default function PillNav({ sections, locale, children }: Props) {
   return (
     <header className="pill-wrap">
       <nav className="pill" aria-label={t(locale, 'nav.primary')}>
-        <a className="pill-logo" href="#top" aria-label={t(locale, 'nav.home')}>
+        <a className="pill-logo" href={`${base}#top`} aria-label={t(locale, 'nav.home')}>
           <LogoA size={30} />
         </a>
         <ul className="pill-items">
           {sections.map((s) => (
             <li key={s}>
               <a
-                href={`#${s}`}
+                href={`${base}#${s}`}
                 data-nav-item
                 aria-current={active === s ? 'true' : undefined}
                 className={active === s ? 'is-active' : undefined}
@@ -63,7 +65,7 @@ export default function PillNav({ sections, locale, children }: Props) {
         <div className="pill-tools">
           {children}
           <ThemeToggle label={t(locale, 'theme.toggle')} />
-          <a className="say-hi" href="#contact">
+          <a className="say-hi" href={`${base}#contact`}>
             {t(locale, 'cta.sayHi')} <span aria-hidden="true">↗</span>
           </a>
           <details className="menu-details" open={open}>
@@ -86,13 +88,13 @@ export default function PillNav({ sections, locale, children }: Props) {
               <ul>
                 {sections.map((s) => (
                   <li key={s}>
-                    <a href={`#${s}`} data-menu-item onClick={() => setOpen(false)}>
+                    <a href={`${base}#${s}`} data-menu-item onClick={() => setOpen(false)}>
                       {t(locale, `nav.${s}` as const)}
                     </a>
                   </li>
                 ))}
                 <li>
-                  <a href="#contact" className="say-hi" onClick={() => setOpen(false)}>
+                  <a href={`${base}#contact`} className="say-hi" onClick={() => setOpen(false)}>
                     {t(locale, 'cta.sayHi')} ↗
                   </a>
                 </li>

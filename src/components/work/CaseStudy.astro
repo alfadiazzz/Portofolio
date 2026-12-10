@@ -1,0 +1,77 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { render } from 'astro:content';
+import { t, type Locale } from '../../lib/i18n';
+import './work.css';
+
+export interface Props {
+  project: CollectionEntry<'projects'>;
+  locale: Locale;
+}
+const { project, locale } = Astro.props;
+const d = project.data;
+const { Content } = await render(project);
+const back = `${locale === 'en' ? '/en' : ''}/#work`;
+const ext = { target: '_blank', rel: 'noopener noreferrer' };
+const linkKeys = ['live', 'repo', 'notebook'] as const;
+---
+
+<article class="case">
+  <a class="case-back" href={back} data-back>← {t(locale, 'project.back')}</a>
+  <p class="eyebrow">{t(locale, `project.kind.${d.kind}` as const).toUpperCase()}{d.group ? ` · ${t(locale, 'project.group').toUpperCase()}` : ''}</p>
+  <h1 class="case-title">{d.title}</h1>
+  <p class="case-lede">{d.summary}</p>
+
+  <div class="case-meta">
+    <div>
+      <h2>{t(locale, 'project.role')}</h2>
+      <p>{d.role}</p>
+    </div>
+    <div>
+      <h2>{t(locale, 'project.stack')}</h2>
+      <ul class="work-chips">{d.stack.map((s) => <li>{s}</li>)}</ul>
+    </div>
+  </div>
+
+  <p class="case-links">
+    {
+      linkKeys.map(
+        (k) =>
+          d.links[k] && (
+            <a href={d.links[k]} data-link={k} {...ext}>
+              {t(locale, `project.${k}` as const)} ↗
+            </a>
+          ),
+      )
+    }
+  </p>
+
+  <img class="case-hero" src={d.image} alt="" width="1600" height="1000" decoding="async" />
+
+  {
+    d.question && (
+      <div class="case-question">
+        <h2 class="case-section-label">{t(locale, 'project.question')}</h2>
+        <p>{d.question}</p>
+      </div>
+    )
+  }
+
+  {
+    d.findings && d.findings.length > 0 && (
+      <>
+        <h2 class="case-section-label">{t(locale, 'project.findings')}</h2>
+        <dl class="work-findings" data-findings>
+          {d.findings.map((f) => (
+            <div>
+              <dt class="work-finding-value">{f.value}</dt>
+              <dd class="work-finding-label">{f.label}</dd>
+            </div>
+          ))}
+        </dl>
+      </>
+    )
+  }
+
+  <div class="case-body"><Content /></div>
+</article>

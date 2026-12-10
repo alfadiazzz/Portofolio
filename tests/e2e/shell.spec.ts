@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 
 /** Wait until every Astro island has hydrated (keyboard handlers are attached then). */
 async function hydrated(page: Page) {
-  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
+  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]:not([client="visible"])'));
   // React 19 hydrates concurrently: `ssr` is dropped before effects (key handlers) have run.
   await page.evaluate(
     () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 50)))),
