@@ -65,7 +65,7 @@ test('highlights: computed numbers are in the HTML without JS', async ({ browser
   await ctx.close();
 });
 
-test('highlights count up to the final value with JS', async ({ page }) => {
+test('highlights: final value is present with JS after scrolling into view', async ({ page }) => {
   await page.goto('/');
   await page.locator('#highlights').scrollIntoViewIfNeeded();
   await expect(page.locator('#highlights [data-highlight="projects"] dd')).toHaveText('7');

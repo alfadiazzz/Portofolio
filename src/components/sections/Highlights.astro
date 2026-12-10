@@ -38,26 +38,50 @@ const eyebrow = `${String(index).padStart(2, '0')} · ${t(locale, 'nav.highlight
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const els = document.querySelectorAll<HTMLElement>('#highlights [data-count]');
+
+  // Numbers already on screen at load keep their SSR value (no count-up).
+  const inViewAtLoad = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    return r.bottom > 0 && r.top < innerHeight;
+  };
+
+  const countUp = (el: HTMLElement) => {
+    const end = Number(el.dataset.count);
+    try {
+      const state = { v: 0 };
+      // Reset to 0 only now, at the moment the animation actually starts.
+      el.textContent = '0';
+      gsap.to(state, {
+        v: end,
+        duration: 1.4,
+        ease: 'power2.out',
+        onUpdate: () => {
+          try {
+            el.textContent = String(Math.round(state.v));
+          } catch {
+            el.textContent = String(end);
+          }
+        },
+        onComplete: () => (el.textContent = String(end)),
+      });
+    } catch {
+      el.textContent = String(end);
+    }
+  };
+
   if (!reduce && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
           if (!e.isIntersecting) continue;
           io.unobserve(e.target);
-          const el = e.target as HTMLElement;
-          const end = Number(el.dataset.count);
-          const state = { v: 0 };
-          gsap.to(state, {
-            v: end,
-            duration: 1.4,
-            ease: 'power2.out',
-            onUpdate: () => (el.textContent = String(Math.round(state.v))),
-            onComplete: () => (el.textContent = String(end)),
-          });
+          countUp(e.target as HTMLElement);
         }
       },
       { threshold: 0.4 },
     );
-    els.forEach((el) => io.observe(el));
+    els.forEach((el) => {
+      if (!inViewAtLoad(el)) io.observe(el);
+    });
   }
 </script>
