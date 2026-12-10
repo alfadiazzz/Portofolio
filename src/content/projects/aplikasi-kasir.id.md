@@ -31,7 +31,3 @@ Satu server Laravel untuk semua perangkat di toko: laptop atau tablet kasir untu
 ## Stack
 
 Laravel, PHP, MySQL / MariaDB.
-
-## Tautan
-
-- [Repositori](https://github.com/alfadiazzz/aplikasi-kasir)

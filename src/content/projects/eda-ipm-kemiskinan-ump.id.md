@@ -32,12 +32,6 @@ findings:
 role: "Pembersihan data, analisis, dan dasbor"
 ---
 
-![IPM vs kemiskinan](/projects/eda-ipm-vs-miskin.png)
-
-## Pertanyaan
-
-Apakah provinsi dengan IPM tinggi juga punya kemiskinan rendah dan upah minimum tinggi, dan provinsi mana yang menyimpang dari pola itu?
-
 ## Data
 
 - **Sumber:** tabel statistik BPS untuk IPM (metode baru), persentase penduduk miskin, garis kemiskinan, UMP, inflasi bulanan, dan jumlah penduduk. Rincian dan tautan tiap tabel ada di repositori.
@@ -56,12 +50,6 @@ Apakah provinsi dengan IPM tinggi juga punya kemiskinan rendah dan upah minimum 
 2. **IPM tidak sejalan dengan upah minimum relatif terhadap biaya hidup** (r = −0,07). Lima dari enam provinsi **Sulawesi** menetapkan UMP 6,2 sampai 7,5 kali garis kemiskinan, melampaui DKI Jakarta (6,1×). Sebaliknya, **Jawa** punya rata-rata IPM tertinggi tetapi rasio UMP terendah (4,3×).
 3. **UMP riil naik sekitar 40% selama 2015 sampai 2024**, tetapi relatif terhadap garis kemiskinan, UMP **mencapai puncak pada 2020** (5,2×), lalu turun ke 4,6× pada 2024, sedikit di bawah level 2015 (4,7×).
 
-![Peta rasio UMP terhadap garis kemiskinan](/projects/eda-peta-rasio-ump.png)
+<img src="/projects/eda-ipm-vs-miskin.png" alt="IPM vs kemiskinan" width="1600" height="978" loading="lazy" decoding="async" />
 
 **Keterbatasan:** analisis ini korelasional, bukan sebab-akibat, dengan sampel kecil (n = 34). Garis kemiskinan dihitung per orang, sedangkan UMP adalah upah satu pekerja, jadi rasionya hanya untuk membandingkan provinsi satu dengan lainnya. UMP hanya berlaku untuk pekerja formal, dan BPS tidak menerbitkan UMP 2017.
-
-## Tautan
-
-- [Dasbor interaktif](https://eda-ipm-kemiskinan-ump-w2n7afd2pueuwe3ewowz7f.streamlit.app/)
-- [Notebook analisis](https://github.com/alfadiazzz/eda-ipm-kemiskinan-ump/blob/main/notebooks/analisis.ipynb)
-- [Repositori](https://github.com/alfadiazzz/eda-ipm-kemiskinan-ump)

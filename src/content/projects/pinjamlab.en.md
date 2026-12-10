@@ -33,7 +33,3 @@ PinjamLab moves computer-lab booking requests at Filkom Universitas Brawijaya on
 ## Stack
 
 Laravel, Inertia, React, TypeScript, Tailwind CSS, Laravel Fortify, MariaDB / MySQL, Pest.
-
-## Links
-
-- [Repository](https://github.com/alfadiazzz/PinjamLab)

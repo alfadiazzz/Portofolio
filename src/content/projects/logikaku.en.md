@@ -23,8 +23,6 @@ group: false
 
 An interactive **logic and algorithm** learning tool for vocational high school (SMK) grade X TKJ and RPL students. It covers lessons, interactive exercises, quizzes, flowcharts and progress tracking. The interface is in Indonesian.
 
-![LogikaKu landing page](/projects/logikaku.png)
-
 ## Features
 
 - 10 structured modules.
@@ -37,8 +35,3 @@ An interactive **logic and algorithm** learning tool for vocational high school 
 ## Stack
 
 Laravel 13, PHP 8.3+, Supabase (Postgres), HTML, CSS, JavaScript.
-
-## Links
-
-- [Live demo](https://alfadiazzz.github.io/LogikaKu/)
-- [Repository](https://github.com/alfadiazzz/LogikaKu)

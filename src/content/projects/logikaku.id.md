@@ -23,8 +23,6 @@ group: false
 
 Media belajar **logika dan algoritma** interaktif untuk siswa SMK kelas X TKJ dan RPL. Mencakup materi, latihan interaktif, kuis, flowchart, dan rekap progres.
 
-![Halaman utama LogikaKu](/projects/logikaku.png)
-
 ## Fitur
 
 - 10 modul terstruktur.
@@ -37,8 +35,3 @@ Media belajar **logika dan algoritma** interaktif untuk siswa SMK kelas X TKJ da
 ## Stack
 
 Laravel 13, PHP 8.3+, Supabase (Postgres), HTML, CSS, JavaScript.
-
-## Tautan
-
-- [Demo langsung](https://alfadiazzz.github.io/LogikaKu/)
-- [Repositori](https://github.com/alfadiazzz/LogikaKu)

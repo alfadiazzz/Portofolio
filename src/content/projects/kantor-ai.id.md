@@ -20,8 +20,6 @@ group: false
 
 Kantor AI adalah tim agen AI yang diorganisasi dalam departemen. Seorang Manajer membagi tugas ke departemen Kuliah, Coding, Kerja, Maintenance, LogikaKu, Kebersihan, dan Trading, dan setiap tugas meninggalkan satu berkas laporan di repositori.
 
-![Kantor 3D](/projects/kantor-ai.png)
-
 ## Fitur
 
 - Arsip laporan dan aturan penulisan laporan, dengan daftar karyawan dalam `karyawan.json`.
@@ -31,7 +29,3 @@ Kantor AI adalah tim agen AI yang diorganisasi dalam departemen. Seorang Manajer
 ## Stack
 
 Three.js, Python, GitHub Actions, GitHub Pages.
-
-## Tautan
-
-- [Repositori](https://github.com/alfadiazzz/kantor-ai)

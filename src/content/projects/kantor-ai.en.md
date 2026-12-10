@@ -20,8 +20,6 @@ group: false
 
 Kantor AI ("AI Office") is a team of AI agents organized into departments. A Manager hands out tasks to the Study (Kuliah), Coding, Work (Kerja), Maintenance, LogikaKu, Cleaning (Kebersihan) and Trading departments, and every task leaves one report file in the repository.
 
-![3D office](/projects/kantor-ai.png)
-
 ## Features
 
 - An archive of reports and the rules for writing them, with the staff list in `karyawan.json`.
@@ -31,7 +29,3 @@ Kantor AI ("AI Office") is a team of AI agents organized into departments. A Man
 ## Stack
 
 Three.js, Python, GitHub Actions, GitHub Pages.
-
-## Links
-
-- [Repository](https://github.com/alfadiazzz/kantor-ai)

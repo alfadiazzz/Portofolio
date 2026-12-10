@@ -19,7 +19,7 @@ links:
 locale: "en"
 title: "HDI, Poverty and Minimum Wage across 34 Provinces"
 summary: "Exploratory analysis of BPS data across 34 Indonesian provinces (2015 to 2024): do provinces with a high HDI also have low poverty and higher minimum wages?"
-question: "Do provinces with a high HDI also have low poverty and a high minimum wage, and which provinces deviate from that pattern?"
+question: "Do provinces with a high HDI (IPM, the Human Development Index) also have low poverty and a high minimum wage (UMP), and which provinces deviate from that pattern?"
 findings:
   - value: "r = −0.68"
     label: "HDI vs poverty (2024): high HDI goes with low poverty"
@@ -31,12 +31,6 @@ findings:
     label: "minimum wage vs poverty line at the 2020 peak, down to 4.6× in 2024"
 role: "Data cleaning, analysis and dashboard"
 ---
-
-![HDI vs poverty](/projects/eda-ipm-vs-miskin.png)
-
-## Question
-
-Do provinces with a high HDI (IPM, the Human Development Index) also have low poverty and a high minimum wage (UMP), and which provinces deviate from that pattern?
 
 ## Data
 
@@ -56,12 +50,6 @@ Do provinces with a high HDI (IPM, the Human Development Index) also have low po
 2. **HDI does not go with the minimum wage relative to living costs** (r = −0.07). Five of the six **Sulawesi** provinces set a minimum wage of 6.2 to 7.5 times the poverty line, above DKI Jakarta (6.1×). By contrast, **Java** has the highest average HDI but the lowest wage ratio (4.3×).
 3. **The real minimum wage rose about 40% over 2015 to 2024**, but relative to the poverty line it **peaked in 2020** (5.2×), then fell to 4.6× in 2024, slightly below the 2015 level (4.7×).
 
-![Map of minimum wage to poverty line ratio](/projects/eda-peta-rasio-ump.png)
+<img src="/projects/eda-ipm-vs-miskin.png" alt="HDI vs poverty" width="1600" height="978" loading="lazy" decoding="async" />
 
 **Limitations:** the analysis is correlational, not causal, with a small sample (n = 34). The poverty line is per person while the minimum wage is one worker's wage, so the ratio only compares provinces with each other. The minimum wage applies only to formal workers, and BPS did not publish a 2017 minimum wage.
-
-## Links
-
-- [Interactive dashboard](https://eda-ipm-kemiskinan-ump-w2n7afd2pueuwe3ewowz7f.streamlit.app/)
-- [Analysis notebook](https://github.com/alfadiazzz/eda-ipm-kemiskinan-ump/blob/main/notebooks/analisis.ipynb)
-- [Repository](https://github.com/alfadiazzz/eda-ipm-kemiskinan-ump)

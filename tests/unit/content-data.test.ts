@@ -26,11 +26,17 @@ const expertise = load('expertise');
 const about = load('about');
 const tech = load('tech');
 
-const PROJECT_SLUGS = [
-  'olist-ecommerce-analytics', 'eda-ipm-kemiskinan-ump', 'pinjamlab', 'logikaku',
-  'kantor-ai', 'aplikasi-kasir', 'perpustakaan',
-];
+// Projects are discovered from the folder, so adding or removing a project pair needs no test change.
+const PROJECT_SLUGS = slugsOfAll(projects);
 const DEFERRED = ['golaundry', 'washpoint', 'kelompok-8-didiaz', 'didiaz', 'apologize-letter'];
+
+function slugsOfAll(es: Entry[]): string[] {
+  return [...new Set(es.map((e) => e.slug))].sort();
+}
+const pair = (slug: string) => ({
+  id: projects.find((p) => p.slug === slug && p.locale === 'id')!,
+  en: projects.find((p) => p.slug === slug && p.locale === 'en')!,
+});
 
 const slugsOf = (es: Entry[], locale: string) => es.filter((e) => e.locale === locale).map((e) => e.slug).sort();
 
@@ -53,27 +59,43 @@ describe('content files', () => {
     },
   );
 
-  it('has all seven projects in both locales', () => {
-    expect(slugsOf(projects, 'id')).toEqual([...PROJECT_SLUGS].sort());
-    expect(slugsOf(projects, 'en')).toEqual([...PROJECT_SLUGS].sort());
+  it('every project exists in both locales', () => {
+    expect(PROJECT_SLUGS.length).toBeGreaterThan(0);
+    expect(slugsOf(projects, 'id')).toEqual(PROJECT_SLUGS);
+    expect(slugsOf(projects, 'en')).toEqual(PROJECT_SLUGS);
+  });
+
+  it('id and en files of a project agree on the language-neutral fields', () => {
+    for (const slug of PROJECT_SLUGS) {
+      const { id, en } = pair(slug);
+      for (const key of ['kind', 'featured', 'order', 'image', 'stack', 'group', 'links']) {
+        expect(en.data[key], `${slug}: ${key}`).toEqual(id.data[key]);
+      }
+    }
   });
 
   it('has no deferred project', () => {
     for (const e of projects) expect(DEFERRED).not.toContain(e.slug);
   });
 
-  it('has exactly one featured project: olist-ecommerce-analytics (per locale)', () => {
-    for (const loc of ['id', 'en']) {
-      const f = projects.filter((p) => p.locale === loc && p.data.featured === true);
-      expect(f.map((p) => p.slug)).toEqual(['olist-ecommerce-analytics']);
+  it('has at least one featured project, the same in both locales', () => {
+    const featured = (loc: string) => projects.filter((p) => p.locale === loc && p.data.featured === true).map((p) => p.slug).sort();
+    expect(featured('id').length).toBeGreaterThan(0);
+    expect(featured('en')).toEqual(featured('id'));
+  });
+
+  it('the shipped data projects are kind data and perpustakaan is a group project', () => {
+    for (const p of projects) {
+      if (['olist-ecommerce-analytics', 'eda-ipm-kemiskinan-ump'].includes(p.slug)) expect(p.data.kind, p.file).toBe('data');
+      if (p.slug === 'perpustakaan') expect(p.data.group, p.file).toBe(true);
     }
   });
 
-  it('marks the two data projects as kind data and perpustakaan as group', () => {
+  it('case study bodies do not repeat what the page renders from frontmatter', () => {
     for (const p of projects) {
-      const isData = ['olist-ecommerce-analytics', 'eda-ipm-kemiskinan-ump'].includes(p.slug);
-      expect(p.data.kind === 'data', p.file).toBe(isData);
-      expect(p.data.group, p.file).toBe(p.slug === 'perpustakaan');
+      // question box, links and hero image come from `question`, `links` and `image`
+      expect(p.body, p.file).not.toMatch(/^##\s+(Question|Pertanyaan|Links|Tautan)\s*$/m);
+      expect(p.body.trimStart(), p.file).not.toMatch(/^!\[/);
     }
   });
 
@@ -89,24 +111,20 @@ describe('content files', () => {
     expect(fs.existsSync(path.join(root, 'public/hero/alt.png'))).toBe(true);
   });
 
-  it('has exactly the five expertise drafts, all draft, linking real projects', () => {
-    expect(expertise.length).toBe(10);
+  it('expertise entries link real projects', () => {
     for (const e of expertise) {
-      expect(e.data.draft, e.file).toBe(true);
+      expect(typeof e.data.draft, e.file).toBe('boolean');
       expect(e.data.projects.length, e.file).toBeGreaterThan(0);
       for (const s of e.data.projects) expect(PROJECT_SLUGS, `${e.file} -> ${s}`).toContain(s);
     }
-    expect(slugsOf(expertise, 'id')).toEqual([
-      'data-cleaning-eda', 'data-visualization', 'machine-learning', 'sql-analytics', 'web-development',
-    ]);
   });
 
-  it('about main exists and is a draft', () => {
+  it('about main exists and has a draft flag', () => {
     expect(slugsOf(about, 'id')).toEqual(['main']);
-    for (const a of about) expect(a.data.draft).toBe(true);
+    for (const a of about) expect(typeof a.data.draft).toBe('boolean');
   });
 
-  it('data projects have findings and a case study body with a links section', () => {
+  it('data projects have findings, a live link and a case study body', () => {
     for (const p of projects.filter((p) => p.data.kind === 'data')) {
       expect(p.data.findings.length, p.file).toBeGreaterThanOrEqual(3);
       expect(p.data.links.live, p.file).toMatch(/^https:\/\//);

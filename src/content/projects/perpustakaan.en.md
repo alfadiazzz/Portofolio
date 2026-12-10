@@ -26,7 +26,3 @@ A library management app with user and admin roles and JWT authentication. Built
 ## Stack
 
 Laravel, JWT.
-
-## Links
-
-- [Repository](https://github.com/alfadiazzz/perpustakaan)

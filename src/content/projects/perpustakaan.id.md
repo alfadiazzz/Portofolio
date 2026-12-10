@@ -26,7 +26,3 @@ Aplikasi manajemen perpustakaan dengan peran pengguna dan admin serta autentikas
 ## Stack
 
 Laravel, JWT.
-
-## Tautan
-
-- [Repositori](https://github.com/alfadiazzz/perpustakaan)

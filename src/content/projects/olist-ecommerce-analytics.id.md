@@ -34,12 +34,6 @@ findings:
 role: "Analisis, SQL, dan dasbor"
 ---
 
-![Dasbor Olist E-Commerce Analytics](/projects/olist-dashboard.png)
-
-## Pertanyaan
-
-Apa yang mendorong pendapatan, mengapa pelanggan tidak kembali, dan bagaimana keterlambatan pengiriman merusak rating?
-
 ## Data
 
 - **Sumber:** [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), sekitar 100 ribu pesanan dalam 9 tabel, lisensi CC BY-NC-SA 4.0. Data mentah tidak disertakan di repo.
@@ -51,7 +45,7 @@ Apa yang mendorong pendapatan, mengapa pelanggan tidak kembali, dan bagaimana ke
 
 ## Metode
 
-- Query SQL (DuckDB) dengan CTE, window function (`ROW_NUMBER`, `PERCENT_RANK`) dan logika kohort. Aturan bersama ada di satu berkas, `00_base.sql`, dan setiap analisis membaca dari view-nya.
+- [Query SQL](https://github.com/alfadiazzz/olist-ecommerce-analytics/tree/main/sql) (DuckDB) dengan CTE, window function (`ROW_NUMBER`, `PERCENT_RANK`) dan logika kohort. Aturan bersama ada di satu berkas, `00_base.sql`, dan setiap analisis membaca dari view-nya.
 - Segmentasi RFM: Recency dan Monetary diberi skor 1 sampai 5 berdasarkan persentil. Karena kebanyakan pelanggan hanya memesan sekali, Frequency memakai skor tetap: 1, 2, atau 3+ pesanan.
 - Dasbor Streamlit + Plotly yang membaca berkas Parquet kecil hasil ekspor SQL, plus notebook analisis dengan matplotlib.
 - 25 tes pytest, termasuk pemeriksaan kewajaran pada angka data asli.
@@ -71,10 +65,3 @@ Cakupan: pesanan terkirim Januari 2017 sampai Agustus 2018 di Olist, marketplace
 2. Tandai pesanan yang kemungkinan melewati estimasi pengiriman, beri tahu pelanggan lebih awal, dan tawarkan voucher kecil. Pesanan terlambat kehilangan 1 sampai 2,6 poin rating.
 3. Jalankan kampanye win-back untuk pelanggan "At Risk" dan penawaran pembelian kedua untuk "New High-Value". Keduanya bersama adalah 30% pelanggan dan 58% pendapatan.
 4. Perlakukan Black Friday sebagai playbook (kalender kampanye, stok, logistik) dan terapkan ke puncak musiman lain. Itu satu-satunya bulan yang menembus dataran 2018.
-
-## Tautan
-
-- [Dasbor interaktif](https://olist-ecommerce-analytics-dw9lqbcdzqsap7tthyiftx.streamlit.app/)
-- [Notebook analisis](https://github.com/alfadiazzz/olist-ecommerce-analytics/blob/main/notebooks/analysis.ipynb)
-- [Query SQL](https://github.com/alfadiazzz/olist-ecommerce-analytics/tree/main/sql)
-- [Repositori](https://github.com/alfadiazzz/olist-ecommerce-analytics)

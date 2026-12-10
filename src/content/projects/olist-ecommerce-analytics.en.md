@@ -34,12 +34,6 @@ findings:
 role: "Analysis, SQL and dashboard"
 ---
 
-![Olist E-Commerce Analytics dashboard](/projects/olist-dashboard.png)
-
-## Question
-
-What drives revenue, why do customers not come back, and how do late deliveries hurt ratings?
-
 ## Data
 
 - **Source:** [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), about 100K orders in 9 tables, licensed CC BY-NC-SA 4.0. The raw data is not included in the repo.
@@ -51,7 +45,7 @@ What drives revenue, why do customers not come back, and how do late deliveries 
 
 ## Method
 
-- SQL queries (DuckDB) using CTEs, window functions (`ROW_NUMBER`, `PERCENT_RANK`) and cohort logic. Shared rules live in one file, `00_base.sql`, and every analysis reads from its views.
+- [SQL queries](https://github.com/alfadiazzz/olist-ecommerce-analytics/tree/main/sql) (DuckDB) using CTEs, window functions (`ROW_NUMBER`, `PERCENT_RANK`) and cohort logic. Shared rules live in one file, `00_base.sql`, and every analysis reads from its views.
 - RFM segmentation: Recency and Monetary are scored 1 to 5 by percentile. Because most customers order only once, Frequency uses fixed scores: 1, 2, or 3+ orders.
 - A Streamlit + Plotly dashboard that reads small Parquet files exported from the SQL results, plus an analysis notebook with matplotlib.
 - 25 pytest tests, including sanity checks on the real numbers.
@@ -71,10 +65,3 @@ Scope: delivered orders from Jan 2017 to Aug 2018 on Olist, a Brazilian marketpl
 2. Flag orders likely to miss their delivery estimate, notify the customer early and offer a small voucher. Late orders lose 1 to 2.6 rating points.
 3. Run a win-back campaign for "At Risk" customers and a second-purchase offer for "New High-Value" customers. Together they are 30% of customers and 58% of revenue.
 4. Treat Black Friday as a playbook (campaign calendar, stock, logistics) and apply it to other seasonal peaks. It was the only month that broke the 2018 plateau.
-
-## Links
-
-- [Interactive dashboard](https://olist-ecommerce-analytics-dw9lqbcdzqsap7tthyiftx.streamlit.app/)
-- [Analysis notebook](https://github.com/alfadiazzz/olist-ecommerce-analytics/blob/main/notebooks/analysis.ipynb)
-- [SQL queries](https://github.com/alfadiazzz/olist-ecommerce-analytics/tree/main/sql)
-- [Repository](https://github.com/alfadiazzz/olist-ecommerce-analytics)

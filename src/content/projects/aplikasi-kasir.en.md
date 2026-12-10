@@ -31,7 +31,3 @@ One Laravel server for every device in the shop: a cashier laptop or tablet for 
 ## Stack
 
 Laravel, PHP, MySQL / MariaDB.
-
-## Links
-
-- [Repository](https://github.com/alfadiazzz/aplikasi-kasir)

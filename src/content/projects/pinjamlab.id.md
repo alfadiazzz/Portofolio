@@ -33,7 +33,3 @@ PinjamLab memindahkan pengajuan peminjaman lab komputer Filkom Universitas Brawi
 ## Stack
 
 Laravel, Inertia, React, TypeScript, Tailwind CSS, Laravel Fortify, MariaDB / MySQL, Pest.
-
-## Tautan
-
-- [Repositori](https://github.com/alfadiazzz/PinjamLab)
