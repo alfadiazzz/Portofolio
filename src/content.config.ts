@@ -1,0 +1,130 @@
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+// Single place that decides where each collection is loaded from
+// (Task 11 can switch this to tests/fixtures/content/<name> for CONTENT_FIXTURES=1).
+const contentBase = (name: string) => `./src/content/${name}`;
+// Entries are shared across locales by `slug`, so the id must come from the file name
+// (`<slug>.<locale>`), not from the `slug` data field (glob would otherwise collapse locales).
+const loader = (name: string) =>
+  glob({
+    pattern: '**/*.{md,json}',
+    base: contentBase(name),
+    generateId: ({ entry }) => entry.replace(/\.(md|json)$/, ''),
+  });
+
+const locale = z.enum(['id', 'en']);
+
+const projects = defineCollection({
+  loader: loader('projects'),
+  schema: z.object({
+    slug: z.string(),
+    locale,
+    title: z.string(),
+    kind: z.enum(['data', 'web', 'other']),
+    featured: z.boolean(),
+    order: z.number(),
+    summary: z.string(),
+    question: z.string().optional(),
+    findings: z.array(z.object({ value: z.string(), label: z.string() })).optional(),
+    stack: z.array(z.string()),
+    role: z.string(),
+    image: z.string(),
+    links: z.object({
+      repo: z.string().optional(),
+      live: z.string().optional(),
+      notebook: z.string().optional(),
+    }),
+    group: z.boolean(),
+  }),
+});
+
+const tech = defineCollection({
+  loader: loader('tech'),
+  schema: z.object({
+    slug: z.string(),
+    locale,
+    name: z.string(),
+    category: z.enum(['data', 'web', 'tools']),
+    note: z.string(),
+    icon: z.string(),
+  }),
+});
+
+const expertise = defineCollection({
+  loader: loader('expertise'),
+  schema: z.object({
+    slug: z.string(),
+    locale,
+    order: z.number(),
+    title: z.string(),
+    description: z.string(),
+    stack: z.array(z.string()),
+    projects: z.array(z.string()),
+    draft: z.boolean(),
+  }),
+});
+
+const experience = defineCollection({
+  loader: loader('experience'),
+  schema: z.object({
+    slug: z.string(),
+    locale,
+    type: z.enum(['education', 'work', 'organization']),
+    title: z.string(),
+    place: z.string(),
+    start: z.string().regex(/^\d{4}-\d{2}$/),
+    end: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+    description: z.string(),
+  }),
+});
+
+const certificates = defineCollection({
+  loader: loader('certificates'),
+  schema: z.object({
+    slug: z.string(),
+    locale,
+    title: z.string(),
+    issuer: z.string(),
+    date: z.string(),
+    category: z.string(),
+    image: z.string(),
+    url: z.string().optional(),
+  }),
+});
+
+const events = defineCollection({
+  loader: loader('events'),
+  schema: z.object({
+    slug: z.string(),
+    locale,
+    title: z.string(),
+    date: z.string(),
+    image: z.string(),
+  }),
+});
+
+const testimonials = defineCollection({
+  loader: loader('testimonials'),
+  schema: z.object({
+    slug: z.string(),
+    locale,
+    quote: z.string(),
+    name: z.string(),
+    role: z.string(),
+  }),
+});
+
+const about = defineCollection({
+  loader: loader('about'),
+  schema: z.object({
+    slug: z.string(),
+    locale,
+    heading: z.string(),
+    body: z.string(),
+    draft: z.boolean(),
+  }),
+});
+
+export const collections = { projects, tech, expertise, experience, certificates, events, testimonials, about };
