@@ -99,7 +99,7 @@ const certificates = defineCollection({
     locale,
     title: z.string(),
     issuer: z.string(),
-    date: z.string(),
+    date: z.string().regex(MONTH_RE),
     category: z.string(),
     image: z.string(),
     url: z.string().optional(),
@@ -112,7 +112,7 @@ const events = defineCollection({
     slug: z.string(),
     locale,
     title: z.string(),
-    date: z.string(),
+    date: z.string().regex(MONTH_RE),
     image: z.string(),
   }),
 });
