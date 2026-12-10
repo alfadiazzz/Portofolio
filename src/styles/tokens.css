@@ -1,0 +1,21 @@
+:root,
+[data-theme='dark'] {
+  --bg: #0a0a0a;
+  --fg: #f2f0ea;
+  --muted: #8a8a85;
+  --line: #262624;
+  --accent: #d6ff3f;
+  --font-display: 'Anton', 'Bebas Neue', Impact, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --bg: #f1f1ee;
+  --fg: #111110;
+  --muted: #6b6b66;
+  --line: #d8d8d3;
+  --accent: #3f5a00;
+  color-scheme: light;
+}

@@ -1,0 +1,35 @@
+---
+import '@fontsource/anton/400.css';
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/700.css';
+import '../styles/global.css';
+
+export interface Props {
+  locale: 'id' | 'en';
+  title: string;
+  description: string;
+  /** Path of the same page in the other locale, e.g. "/en/" or "/". */
+  alternatePath: string;
+}
+
+const { locale, title, description, alternatePath } = Astro.props;
+const other = locale === 'id' ? 'en' : 'id';
+const selfPath = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang={locale} data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="alternate" hreflang={locale} href={selfPath} />
+    <link rel="alternate" hreflang={other} href={alternatePath} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
