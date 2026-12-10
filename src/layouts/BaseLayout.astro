@@ -10,6 +10,7 @@ import PillNav from '../components/shell/PillNav';
 import LangToggle from '../components/shell/LangToggle.astro';
 import CodeRain from '../components/shell/CodeRain';
 import BottomBar from '../components/shell/BottomBar';
+import IntroGate from '../components/intro/IntroGate';
 
 export interface Props {
   locale: 'id' | 'en';
@@ -36,13 +37,38 @@ const selfPath = Astro.url.pathname;
     <link rel="alternate" hreflang={locale} href={selfPath} />
     <link rel="alternate" hreflang={other} href={alternatePath} />
     <script is:inline>
-      try {
-        var th = localStorage.getItem('theme');
-        if (th === 'light' || th === 'dark') document.documentElement.setAttribute('data-theme', th);
-      } catch (e) {}
+      (function () {
+        var d = document.documentElement;
+        d.classList.add('js');
+        try {
+          var th = localStorage.getItem('theme');
+          if (th === 'light' || th === 'dark') d.setAttribute('data-theme', th);
+        } catch (e) {}
+        // Intro: once per browser session. The overlay is display:none unless this class is set.
+        var seen = null;
+        try {
+          seen = sessionStorage.getItem('intro-seen');
+        } catch (e) {}
+        if (seen) return;
+        var reduce = false;
+        try {
+          reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        } catch (e) {}
+        d.classList.add('intro-pending');
+        if (reduce) d.classList.add('intro-reduced');
+        // Safety net: never keep the page covered if the intro script throws or fails to load.
+        setTimeout(function () {
+          if (!d.classList.contains('intro-pending')) return;
+          try {
+            sessionStorage.setItem('intro-seen', '1');
+          } catch (e) {}
+          d.classList.remove('intro-pending', 'intro-reduced');
+        }, reduce ? 300 : 4500);
+      })();
     </script>
   </head>
   <body>
+    <IntroGate client:load locale={locale} />
     <CodeRain client:idle />
     <PillNav client:load sections={sections} locale={locale}>
       <LangToggle locale={locale} />

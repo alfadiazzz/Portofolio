@@ -1,8 +1,21 @@
 import { test, expect, type Page } from '@playwright/test';
 
+// The intro overlay (tests/e2e/intro.spec.ts) would cover the shell; mark it as already seen.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem('intro-seen', '1');
+    } catch {}
+  });
+});
+
 /** Wait until every Astro island has hydrated (keyboard handlers are attached then). */
 async function hydrated(page: Page) {
   await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
+  // React 19 hydrates concurrently: `ssr` is dropped before effects (key handlers) have run.
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 50)))),
+  );
 }
 
 test('theme toggle sets light and survives reload', async ({ page }) => {

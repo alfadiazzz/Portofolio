@@ -1,0 +1,76 @@
+/* Intro overlay: hidden unless the head script marked this visit as needing the intro,
+   so visitors without JavaScript (or with a failed script) always see the page. */
+.intro-overlay {
+  display: none;
+}
+
+html.intro-pending {
+  overflow: hidden;
+}
+
+html.intro-pending .intro-overlay {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #fff; /* brand moment: white regardless of theme */
+  overflow: hidden;
+}
+
+.intro-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  background: #d9d9d6;
+}
+
+.intro-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.intro-skip {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid #111;
+  border-radius: 999px;
+  background: #fff;
+  color: #111;
+  font: 700 0.75rem/1 var(--font-mono, monospace);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.intro-skip:hover {
+  background: #111;
+  color: #fff;
+}
+.intro-skip:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 3px;
+}
+
+/* Reduced motion: no shard sequence, just a short fade of the white screen. */
+html.intro-reduced .intro-overlay {
+  animation: intro-fade 0.28s ease forwards;
+}
+html.intro-reduced .intro-svg {
+  display: none;
+}
+@keyframes intro-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+main:focus {
+  outline: none;
+}
