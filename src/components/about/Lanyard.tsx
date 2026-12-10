@@ -9,9 +9,12 @@ interface Props {
   labelBack?: string;
 }
 
-const W = 352; // stage reference width (px); the stage is centred, so x = width / 2
-const STRAP_SEGS = 9;
-const STRAP_LEN = 200; // anchor -> clip
+// Coordinates: x is relative to the stage centre (CSS puts the origin at left:50%, so the pose
+// stays centred through resize with no JS); y is relative to the stage top.
+const ABOVE = 120; // strap runs this far above the stage, faded out by a CSS mask
+const ANCHOR_Y = -ABOVE;
+const STRAP_SEGS = 14;
+const STRAP_LEN = 320; // anchor -> clip (clip rests at y = STRAP_LEN - ABOVE = 200)
 const CARD_COM = 150; // clip -> card centre of mass
 const STATIC_TILT = 4; // degrees
 const DRAG_THRESHOLD = 5;
@@ -22,12 +25,13 @@ const pathOf = (pts: { x: number; y: number }[]) =>
   pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
 
 /** Static pose: strap hangs at the tilt angle, card rotated to match. */
-function staticPose(w: number) {
+function staticPose() {
   const a = (STATIC_TILT * Math.PI) / 180;
-  const ax = w / 2;
-  const clip = { x: ax + Math.sin(a) * STRAP_LEN, y: Math.cos(a) * STRAP_LEN };
-  return { anchor: { x: ax, y: 0 }, clip, angle: STATIC_TILT };
+  const clip = { x: Math.sin(a) * STRAP_LEN, y: ANCHOR_Y + Math.cos(a) * STRAP_LEN };
+  return { anchor: { x: 0, y: ANCHOR_Y }, clip, angle: STATIC_TILT };
 }
+const staticPath = (s: ReturnType<typeof staticPose>) =>
+  `M${s.anchor.x} ${s.anchor.y} L${s.clip.x.toFixed(1)} ${s.clip.y.toFixed(1)}`;
 
 export default function Lanyard({ photo, name, role, labelFront, labelBack }: Props) {
   const [side, setSide] = useState<'front' | 'back'>('front');
@@ -41,9 +45,8 @@ export default function Lanyard({ photo, name, role, labelFront, labelBack }: Pr
 
   const flip = () => setSide((s) => (s === 'front' ? 'back' : 'front'));
 
-  const w0 = W;
-  const s0 = staticPose(w0);
-  const d0 = `M${s0.anchor.x} 0 L${s0.clip.x.toFixed(1)} ${s0.clip.y.toFixed(1)}`;
+  const s0 = staticPose();
+  const d0 = staticPath(s0);
   const t0 = `translate(${s0.clip.x.toFixed(1)}px, ${s0.clip.y.toFixed(1)}px) rotate(${STATIC_TILT}deg)`;
 
   useEffect(() => {
@@ -58,23 +61,24 @@ export default function Lanyard({ photo, name, role, labelFront, labelBack }: Pr
       const physics = !mqNarrow.matches && !mqReduce.matches;
       setMode(physics ? 'on' : 'off');
       if (!physics) {
-        const w = el.clientWidth;
-        const s = staticPose(w);
-        strap.current?.setAttribute('d', `M${s.anchor.x} 0 L${s.clip.x.toFixed(1)} ${s.clip.y.toFixed(1)}`);
-        stitch.current?.setAttribute('d', `M${s.anchor.x} 0 L${s.clip.x.toFixed(1)} ${s.clip.y.toFixed(1)}`);
+        const s = staticPose();
+        strap.current?.setAttribute('d', staticPath(s));
+        stitch.current?.setAttribute('d', staticPath(s));
         cardEl.style.transform = `translate(${s.clip.x.toFixed(1)}px, ${s.clip.y.toFixed(1)}px) rotate(${s.angle}deg)`;
         cleanup = () => {};
         return;
       }
 
-      const ax = () => el.clientWidth / 2;
       const segLen = STRAP_LEN / STRAP_SEGS;
       // strap points 0..STRAP_SEGS (last = clip), then card centre of mass.
       const pts: P[] = [];
       const lens: number[] = [];
-      const x0 = ax();
-      for (let i = 0; i <= STRAP_SEGS; i++) pts.push({ x: x0, y: i * segLen, px: x0, py: i * segLen });
-      pts.push({ x: x0, y: STRAP_LEN + CARD_COM, px: x0, py: STRAP_LEN + CARD_COM });
+      for (let i = 0; i <= STRAP_SEGS; i++) {
+        const y = ANCHOR_Y + i * segLen;
+        pts.push({ x: 0, y, px: 0, py: y });
+      }
+      const comY = ANCHOR_Y + STRAP_LEN + CARD_COM;
+      pts.push({ x: 0, y: comY, px: 0, py: comY });
       for (let i = 1; i < pts.length; i++) lens.push(i === pts.length - 1 ? CARD_COM : segLen);
       const total = lens.reduce((a, b) => a + b, 0);
       // Initial nudge so it settles from a slight sway rather than being dead still.
@@ -110,8 +114,8 @@ export default function Lanyard({ photo, name, role, labelFront, labelBack }: Pr
           p.x += vx;
           p.y += vy + g;
         }
-        pts[0].x = pts[0].px = ax();
-        pts[0].y = pts[0].py = 0;
+        pts[0].x = pts[0].px = 0;
+        pts[0].y = pts[0].py = ANCHOR_Y;
         for (let it = 0; it < 14; it++) {
           for (let i = 0; i < lens.length; i++) {
             const a = pts[i];
@@ -183,10 +187,10 @@ export default function Lanyard({ photo, name, role, labelFront, labelBack }: Pr
       let moved = false;
       const local = (e: PointerEvent) => {
         const r = el.getBoundingClientRect();
-        return { x: e.clientX - r.left, y: e.clientY - r.top };
+        return { x: e.clientX - (r.left + r.width / 2), y: e.clientY - r.top };
       };
       const clamp = (p: { x: number; y: number }) => {
-        const a = { x: ax(), y: 0 };
+        const a = { x: 0, y: ANCHOR_Y };
         const dx = p.x - a.x;
         const dy = p.y - a.y;
         const d = Math.hypot(dx, dy);
@@ -250,6 +254,7 @@ export default function Lanyard({ photo, name, role, labelFront, labelBack }: Pr
       start();
 
       cleanup = () => {
+        el.classList.remove('is-dragging');
         cancelAnimationFrame(raf);
         running = false;
         io.disconnect();
@@ -292,10 +297,12 @@ export default function Lanyard({ photo, name, role, labelFront, labelBack }: Pr
       data-physics={mode}
       data-ready={ready ? 'true' : 'false'}
     >
-      <svg className="lanyard-strap" aria-hidden="true" focusable="false">
-        <path ref={strap} d={d0} />
-        <path ref={stitch} className="lanyard-stitch" d={d0} />
-      </svg>
+      <div className="lanyard-strap-wrap" aria-hidden="true">
+        <svg className="lanyard-strap" focusable="false">
+          <path ref={strap} d={d0} />
+          <path ref={stitch} className="lanyard-stitch" d={d0} />
+        </svg>
+      </div>
       <div
         ref={card}
         className="lanyard-card"
@@ -303,7 +310,6 @@ export default function Lanyard({ photo, name, role, labelFront, labelBack }: Pr
         data-side={side}
         role="button"
         tabIndex={0}
-        aria-pressed={side === 'back'}
         aria-label={side === 'front' ? labelFront : labelBack}
         onKeyDown={onKey}
         onClick={onClick}

@@ -58,6 +58,33 @@ test('about: dragging swings the card and does not flip it', async ({ page }) =>
   await expect(card).toHaveAttribute('data-side', 'front');
 });
 
+test('about: viewport 1280 -> 360 -> 1280 toggles physics and the card still flips', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/en/');
+  await lanyardReady(page);
+  const lanyard = page.locator('[data-lanyard]');
+  const card = page.locator('#about [data-lanyard-card]');
+  const flipAndBack = async () => {
+    const before = await card.getAttribute('data-side');
+    await card.click();
+    await expect(card).not.toHaveAttribute('data-side', before!);
+  };
+  await expect(lanyard).toHaveAttribute('data-physics', 'on');
+  await flipAndBack();
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(lanyard).toHaveAttribute('data-physics', 'off');
+  await card.scrollIntoViewIfNeeded();
+  await flipAndBack();
+  // static pose stays centred in the stage
+  const box = await card.boundingBox();
+  const stage = await lanyard.boundingBox();
+  expect(Math.abs(box!.x + box!.width / 2 - (stage!.x + stage!.width / 2))).toBeLessThan(60);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(lanyard).toHaveAttribute('data-physics', 'on');
+  await card.scrollIntoViewIfNeeded();
+  await flipAndBack();
+});
+
 test.describe('mobile', () => {
   test.use({ viewport: { width: 360, height: 740 } });
   test('about: static card, still flips, no overflow', async ({ page }) => {

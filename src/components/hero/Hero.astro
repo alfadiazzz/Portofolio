@@ -1,5 +1,6 @@
 ---
 import { t, type Locale } from '../../lib/i18n';
+import { HERO_PHOTO, HERO_ALT } from './assets';
 import RibbonReveal from './RibbonReveal';
 import './hero.css';
 
@@ -10,9 +11,8 @@ export interface Props {
 }
 const { locale, hasWork = true } = Astro.props;
 
-// Fixed asset paths: replacing these files needs no code change.
-const PHOTO = '/hero/photo.png';
-const ALT = '/hero/alt.png';
+const PHOTO = HERO_PHOTO;
+const ALT = HERO_ALT;
 
 const bullets = [
   { key: 'hero.role', icon: 'M4 18V9m6 9V5m6 13v-6m4 6H2' },

@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import { byLocale } from '../../lib/content';
 import { t, splitEmphasis, type Locale } from '../../lib/i18n';
+import { HERO_PHOTO } from '../hero/assets';
 import Lanyard from './Lanyard';
 import './about.css';
 
@@ -13,6 +14,8 @@ const { locale, index } = Astro.props;
 const entry = byLocale(await getCollection('about'), locale)[0];
 const paragraphs = entry ? entry.data.body.split(/\n{2,}/) : [];
 const eyebrow = `${String(index).padStart(2, '0')} · ${t(locale, 'nav.about').toUpperCase()}`;
+const label = (k: 'about.cardFront' | 'about.cardBack') =>
+  t(locale, k).replace('{name}', t(locale, 'hero.fullname')).replace('{role}', t(locale, 'hero.role'));
 ---
 
 <section id="about" class="sec about" aria-labelledby="about-heading">
@@ -26,11 +29,11 @@ const eyebrow = `${String(index).padStart(2, '0')} · ${t(locale, 'nav.about').t
     </div>
     <Lanyard
       client:visible
-      photo="/hero/photo.png"
+      photo={HERO_PHOTO}
       name={t(locale, 'hero.fullname')}
       role={t(locale, 'hero.role')}
-      labelFront={t(locale, 'about.cardFront')}
-      labelBack={t(locale, 'about.cardBack')}
+      labelFront={label('about.cardFront')}
+      labelBack={label('about.cardBack')}
     />
   </div>
 </section>
