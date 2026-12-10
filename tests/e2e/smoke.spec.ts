@@ -17,3 +17,11 @@ test('en home (/en/) has lang=en, dark theme, hreflang to id', async ({ page }) 
   await expect(id).toHaveAttribute('href', /\/$/);
   await expect(id).not.toHaveAttribute('href', /\/en\//);
 });
+
+// Project detail pages arrive in Task 8; the toggle UI in Task 5.
+test.fixme('language toggle on a project page keeps the same project', async ({ page }) => {
+  await page.goto('/en/projects/olist-ecommerce-analytics/');
+  await page.locator('[data-lang-toggle="id"]').click();
+  await expect(page).toHaveURL(/\/projects\/olist-ecommerce-analytics\/$/);
+  await expect(page).not.toHaveURL(/\/en\//);
+});

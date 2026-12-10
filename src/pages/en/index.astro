@@ -1,12 +1,13 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { switchLocalePath } from '../../lib/i18n';
 ---
 
 <BaseLayout
   locale="en"
   title="Portfolio"
   description="Web developer portfolio."
-  alternatePath="/"
+  alternatePath={switchLocalePath("/en/", "id")}
 >
   <main><h1>Portfolio</h1></main>
 </BaseLayout>

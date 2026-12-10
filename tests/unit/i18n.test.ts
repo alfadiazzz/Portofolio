@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { strings, t } from '../../src/i18n/strings';
+import { splitEmphasis, switchLocalePath } from '../../src/lib/i18n';
+import { SECTION_ORDER } from '../../src/lib/content';
+
+describe('strings', () => {
+  it('id and en have identical non-empty keys', () => {
+    expect(Object.keys(strings.en).sort()).toEqual(Object.keys(strings.id).sort());
+    for (const loc of ['id', 'en'] as const)
+      for (const [k, v] of Object.entries(strings[loc])) expect(v, `${loc}.${k}`).not.toBe('');
+  });
+  it('has a nav label for every section', () => {
+    for (const s of SECTION_ORDER) expect(strings.id).toHaveProperty(`nav.${s}`);
+  });
+  it('t() looks up by locale', () => {
+    expect(t('en', 'heading.contact')).toBe('Start a *conversation*');
+    expect(t('id', 'heading.contact')).toBe('Mulai *percakapan*');
+    expect(t('en', 'marquee')).toBe('BUILDING THE FUTURE');
+  });
+});
+
+describe('splitEmphasis', () => {
+  it('splits asterisk-marked parts', () => {
+    expect(splitEmphasis('Featured *case studies*')).toEqual([
+      { text: 'Featured ', em: false },
+      { text: 'case studies', em: true },
+    ]);
+    expect(splitEmphasis('Tools & *tech* I build')).toEqual([
+      { text: 'Tools & ', em: false },
+      { text: 'tech', em: true },
+      { text: ' I build', em: false },
+    ]);
+  });
+  it('handles plain text and empty', () => {
+    expect(splitEmphasis('plain')).toEqual([{ text: 'plain', em: false }]);
+    expect(splitEmphasis('')).toEqual([]);
+  });
+});
+
+describe('switchLocalePath', () => {
+  it.each([
+    ['/', 'en', '/en/'],
+    ['/', 'id', '/'],
+    ['/en', 'id', '/'],
+    ['/en/', 'id', '/'],
+    ['/en', 'en', '/en/'],
+    ['/en/', 'en', '/en/'],
+    ['/projects/olist/', 'en', '/en/projects/olist/'],
+    ['/projects/olist', 'en', '/en/projects/olist'],
+    ['/en/projects/olist/', 'id', '/projects/olist/'],
+    ['/en/projects/olist', 'id', '/projects/olist'],
+    ['/projects/olist/#temuan', 'en', '/en/projects/olist/#temuan'],
+    ['/en/#work', 'id', '/#work'],
+    ['/#work', 'en', '/en/#work'],
+    ['/en?x=1', 'id', '/?x=1'],
+    ['/?x=1#a', 'en', '/en/?x=1#a'],
+    ['/en/projects/a/?x=1#b', 'id', '/projects/a/?x=1#b'],
+    ['/english/', 'en', '/en/english/'],
+  ] as const)('%s -> %s = %s', (path, to, expected) => {
+    expect(switchLocalePath(path, to)).toBe(expected);
+  });
+});
