@@ -22,21 +22,39 @@ export default function CodeRain() {
       const cs = getComputedStyle(document.documentElement);
       color = cs.getPropertyValue('--accent').trim() || color;
     };
-    const resize = () => {
-      const dpr = Math.min(devicePixelRatio || 1, 2);
-      const w = innerWidth;
-      const h = innerHeight;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
+    let step = cell * 1.4;
+    let curW = 0;
+    let curH = 0;
+    let dpr = 1;
+    let timer = 0;
+    const init = () => {
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      curW = innerWidth;
+      curH = innerHeight;
+      canvas.width = curW * dpr;
+      canvas.height = curH * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const step = w < 768 ? cell * 2.2 : cell * 1.4; // fewer columns on small screens
-      cols = Math.ceil(w / step);
-      drops = Array.from({ length: cols }, () => Math.random() * (h / cell));
-      (canvas as any)._step = step;
+      step = curW < 768 ? cell * 2.2 : cell * 1.4; // fewer columns on small screens
+      cols = Math.ceil(curW / step);
+      drops = Array.from({ length: cols }, () => Math.random() * (curH / cell));
       draw(true);
     };
+    const resize = () => {
+      if (innerWidth !== curW) {
+        init();
+      } else if (innerHeight !== curH) {
+        // height-only change (e.g. mobile URL bar): keep drops, just resize the bitmap
+        curH = innerHeight;
+        canvas.height = curH * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (reduced) draw(true);
+      }
+    };
+    const onResize = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(resize, 150);
+    };
     const draw = (full = false) => {
-      const step: number = (canvas as any)._step;
       ctx.clearRect(0, 0, innerWidth, innerHeight);
       ctx.fillStyle = color;
       ctx.font = `${cell - 4}px "JetBrains Mono", monospace`;
@@ -74,14 +92,15 @@ export default function CodeRain() {
     };
 
     readColors();
-    resize();
+    init();
     start();
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', onResize);
     window.addEventListener('themechange', onTheme);
     document.addEventListener('visibilitychange', onVis);
     return () => {
       stop();
-      window.removeEventListener('resize', resize);
+      clearTimeout(timer);
+      window.removeEventListener('resize', onResize);
       window.removeEventListener('themechange', onTheme);
       document.removeEventListener('visibilitychange', onVis);
     };

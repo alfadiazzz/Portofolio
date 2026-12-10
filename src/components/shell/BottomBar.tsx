@@ -11,19 +11,26 @@ interface Props {
 export default function BottomBar({ sections, locale }: Props) {
   const [on, setOn] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
+  const wantOn = useRef(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
-      const key = e.key.toLowerCase();
+      const key = e.key?.toLowerCase() ?? '';
       if (key === 't') toggleTheme();
       else if (key === 'l')
         document.querySelector<HTMLAnchorElement>('[data-lang-toggle]:not([aria-current])')?.click();
       else if (/^[1-9]$/.test(key)) {
         const id = sections[Number(key) - 1];
-        if (id) location.hash = id;
+        const target = id && document.getElementById(id);
+        if (target) {
+          history.replaceState(null, '', `#${id}`);
+          target.scrollIntoView({
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+          });
+        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -40,14 +47,27 @@ export default function BottomBar({ sections, locale }: Props) {
     }
     const next = !on;
     setOn(next);
-    if (next) audio.current.play().catch(() => setOn(false));
-    else audio.current.pause();
+    const a = audio.current;
+    if (next) {
+      wantOn.current = true;
+      a.play().catch(() => {
+        // ignore if the user has toggled since this attempt
+        if (wantOn.current) {
+          wantOn.current = false;
+          setOn(false);
+        }
+      });
+    }
+    else {
+      wantOn.current = false;
+      a.pause();
+    }
   };
 
   return (
     <div className="bottom-bar">
       <div className="bar-hint">
-        <kbd>⌨</kbd>
+        <kbd aria-hidden="true">⌨</kbd>
         <span className="bar-label">{t(locale, 'bar.keyboard')}</span>
         <span className="bar-keys">{t(locale, 'bar.keys')}</span>
       </div>
@@ -59,7 +79,7 @@ export default function BottomBar({ sections, locale }: Props) {
         onClick={toggleSound}
       >
         <span className={`dot${on ? ' on' : ''}`} aria-hidden="true" />
-        {t(locale, on ? 'bar.soundOn' : 'bar.sound')}
+        {t(locale, 'bar.sound')}
       </button>
     </div>
   );

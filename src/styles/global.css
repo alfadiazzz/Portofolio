@@ -97,6 +97,7 @@ html {
   pointer-events: auto;
 }
 .pill {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -148,10 +149,10 @@ html {
   display: flex;
   border: 1px solid var(--line);
   border-radius: 999px;
-  overflow: hidden;
 }
 .lang-toggle a {
   padding: 0.3rem 0.55rem;
+  border-radius: 999px;
   text-decoration: none;
   color: var(--muted);
   font-size: 0.7rem;
@@ -181,9 +182,17 @@ html {
   text-decoration: none;
   white-space: nowrap;
 }
+.menu-details > summary {
+  list-style: none;
+}
+.menu-details > summary::-webkit-details-marker {
+  display: none;
+}
 .menu-panel {
-  width: min(100%, 22rem);
-  margin-top: 0.5rem;
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  width: min(18rem, calc(100vw - 1.5rem));
   padding: 0.5rem;
   border: 1px solid var(--line);
   border-radius: 1.25rem;
@@ -208,8 +217,7 @@ html {
   .say-hi {
     display: inline-block;
   }
-  .menu-btn,
-  .menu-panel {
+  .menu-details {
     display: none;
   }
   .pill {

@@ -82,3 +82,26 @@ test('code rain canvas present, non-interactive', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('canvas[data-code-rain]')).toHaveCount(1);
 });
+
+test.describe('mobile nav without JavaScript', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 360, height: 740 } });
+  test('summary opens the list and links are reachable', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('[data-menu-panel]')).toBeHidden();
+    await page.locator('[data-menu-button]').click();
+    await expect(page.locator('[data-menu-panel]')).toBeVisible();
+    expect(await page.locator('[data-menu-item]').count()).toBeGreaterThan(0);
+    await expect(page.locator('[data-menu-item]').first()).toBeVisible();
+  });
+});
+
+test('Escape closes the mobile menu and refocuses the button', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/');
+  await hydrated(page);
+  await page.locator('[data-menu-button]').click();
+  await expect(page.locator('[data-menu-panel]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-menu-panel]')).toBeHidden();
+  await expect(page.locator('[data-menu-button]')).toBeFocused();
+});
