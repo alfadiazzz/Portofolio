@@ -1,4 +1,5 @@
 ---
+import { eyebrow } from '../../lib/eyebrow';
 import { getCollection } from 'astro:content';
 import { byLocale } from '../../lib/content';
 import { computeHighlights } from '../../lib/highlights';
@@ -13,11 +14,11 @@ const { locale, index } = Astro.props;
 const projects = byLocale(await getCollection('projects'), locale).map((e) => e.data);
 const certificates = byLocale(await getCollection('certificates'), locale).length;
 const items = computeHighlights({ projects, certificates, intakeYear: 2025, now: new Date() });
-const eyebrow = `${String(index).padStart(2, '0')} · ${t(locale, 'nav.highlights').toUpperCase()}`;
+const eyebrowText = eyebrow(index, t(locale, 'nav.highlights'));
 ---
 
 <section id="highlights" class="sec" aria-labelledby="highlights-heading">
-  <p class="eyebrow">{eyebrow}</p>
+  <p class="eyebrow">{eyebrowText}</p>
   <h2 id="highlights-heading" class="sec-heading">
     {splitEmphasis(t(locale, 'heading.highlights')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}
   </h2>

@@ -1,4 +1,5 @@
 ---
+import { eyebrow } from '../../lib/eyebrow';
 import { getCollection } from 'astro:content';
 import { byLocale } from '../../lib/content';
 import { t, splitEmphasis, type Locale } from '../../lib/i18n';
@@ -14,11 +15,11 @@ const items = byLocale(await getCollection('expertise'), locale)
   .sort((a, b) => a.order - b.order);
 const projects = new Map(byLocale(await getCollection('projects'), locale).map((e) => [e.data.slug, e.data]));
 const base = locale === 'en' ? '/en' : '';
-const eyebrow = `${String(index).padStart(2, '0')} · ${t(locale, 'nav.expertise').toUpperCase()}`;
+const eyebrowText = eyebrow(index, t(locale, 'nav.expertise'));
 ---
 
 <section id="expertise" class="sec" aria-labelledby="expertise-heading">
-  <p class="eyebrow">{eyebrow}</p>
+  <p class="eyebrow">{eyebrowText}</p>
   <h2 id="expertise-heading" class="sec-heading">
     {splitEmphasis(t(locale, 'heading.expertise')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}
   </h2>

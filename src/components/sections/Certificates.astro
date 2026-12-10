@@ -1,4 +1,5 @@
 ---
+import { eyebrow } from '../../lib/eyebrow';
 import { getCollection } from 'astro:content';
 import { byLocale } from '../../lib/content';
 import { t, splitEmphasis, type Locale } from '../../lib/i18n';
@@ -17,13 +18,13 @@ const items = byLocale(await getCollection('certificates'), locale)
   .sort((a, b) => b.date.localeCompare(a.date));
 const categories = [...new Set(items.map((c) => c.category))];
 const labels = { all: t(locale, 'filter.all'), ...Object.fromEntries(categories.map((c) => [c, c])) };
-const eyebrow = `${String(index).padStart(2, '0')} · ${t(locale, 'nav.certificates').toUpperCase()}`;
+const eyebrowText = eyebrow(index, t(locale, 'nav.certificates'));
 ---
 
 {
   items.length > 0 && (
     <section id="certificates" class="sec" aria-labelledby="certificates-heading">
-      <p class="eyebrow">{eyebrow}</p>
+      <p class="eyebrow">{eyebrowText}</p>
       <h2 id="certificates-heading" class="sec-heading">
         {splitEmphasis(t(locale, 'heading.certificates')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}
       </h2>

@@ -1,7 +1,7 @@
 ---
-// Renders the real component for sections that have one; temporary anchors for the rest.
+// Renders the home page sections in the given (visible) order.
 import type { SectionId } from '../../lib/content';
-import { t, type Locale } from '../../lib/i18n';
+import type { Locale } from '../../lib/i18n';
 import WorkSection from '../work/WorkSection.astro';
 import TechStack from '../sections/TechStack.astro';
 import Expertise from '../sections/Expertise.astro';
@@ -46,11 +46,6 @@ const { sections, locale } = Astro.props;
         <Marquee locale={locale} />
         <ContactSection locale={locale} index={i + 1} />
       </>
-    ) : (
-      <section id={id} class="placeholder-section">
-        <p class="eyebrow">{String(i + 1).padStart(2, '0')} · {t(locale, `nav.${id}` as const).toUpperCase()}</p>
-        <h2>{t(locale, `nav.${id}` as const)}</h2>
-      </section>
-    ),
+    ) : null,
   )
 }

@@ -1,4 +1,5 @@
 ---
+import { eyebrow } from '../../lib/eyebrow';
 import { getCollection } from 'astro:content';
 import { byLocale } from '../../lib/content';
 import { t, splitEmphasis, type Locale } from '../../lib/i18n';
@@ -13,13 +14,13 @@ export interface Props {
 const { locale, index } = Astro.props;
 const entry = byLocale(await getCollection('about'), locale)[0];
 const paragraphs = entry ? entry.data.body.split(/\n{2,}/) : [];
-const eyebrow = `${String(index).padStart(2, '0')} · ${t(locale, 'nav.about').toUpperCase()}`;
+const eyebrowText = eyebrow(index, t(locale, 'nav.about'));
 const label = (k: 'about.cardFront' | 'about.cardBack') =>
   t(locale, k).replace('{name}', t(locale, 'hero.fullname')).replace('{role}', t(locale, 'hero.role'));
 ---
 
 <section id="about" class="sec about" aria-labelledby="about-heading">
-  <p class="eyebrow">{eyebrow}</p>
+  <p class="eyebrow">{eyebrowText}</p>
   <h2 id="about-heading" class="sec-heading">
     {splitEmphasis(t(locale, 'heading.about')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}
   </h2>

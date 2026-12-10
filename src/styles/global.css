@@ -51,21 +51,10 @@ html {
   overflow-x: clip;
 }
 
-.placeholder-section {
-  min-height: 70vh;
-  max-width: 72rem;
-  margin: 0 auto;
-}
 .eyebrow {
   font-size: 0.75rem;
   letter-spacing: 0.14em;
   color: var(--muted);
-}
-.placeholder-section h2 {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: clamp(2rem, 6vw, 3.5rem);
-  margin: 0;
 }
 
 /* Code rain */
