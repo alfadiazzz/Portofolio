@@ -1,5 +1,9 @@
 
 const id = {
+  'meta.title': 'Syahrial Alfadiaz · Data Analyst',
+  'meta.description':
+    'Portofolio Muhammad Syahrial Alfadiaz, data analyst dari Malang: studi kasus analisis data, dashboard, dan proyek web dengan Python, SQL, dan Streamlit.',
+  'meta.siteName': 'Syahrial Alfadiaz',
   'nav.work': 'Karya',
   'nav.stack': 'Stack',
   'nav.expertise': 'Keahlian',
@@ -69,8 +73,8 @@ const id = {
   'hero.stack': 'Python · SQL · Streamlit',
   'hero.cta': 'Lihat karya',
   'hero.photoAlt': 'Foto Muhammad Syahrial Alfadiaz',
-  'about.cardFront': 'Kartu ID {name}, {role} — sisi depan, tekan untuk membalik',
-  'about.cardBack': 'Kartu ID {name}, {role} — sisi belakang, tekan untuk membalik',
+  'about.cardFront': '{name} {role} — kartu ID, sisi depan, tekan untuk membalik',
+  'about.cardBack': '{name} {role} — kartu ID, sisi belakang, tekan untuk membalik',
   'hero.label': 'Perkenalan',
   'heading.expertise': "Keahlian *inti*",
   'heading.highlights': "Sorotan *dalam angka*",
@@ -80,7 +84,6 @@ const id = {
   'stack.web': "Web",
   'stack.tools': "Tools",
   'stack.count': "{n} dari {total} teknologi",
-  'stack.icons': "Teknologi yang kupakai",
   'expertise.projects': "Proyek terkait",
   'expertise.stack': "Stack",
   'highlight.year': "Tahun kuliah",
@@ -126,6 +129,10 @@ export type StringKey = keyof typeof id;
 export type Locale = 'id' | 'en';
 
 const en: Record<StringKey, string> = {
+  'meta.title': 'Syahrial Alfadiaz · Data Analyst',
+  'meta.description':
+    'Portfolio of Muhammad Syahrial Alfadiaz, a data analyst based in Malang: data analysis case studies, dashboards and web projects built with Python, SQL and Streamlit.',
+  'meta.siteName': 'Syahrial Alfadiaz',
   'nav.work': 'Work',
   'nav.stack': 'Stack',
   'nav.expertise': 'Expertise',
@@ -195,8 +202,8 @@ const en: Record<StringKey, string> = {
   'hero.stack': 'Python · SQL · Streamlit',
   'hero.cta': 'See work',
   'hero.photoAlt': 'Photo of Muhammad Syahrial Alfadiaz',
-  'about.cardFront': 'ID card of {name}, {role} — front side, press to flip',
-  'about.cardBack': 'ID card of {name}, {role} — back side, press to flip',
+  'about.cardFront': '{name} {role} — ID card, front side, press to flip',
+  'about.cardBack': '{name} {role} — ID card, back side, press to flip',
   'hero.label': 'Introduction',
   'heading.expertise': "Core *expertise*",
   'heading.highlights': "Highlights *in numbers*",
@@ -206,7 +213,6 @@ const en: Record<StringKey, string> = {
   'stack.web': "Web",
   'stack.tools': "Tools",
   'stack.count': "{n} of {total} technologies",
-  'stack.icons': "Technologies I use",
   'expertise.projects': "Related projects",
   'expertise.stack': "Stack",
   'highlight.year': "Year of study",

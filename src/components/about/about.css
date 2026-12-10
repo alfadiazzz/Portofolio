@@ -180,6 +180,10 @@
   letter-spacing: 0.15em;
   color: var(--muted);
 }
+/* Decorative label drawn by CSS so it is not part of the card's visible text (keeps the button's name matching). */
+.lanyard-badge::before {
+  content: attr(data-badge);
+}
 .lanyard[data-physics='off'] .lanyard-card {
   cursor: pointer;
 }

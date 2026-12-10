@@ -6,6 +6,7 @@ import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/700.css';
 import '../styles/global.css';
 import type { SectionId } from '../lib/content';
+import { t } from '../lib/i18n';
 import PillNav from '../components/shell/PillNav';
 import LangToggle from '../components/shell/LangToggle.astro';
 import CodeRain from '../components/shell/CodeRain';
@@ -23,11 +24,21 @@ export interface Props {
   sections?: SectionId[];
   /** Prefix for nav anchors on non-home pages ("/" or "/en/"). */
   navBase?: string;
+  /** Social preview image (site path). Defaults to the generated title card. */
+  image?: string;
+  ogType?: 'website' | 'article';
 }
 
-const { locale, title, description, alternatePath, sections = [], navBase = '' } = Astro.props;
+const { locale, title, description, alternatePath, sections = [], navBase = '', image = '/og.png', ogType = 'website' } = Astro.props;
 const other = locale === 'id' ? 'en' : 'id';
+// `site` is always set in astro.config.mjs; fall back to the request URL just in case.
+const base = Astro.site ?? Astro.url;
+const abs = (path: string) => new URL(path, base).href;
 const selfPath = Astro.url.pathname;
+const idPath = locale === 'id' ? selfPath : alternatePath;
+const ogImage = abs(image);
+const ogLocale = locale === 'id' ? 'id_ID' : 'en_US';
+const ogLocaleAlt = locale === 'id' ? 'en_US' : 'id_ID';
 ---
 
 <!doctype html>
@@ -37,8 +48,26 @@ const selfPath = Astro.url.pathname;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="alternate" hreflang={locale} href={selfPath} />
-    <link rel="alternate" hreflang={other} href={alternatePath} />
+    <meta name="theme-color" content="#0a0a0a" />
+    <link rel="canonical" href={abs(selfPath)} />
+    <link rel="alternate" hreflang={locale} href={abs(selfPath)} />
+    <link rel="alternate" hreflang={other} href={abs(alternatePath)} />
+    <link rel="alternate" hreflang="x-default" href={abs(idPath)} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={t(locale, 'meta.siteName')} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={abs(selfPath)} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content={ogLocale} />
+    <meta property="og:locale:alternate" content={ogLocaleAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
     <script is:inline>
       (function () {
         var d = document.documentElement;

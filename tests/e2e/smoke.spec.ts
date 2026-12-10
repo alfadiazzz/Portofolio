@@ -32,3 +32,23 @@ test('language toggle on a project page keeps the same project', async ({ page }
   await expect(page).toHaveURL(/\/projects\/olist-ecommerce-analytics\/$/);
   await expect(page).not.toHaveURL(/\/en\//);
 });
+
+test('SEO head: absolute hreflang incl. x-default, canonical, Open Graph, favicon', async ({ page, request }) => {
+  await page.goto('/en/projects/logikaku/');
+  const abs = /^https:\/\/[^/]+\//;
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute('href', /^https:\/\/.+\/en\/projects\/logikaku\/$/);
+  await expect(page.locator('link[rel="alternate"][hreflang="id"]')).toHaveAttribute('href', /^https:\/\/[^/]+\/projects\/logikaku\/$/);
+  await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute('href', /^https:\/\/[^/]+\/projects\/logikaku\/$/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', abs);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /.{40,}/);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', abs);
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /Logikaku|LogikaKu/i);
+
+  await page.goto('/');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/og\.png$/);
+  for (const path of ['/favicon.svg', '/og.png', '/robots.txt', '/sitemap-index.xml']) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+  }
+  expect(await (await request.get('/robots.txt')).text()).toMatch(/Sitemap: https:\/\/.+\/sitemap-index\.xml/);
+});

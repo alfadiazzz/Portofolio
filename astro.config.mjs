@@ -1,12 +1,36 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
+import sitemap from '@astrojs/sitemap';
+
+const fixtures = process.env.CONTENT_FIXTURES === '1';
+
+// Fixture content (tests only) must never reach a deploy: fail the build loudly instead.
+if (fixtures && process.env.VERCEL) {
+  throw new Error(
+    'CONTENT_FIXTURES=1 is set in a Vercel build. Remove CONTENT_FIXTURES from the Vercel project environment variables.',
+  );
+}
+
+// Absolute site URL (canonical, hreflang, Open Graph, sitemap). Override with SITE_URL (e.g. a custom domain);
+// on Vercel the production domain is used automatically.
+const site =
+  process.env.SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : 'https://portofolio-alfadiaz.vercel.app');
 
 // CONTENT_FIXTURES=1 builds against tests/fixtures/content into a separate dir (see src/content.config.ts).
 export default defineConfig({
-  outDir: process.env.CONTENT_FIXTURES === '1' ? './dist-fixtures' : './dist',
+  site,
+  outDir: fixtures ? './dist-fixtures' : './dist',
   // separate content-layer cache so a fixtures build can never leak into the real build (or vice versa)
-  ...(process.env.CONTENT_FIXTURES === '1' ? { cacheDir: './node_modules/.astro-fixtures' } : {}),
-  integrations: [react()],
+  ...(fixtures ? { cacheDir: './node_modules/.astro-fixtures' } : {}),
+  integrations: [
+    react(),
+    sitemap({
+      i18n: { defaultLocale: 'id', locales: { id: 'id-ID', en: 'en-US' } },
+    }),
+  ],
   trailingSlash: 'always',
   build: { format: 'directory' },
   i18n: {

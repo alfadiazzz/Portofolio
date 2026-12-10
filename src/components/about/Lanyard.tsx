@@ -319,12 +319,12 @@ export default function Lanyard({ photo, name, role, labelFront, labelBack }: Pr
           <div className="lanyard-face lanyard-face--front">
             <span className="lanyard-clip" aria-hidden="true" />
             <span className="lanyard-hole" aria-hidden="true" />
-            <span className="lanyard-badge" aria-hidden="true">ID</span>
+            <span className="lanyard-badge" aria-hidden="true" data-badge="ID" />
             <div className="lanyard-photo">
-              <img src={photo} alt="" draggable={false} />
+              <img src={photo} alt="" width={400} height={500} loading="lazy" decoding="async" draggable={false} />
             </div>
             <div className="lanyard-meta">
-              <p className="lanyard-name">{name}</p>
+              <p className="lanyard-name">{name}</p>{' '}
               <p className="lanyard-role">{role}</p>
             </div>
           </div>

@@ -12,10 +12,13 @@
     "build:fixtures": "PUBLIC_WEB3FORMS_KEY=test-key CONTENT_FIXTURES=1 astro build",
     "preview:fixtures": "CONTENT_FIXTURES=1 astro preview --port 4322 --host 127.0.0.1",
     "test:e2e:real": "playwright test --trace off",
-    "test:e2e:fixtures": "playwright test --trace off -c playwright.fixtures.config.ts"
+    "test:e2e:fixtures": "playwright test --trace off -c playwright.fixtures.config.ts",
+    "typecheck": "tsc --noEmit",
+    "lighthouse": "lighthouse http://127.0.0.1:4321/ --quiet --chrome-flags=\"--headless=new --no-sandbox\" --only-categories=performance,accessibility,best-practices,seo --output=html --output-path=./lighthouse-report.html"
   },
   "dependencies": {
     "@astrojs/react": "^4.4.2",
+    "@astrojs/sitemap": "^3.7.7",
     "@fontsource/anton": "^5.3.1",
     "@fontsource/instrument-serif": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
@@ -31,6 +34,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "gray-matter": "^4.0.3",
+    "lighthouse": "^13.8.0",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }

@@ -16,7 +16,9 @@ const sections = await getVisibleSections('en');
 
 <BaseLayout
   locale="en"
-  title={`${project.data.title} · Portofolio`}
+  title={`${project.data.title} · Syahrial Alfadiaz`}
+  image={project.data.image}
+  ogType="article"
   description={project.data.summary}
   alternatePath={switchLocalePath(Astro.url.pathname, 'id')}
   sections={sections}
