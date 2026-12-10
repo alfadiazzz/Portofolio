@@ -1,0 +1,36 @@
+---
+import { getCollection } from 'astro:content';
+import { byLocale } from '../../lib/content';
+import { t, splitEmphasis, type Locale } from '../../lib/i18n';
+import Lanyard from './Lanyard';
+import './about.css';
+
+export interface Props {
+  locale: Locale;
+  index: number;
+}
+const { locale, index } = Astro.props;
+const entry = byLocale(await getCollection('about'), locale)[0];
+const paragraphs = entry ? entry.data.body.split(/\n{2,}/) : [];
+const eyebrow = `${String(index).padStart(2, '0')} · ${t(locale, 'nav.about').toUpperCase()}`;
+---
+
+<section id="about" class="sec about" aria-labelledby="about-heading">
+  <p class="eyebrow">{eyebrow}</p>
+  <h2 id="about-heading" class="sec-heading">
+    {splitEmphasis(t(locale, 'heading.about')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}
+  </h2>
+  <div class="about-grid">
+    <div class="about-copy">
+      {paragraphs.map((p) => <p>{p}</p>)}
+    </div>
+    <Lanyard
+      client:visible
+      photo="/hero/photo.png"
+      name={t(locale, 'hero.fullname')}
+      role={t(locale, 'hero.role')}
+      labelFront={t(locale, 'about.cardFront')}
+      labelBack={t(locale, 'about.cardBack')}
+    />
+  </div>
+</section>
