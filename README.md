@@ -33,8 +33,10 @@ struktur proyeknya. Silakan pelajari kodenya, tapi ganti isi, foto, dan nama den
 | Tes | Vitest (unit) dan Playwright (end-to-end di browser) |
 | Hosting | Vercel |
 
-Bagian yang berat (hujan kode, galeri 3D acara, kartu lanyard, form kontak) baru dimuat saat
-terlihat di layar dan disederhanakan di layar < 768 px. Semua animasi mengikuti setelan
+Bagian yang berat (galeri 3D acara, kartu lanyard, form kontak) baru dimuat saat terlihat di
+layar; hujan kode di latar dimuat saat browser sedang senggang (`client:idle`). Semuanya
+disederhanakan di layar < 768 px. Animasi pembuka (dan GSAP-nya) hanya dimuat di halaman beranda
+(`/` dan `/en/`) pada kunjungan pertama di sesi itu. Semua animasi mengikuti setelan
 `prefers-reduced-motion` di perangkat pengunjung.
 
 ## Menjalankan di komputer sendiri
@@ -110,13 +112,23 @@ docs/
    nama file. Field penting: `title`, `kind` (`data` / `web` / `other`), `featured`, `order`
    (urutan tampil), `summary`, `stack`, `role`, `image` (`/projects/nama-proyek.png`), `links`,
    `group` (`true` untuk proyek kelompok). `question` dan `findings` opsional, untuk studi kasus data.
-   Isi di bawah `---` adalah badan studi kasus dalam Markdown.
+   Isi di bawah `---` adalah badan studi kasus dalam Markdown, **hanya** untuk bagian seperti
+   Data, Metode, Temuan, Fitur, Stack. Jangan tulis ulang di badan hal yang sudah diambil
+   halaman dari frontmatter: gambar utama (`image`) tampil di atas, kotak pertanyaan dari
+   `question`, angka dari `findings`, dan tombol tautan dari `links` (`live`, `repo`,
+   `notebook`). Jadi badan tidak perlu `## Pertanyaan`, `## Tautan`, atau gambar pembuka; tautan
+   lain cukup ditaruh di kalimat yang relevan. Gambar tambahan di badan sebaiknya ditulis sebagai
+   `<img src="/projects/x.png" alt="..." width="1600" height="1000" loading="lazy" />` (ukuran
+   asli gambar) supaya halaman tidak melompat saat gambar dimuat.
 3. **Cek**: jalankan `npm test` (memastikan ID dan EN punya slug yang sama dan skemanya valid),
    lalu `npm run dev` dan buka `/` serta `/en/`. Kartu proyek, filter, angka sorotan, dan halaman
    `/projects/nama-proyek/` muncul otomatis.
 
-Catatan: tes unit `content-data.test.ts` saat ini memeriksa ada tepat tujuh proyek; perbarui angka
-itu saat menambah atau menghapus proyek.
+Catatan: tes unit `content-data.test.ts` membaca daftar proyek langsung dari folder, jadi menambah
+atau menghapus proyek tidak perlu mengubah tes. Tes itu memeriksa bahwa setiap proyek punya pasangan
+ID dan EN dengan field yang sama (`kind`, `featured`, `order`, `image`, `stack`, `group`, `links`),
+minimal ada satu proyek `featured`, gambarnya ada di `public/`, dan badan tidak mengulang
+pertanyaan, tautan, atau gambar utama.
 
 ## Mengganti foto hero
 
@@ -151,7 +163,7 @@ nav, lengkap dengan nomor urutnya. Contoh format ada di `tests/fixtures/content/
 |---|---|---|
 | Pengalaman | `src/content/experience/` | `slug`, `locale`, `type` (`education` / `work` / `organization`), `title`, `place`, `start` (`YYYY-MM`), `end` (opsional), `description` |
 | Acara | `src/content/events/` | `slug`, `locale`, `title`, `date` (`YYYY-MM`), `image` |
-| Sertifikat | `src/content/certificates/` | `slug`, `locale`, `title`, `issuer`, `date`, `category`, `image`, `url` (opsional) |
+| Sertifikat | `src/content/certificates/` | `slug`, `locale`, `title`, `issuer`, `date` (`YYYY-MM`), `category`, `image`, `url` (opsional) |
 | Testimoni | `src/content/testimonials/` | `slug`, `locale`, `quote`, `name`, `role` |
 
 Setiap item butuh dua file (`<slug>.id.json` dan `<slug>.en.json`). Gambar acara dan sertifikat
@@ -164,7 +176,10 @@ tahun baru.
 ## Draf yang perlu ditinjau
 
 Teks berikut ditulis pembangun **hanya dari fakta** di README profil GitHub dan README proyek, dan
-ditandai `draft: true`. Mohon baca, koreksi, lalu ubah menjadi `draft: false`:
+ditandai `draft: true`. Penting: `draft: true` **hanya penanda tinjauan**; teksnya tetap tampil di
+situs apa adanya (tidak disembunyikan). Mohon baca dan koreksi; setelah kamu tinjau, set
+`draft: false` untuk menandai bahwa teks itu sudah diperiksa. Build produksi di Vercel menampilkan
+peringatan (bukan gagal) berisi daftar file yang masih `draft: true`.
 
 - `src/content/about/main.id.json`
 - `src/content/about/main.en.json`
@@ -216,7 +231,8 @@ keahlian web development yang masih umum.
    - `PUBLIC_WEB3FORMS_KEY`: access key Web3Forms (lihat di atas).
    - `SITE_URL`: alamat situs lengkap, misalnya `https://namadomain.com`, kalau memakai domain
      sendiri. Tanpa ini dipakai domain produksi Vercel secara otomatis
-     (untuk canonical, hreflang, Open Graph, dan sitemap).
+     (untuk canonical, hreflang, Open Graph, dan sitemap). **Set `SITE_URL` begitu domainnya
+     sudah final**, lalu deploy ulang.
    - **Jangan** set `CONTENT_FIXTURES`; itu hanya untuk tes, dan build di Vercel sengaja gagal
      kalau variabel itu ada.
 4. Klik **Deploy**. Setiap push ke branch utama akan deploy ulang otomatis.
