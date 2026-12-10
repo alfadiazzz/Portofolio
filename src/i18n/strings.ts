@@ -44,6 +44,13 @@ const id = {
   'bar.keys': '1–9 lompat · T tema · L bahasa',
   'bar.sound': 'Suara ambien',
   'bar.soundOn': 'Suara ambien nyala',
+  'hero.fullname': 'Muhammad Syahrial Alfadiaz',
+  'hero.role': 'Data Analyst · Malang',
+  'hero.study': 'Pendidikan TI, Filkom UB',
+  'hero.stack': 'Python · SQL · Streamlit',
+  'hero.cta': 'Lihat karya',
+  'hero.photoAlt': 'Foto Muhammad Syahrial Alfadiaz',
+  'hero.label': 'Perkenalan',
 } as const;
 
 export type StringKey = keyof typeof id;
@@ -94,6 +101,13 @@ const en: Record<StringKey, string> = {
   'bar.keys': '1–9 jump · T theme · L language',
   'bar.sound': 'Ambient sound',
   'bar.soundOn': 'Ambient sound on',
+  'hero.fullname': 'Muhammad Syahrial Alfadiaz',
+  'hero.role': 'Data Analyst · Malang',
+  'hero.study': 'IT Education, Filkom UB',
+  'hero.stack': 'Python · SQL · Streamlit',
+  'hero.cta': 'See work',
+  'hero.photoAlt': 'Photo of Muhammad Syahrial Alfadiaz',
+  'hero.label': 'Introduction',
 };
 
 export const strings: { id: Record<StringKey, string>; en: Record<StringKey, string> } = { id, en };

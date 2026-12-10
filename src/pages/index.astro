@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getVisibleSections } from '../lib/sections';
 import PlaceholderSections from '../components/shell/PlaceholderSections.astro';
+import Hero from '../components/hero/Hero.astro';
 import { switchLocalePath } from '../lib/i18n';
 const sections = await getVisibleSections('id');
 ---
@@ -14,7 +15,7 @@ const sections = await getVisibleSections('id');
   sections={sections}
 >
   <main>
-    <h1 class="sr-only">Portofolio</h1>
+    <Hero locale="id" hasWork={sections.includes('work')} />
     <PlaceholderSections sections={sections} locale="id" />
   </main>
 </BaseLayout>

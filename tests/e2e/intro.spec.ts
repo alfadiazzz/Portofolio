@@ -13,8 +13,10 @@ test.describe('intro without JavaScript', () => {
 
   test('page content is visible and the overlay never shows', async ({ page }) => {
     await page.goto('/');
-    // Hero arrives in Task 7; until then the first section heading stands in for it.
-    await expect(page.locator('main h2').first()).toBeVisible();
+    const name = page.locator('main h1');
+    await expect(name).toBeVisible();
+    await expect(name).toContainText('ALFADIAZ');
+    await expect(page.locator('[data-hero-photo]')).toBeVisible();
     await expect(page.locator(overlay)).toBeHidden();
     await expect(page.locator('html')).not.toHaveClass(/intro-pending/);
   });

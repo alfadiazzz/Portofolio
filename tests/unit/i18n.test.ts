@@ -19,6 +19,19 @@ describe('strings', () => {
   });
 });
 
+describe('hero strings', () => {
+  it('has bullets, CTA and full name in both locales', () => {
+    expect(t('id', 'hero.fullname')).toBe('Muhammad Syahrial Alfadiaz');
+    expect(t('en', 'hero.fullname')).toBe('Muhammad Syahrial Alfadiaz');
+    expect(t('id', 'hero.role')).toBe('Data Analyst · Malang');
+    expect(t('id', 'hero.study')).toBe('Pendidikan TI, Filkom UB');
+    expect(t('en', 'hero.study')).toBe('IT Education, Filkom UB');
+    expect(t('en', 'hero.stack')).toBe('Python · SQL · Streamlit');
+    expect(t('id', 'hero.cta')).toBe('Lihat karya');
+    expect(t('en', 'hero.cta')).toBe('See work');
+  });
+});
+
 describe('splitEmphasis', () => {
   it('splits asterisk-marked parts', () => {
     expect(splitEmphasis('Featured *case studies*')).toEqual([

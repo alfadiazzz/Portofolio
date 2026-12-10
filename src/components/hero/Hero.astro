@@ -1,0 +1,57 @@
+---
+import { t, type Locale } from '../../lib/i18n';
+import RibbonReveal from './RibbonReveal';
+import './hero.css';
+
+export interface Props {
+  locale: Locale;
+  /** Show the CTA only when the work section exists on the page. */
+  hasWork?: boolean;
+}
+const { locale, hasWork = true } = Astro.props;
+
+// Fixed asset paths: replacing these files needs no code change.
+const PHOTO = '/hero/photo.png';
+const ALT = '/hero/alt.png';
+
+const bullets = [
+  { key: 'hero.role', icon: 'M4 18V9m6 9V5m6 13v-6m4 6H2' },
+  { key: 'hero.study', icon: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5' },
+  { key: 'hero.stack', icon: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14' },
+] as const;
+---
+
+<header id="home" class="hero" aria-label={t(locale, 'hero.label')}>
+  <div class="hero-copy">
+    <h1 class="hero-name">
+      <span class="hero-line">SYAHRIAL</span>
+      <span class="hero-line">ALFADIAZ</span>
+    </h1>
+    <p class="hero-fullname">{t(locale, 'hero.fullname')}</p>
+    <ul class="hero-bullets" data-hero-bullets>
+      {
+        bullets.map((b) => (
+          <li>
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+              <path d={b.icon} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>{t(locale, b.key)}</span>
+          </li>
+        ))
+      }
+    </ul>
+    {
+      hasWork && (
+        <a class="hero-cta" href="#work">
+          <span>{t(locale, 'hero.cta')}</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+            <path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+      )
+    }
+  </div>
+  <div class="hero-visual">
+    <RibbonReveal client:visible photo={PHOTO} alt={ALT} label={t(locale, 'hero.photoAlt')} />
+  </div>
+</header>

@@ -1,0 +1,167 @@
+/* Hero (Rin-style): big stacked name left, cut-out photo with ribbon reveal right.
+   Everything is visible without JS; the ribbon only draws once the island runs. */
+.hero {
+  --ribbon-a: #f2d21b;
+  --ribbon-b: #1d6ad0;
+  --ribbon-c: #0b2a5c;
+  --ribbon-edge: #f7e34f;
+  position: relative;
+  max-width: 80rem;
+  margin: 0.5rem auto 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  overflow-x: clip;
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+}
+
+.hero-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: clamp(2.5rem, 18vw, 5.25rem);
+  line-height: 0.9;
+  letter-spacing: -0.005em;
+  color: var(--fg);
+}
+.hero-line {
+  display: block;
+  white-space: nowrap;
+}
+
+.hero-fullname {
+  margin: 0.9rem 0 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+
+.hero-bullets {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.hero-bullets li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.hero-bullets svg {
+  flex: none;
+  color: var(--fg);
+}
+
+.hero-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.4rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--fg);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--fg);
+  transition: background 0.2s, color 0.2s;
+}
+.hero-cta:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.hero-visual {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+/* Fixed 4:5 frame; images are contained and bottom-centred, so any photo aspect works. */
+.ribbon {
+  position: relative;
+  width: min(80vw, 22rem);
+  aspect-ratio: 4 / 5;
+}
+.ribbon-img,
+.ribbon-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ribbon-img {
+  object-fit: contain;
+  object-position: 50% 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.ribbon-alt-full {
+  opacity: 0;
+  pointer-events: none;
+}
+.ribbon-svg {
+  overflow: visible;
+  pointer-events: none;
+}
+.ribbon[data-ribbon='static'] .ribbon-svg,
+.ribbon[data-ribbon='idle'] .ribbon-svg {
+  visibility: hidden;
+}
+.ribbon-edge {
+  stroke: var(--ribbon-edge);
+}
+.ribbon-pat-a {
+  fill: var(--ribbon-a);
+}
+.ribbon-pat-b {
+  fill: var(--ribbon-b);
+}
+.ribbon-pat-c {
+  fill: var(--ribbon-c);
+}
+
+@media (min-width: 768px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    align-items: center;
+    min-height: calc(100svh - 6rem);
+    margin-top: -1rem;
+    gap: 2rem;
+  }
+  .hero-name {
+    font-size: clamp(3.5rem, 8.6vw, 9.5rem);
+  }
+  .hero-fullname,
+  .hero-bullets,
+  .hero-cta {
+    font-size: 0.78rem;
+  }
+  .hero-visual {
+    align-self: end;
+  }
+  .ribbon {
+    width: min(100%, calc(min(80svh, 50rem) * 0.8));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-cta {
+    transition: none;
+  }
+}
