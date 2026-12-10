@@ -1,0 +1,225 @@
+# Portofolio Syahrial Alfadiaz
+
+Situs portofolio pribadi **Muhammad Syahrial Alfadiaz** (data analyst, Malang) dalam dua bahasa:
+Indonesia di `/` dan Inggris di `/en/`. Isinya studi kasus proyek data dan web, tech stack,
+keahlian, angka sorotan, tentang saya, dan kontak.
+
+README ini ditulis untuk mahasiswa yang ingin memahami, mengubah, atau memakai ulang
+struktur proyeknya. Silakan pelajari kodenya, tapi ganti isi, foto, dan nama dengan milikmu sendiri.
+
+## Isi
+
+- [Stack](#stack)
+- [Menjalankan di komputer sendiri](#menjalankan-di-komputer-sendiri)
+- [Peta folder](#peta-folder)
+- [Cara menambah proyek](#cara-menambah-proyek)
+- [Mengganti foto hero](#mengganti-foto-hero)
+- [Bagian yang muncul otomatis saat datanya ada](#bagian-yang-muncul-otomatis-saat-datanya-ada)
+- [Draf yang perlu ditinjau](#draf-yang-perlu-ditinjau)
+- [Keputusan pembangun yang perlu dikonfirmasi](#keputusan-pembangun-yang-perlu-dikonfirmasi)
+- [Kontak dan tautan sosial](#kontak-dan-tautan-sosial)
+- [Deploy ke Vercel](#deploy-ke-vercel)
+
+## Stack
+
+| Bagian | Dipakai |
+|---|---|
+| Framework | [Astro 5](https://astro.build) (situs statis, tanpa server) |
+| Komponen interaktif | React 19 sebagai "pulau" (island) Astro |
+| Animasi | GSAP |
+| Isi | Astro content collections (file `.md` / `.json` per item, divalidasi skema Zod) |
+| Font | Anton, Instrument Serif, JetBrains Mono (via `@fontsource`, `font-display: swap`) |
+| SEO | meta description, Open Graph, hreflang, `@astrojs/sitemap`, `robots.txt` |
+| Tes | Vitest (unit) dan Playwright (end-to-end di browser) |
+| Hosting | Vercel |
+
+Bagian yang berat (hujan kode, galeri 3D acara, kartu lanyard, form kontak) baru dimuat saat
+terlihat di layar dan disederhanakan di layar < 768 px. Semua animasi mengikuti setelan
+`prefers-reduced-motion` di perangkat pengunjung.
+
+## Menjalankan di komputer sendiri
+
+Butuh **Node.js 22** dan npm.
+
+```bash
+npm i              # pasang dependensi
+npm run dev        # server pengembangan di http://localhost:4321
+npm run build      # build produksi ke folder dist/
+npm run preview    # sajikan hasil build di http://127.0.0.1:4321
+```
+
+Tes:
+
+```bash
+npm test           # tes unit (Vitest): skema isi, tanggal, i18n, dsb.
+npm run test:e2e   # tes browser (Playwright): build asli + build "fixtures"
+```
+
+`npm run test:e2e` menjalankan Playwright dua kali: sekali terhadap build asli, sekali terhadap
+build dengan data contoh (`CONTENT_FIXTURES=1`, isi dari `tests/fixtures/content/`) untuk menguji
+bagian yang di build asli masih kosong (pengalaman, acara, sertifikat, testimoni) dan form kontak.
+Jalankan `npm run build` dulu sebelum `npm run test:e2e`. Playwright butuh Chromium
+(`npx playwright install chromium` kalau belum ada).
+
+Cek Lighthouse (opsional, butuh Chrome/Chromium): jalankan `npm run preview` di satu terminal,
+lalu `npm run lighthouse` di terminal lain. Laporannya ditulis ke `lighthouse-report.html`
+(tidak ikut di-commit).
+
+## Peta folder
+
+```
+public/
+  hero/photo.png, hero/alt.png   foto hero (lokasi tetap, lihat "Mengganti foto hero")
+  projects/*.png                 gambar proyek
+  audio/ambient.mp3              suara ambien (mati secara bawaan)
+  favicon.svg, og.png            ikon situs dan gambar pratinjau tautan (1200x630)
+src/
+  pages/                         rute: index.astro (ID), en/index.astro (EN), projects/[slug].astro
+  layouts/BaseLayout.astro       <head> (SEO), nav, intro, footer
+  components/
+    hero/                        nama besar + foto dengan pita (RibbonReveal, ribbon-paths.ts)
+    intro/                       animasi pembuka huruf A
+    shell/                       pill nav, tema, bahasa, hujan kode, bar bawah
+    work/                        kartu proyek, filter, halaman studi kasus
+    sections/                    stack, keahlian, sorotan, pengalaman, acara, sertifikat, testimoni, marquee, footer
+    about/                       bagian Tentang + kartu lanyard
+    contact/                     bagian Kontak + form Web3Forms
+  content/<koleksi>/             ISI SITUS: satu file per item per bahasa (<slug>.id.* dan <slug>.en.*)
+  content.config.ts              skema setiap koleksi
+  i18n/strings.ts                semua teks antarmuka (ID dan EN)
+  config.ts                      tautan sosial dan email
+  lib/                           logika kecil yang dites (tanggal, i18n, bagian yang tampil, dsb.)
+  styles/                        token warna (tokens.css) dan gaya global
+tests/
+  unit/                          tes Vitest
+  e2e/                           tes Playwright
+  fixtures/content/              data contoh untuk tes (bukan isi asli)
+docs/
+  screenshots/                   tangkapan layar hasil akhir
+  reference/                     bingkai referensi desain (hanya acuan, jangan dipakai ulang)
+```
+
+## Cara menambah proyek
+
+1. **Siapkan gambar** proyek (tangkapan layar, sebaiknya rasio 16:10, lebar ±1600 px, PNG/JPG)
+   dan simpan di `public/projects/nama-proyek.png`.
+2. **Buat dua file isi** di `src/content/projects/`: `nama-proyek.id.md` dan `nama-proyek.en.md`.
+   Cara termudah: salin pasangan file proyek yang mirip (misalnya `pinjamlab.*.md` untuk proyek web,
+   `olist-ecommerce-analytics.*.md` untuk proyek data), lalu ganti isinya. Di kedua file, `slug`
+   harus sama dengan nama file (`nama-proyek`) dan `locale` harus `id` atau `en` sesuai akhiran
+   nama file. Field penting: `title`, `kind` (`data` / `web` / `other`), `featured`, `order`
+   (urutan tampil), `summary`, `stack`, `role`, `image` (`/projects/nama-proyek.png`), `links`,
+   `group` (`true` untuk proyek kelompok). `question` dan `findings` opsional, untuk studi kasus data.
+   Isi di bawah `---` adalah badan studi kasus dalam Markdown.
+3. **Cek**: jalankan `npm test` (memastikan ID dan EN punya slug yang sama dan skemanya valid),
+   lalu `npm run dev` dan buka `/` serta `/en/`. Kartu proyek, filter, angka sorotan, dan halaman
+   `/projects/nama-proyek/` muncul otomatis.
+
+Catatan: tes unit `content-data.test.ts` saat ini memeriksa ada tepat tujuh proyek; perbarui angka
+itu saat menambah atau menghapus proyek.
+
+## Mengganti foto hero
+
+Foto hero sekarang masih **siluet pengganti**. Foto yang sama dipakai di hero, animasi pembuka
+(terlihat lewat lubang huruf A), dan depan kartu lanyard. Untuk menggantinya, timpa dua file ini,
+tanpa mengubah kode:
+
+- `public/hero/photo.png`: foto utama.
+- `public/hero/alt.png`: versi lain dari foto yang sama (misalnya efek krom/warna lain), yang
+  terlihat di tempat pita melintas.
+
+Syarat:
+
+- **PNG transparan** (latar dihapus), rasio **4:5** (contoh 1000 x 1250 px), badan menempel di
+  tepi bawah.
+- `alt.png` harus **pose dan posisi yang sama persis** dengan `photo.png` (ukuran kanvas sama),
+  supaya pergantian di dalam pita tidak bergeser.
+- Usahakan ukuran file di bawah ±300 KB (kompres dengan TinyPNG/Squoosh).
+
+Setelah foto asli dipasang, kurva pita mungkin perlu disetel agar melintas di wajah dan bahu
+dengan pas: ubah path di `src/components/hero/ribbon-paths.ts` (`RIBBON_DESKTOP` dan
+`RIBBON_MOBILE`, koordinat dalam bingkai 400 x 500). Jalankan `npm test` setelahnya; tes
+`ribbon-paths.test.ts` memastikan kedua bentuk path tetap bisa di-morph.
+
+## Bagian yang muncul otomatis saat datanya ada
+
+Bagian **Pengalaman**, **Acara**, **Sertifikat**, dan **Testimoni** sekarang tersembunyi
+(tidak ada isi palsu). Begitu ada file di folder koleksinya, bagian itu muncul di halaman dan di
+nav, lengkap dengan nomor urutnya. Contoh format ada di `tests/fixtures/content/<koleksi>/`.
+
+| Koleksi | Folder | Field |
+|---|---|---|
+| Pengalaman | `src/content/experience/` | `slug`, `locale`, `type` (`education` / `work` / `organization`), `title`, `place`, `start` (`YYYY-MM`), `end` (opsional), `description` |
+| Acara | `src/content/events/` | `slug`, `locale`, `title`, `date` (`YYYY-MM`), `image` |
+| Sertifikat | `src/content/certificates/` | `slug`, `locale`, `title`, `issuer`, `date`, `category`, `image`, `url` (opsional) |
+| Testimoni | `src/content/testimonials/` | `slug`, `locale`, `quote`, `name`, `role` |
+
+Setiap item butuh dua file (`<slug>.id.json` dan `<slug>.en.json`). Gambar acara dan sertifikat
+disimpan di `public/` (misalnya `public/events/`, `public/certificates/`). Bulan harus `01`–`12`;
+tanggal ditampilkan sebagai "Agu 2025" / "Aug 2025".
+
+Catatan: tahun di footer diambil saat build, jadi situs perlu di-build ulang (deploy ulang) setiap
+tahun baru.
+
+## Draf yang perlu ditinjau
+
+Teks berikut ditulis pembangun **hanya dari fakta** di README profil GitHub dan README proyek, dan
+ditandai `draft: true`. Mohon baca, koreksi, lalu ubah menjadi `draft: false`:
+
+- `src/content/about/main.id.json`
+- `src/content/about/main.en.json`
+- `src/content/expertise/data-cleaning-eda.id.json`
+- `src/content/expertise/data-cleaning-eda.en.json`
+- `src/content/expertise/sql-analytics.id.json`
+- `src/content/expertise/sql-analytics.en.json`
+- `src/content/expertise/data-visualization.id.json`
+- `src/content/expertise/data-visualization.en.json`
+- `src/content/expertise/machine-learning.id.json`
+- `src/content/expertise/machine-learning.en.json`
+- `src/content/expertise/web-development.id.json`
+- `src/content/expertise/web-development.en.json`
+
+Hal yang perlu dicek khusus: nama panggilan "Diaz" di teks Tentang, stack scikit-learn/TensorFlow
+di keahlian machine learning (diambil dari badge profil, belum ada proyeknya), dan judul/stack
+keahlian web development yang masih umum.
+
+## Keputusan pembangun yang perlu dikonfirmasi
+
+- **Nama hero dua baris** `SYAHRIAL` / `ALFADIAZ`, dengan nama lengkap kecil di bawahnya
+  (`src/components/hero/Hero.astro`).
+- **Warna pita** hero: kuning `#f2d21b`, biru `#1d6ad0`, biru tua `#0b2a5c`, tepi `#f7e34f`
+  (variabel `--ribbon-*` di `src/components/hero/hero.css`).
+- **Kata-kata `role`** di setiap proyek (`src/content/projects/*.md`), misalnya "Analisis, SQL,
+  dan dasbor" atau "Proyek kelompok": pastikan sesuai peranmu yang sebenarnya.
+- Monogram ikon untuk teknologi tanpa logo di `simple-icons` (Excel, Power BI, SQL, Tableau, VS Code) di bagian Stack.
+
+## Kontak dan tautan sosial
+
+- **Tautan sosial dan email**: isi di `src/config.ts` (`github` sudah terisi; `email`, `linkedin`,
+  `instagram` opsional). Field yang kosong tidak ditampilkan.
+- **Form kontak** memakai [Web3Forms](https://web3forms.com). Buat access key gratis di sana, lalu
+  isi variabel lingkungan `PUBLIC_WEB3FORMS_KEY`:
+  - lokal: buat file `.env` berisi `PUBLIC_WEB3FORMS_KEY=kunci-kamu` (file ini tidak di-commit);
+  - Vercel: Project Settings → Environment Variables.
+
+  Access key Web3Forms memang dirancang untuk ditaruh di kode browser, jadi aman sebagai variabel
+  `PUBLIC_`. Tanpa key, form diganti tombol email (kalau `email` diisi) atau hanya tautan sosial.
+  Tanpa JavaScript, form tetap terkirim langsung ke Web3Forms lalu kembali ke halaman ini.
+
+## Deploy ke Vercel
+
+1. Push repo ini ke GitHub.
+2. Di [vercel.com](https://vercel.com): **Add New → Project → Import** repo ini. Framework
+   terdeteksi sebagai **Astro**; build command `npm run build`, output `dist`. Tidak perlu
+   `base` path, situs disajikan di root domain (`/` dan `/en/`).
+3. **Environment Variables** (opsional):
+   - `PUBLIC_WEB3FORMS_KEY`: access key Web3Forms (lihat di atas).
+   - `SITE_URL`: alamat situs lengkap, misalnya `https://namadomain.com`, kalau memakai domain
+     sendiri. Tanpa ini dipakai domain produksi Vercel secara otomatis
+     (untuk canonical, hreflang, Open Graph, dan sitemap).
+   - **Jangan** set `CONTENT_FIXTURES`; itu hanya untuk tes, dan build di Vercel sengaja gagal
+     kalau variabel itu ada.
+4. Klik **Deploy**. Setiap push ke branch utama akan deploy ulang otomatis.
+
+`vercel.json` mengatur trailing slash (`/en/`, `/projects/slug/`) agar sama dengan build Astro,
+header keamanan dasar, dan cache panjang untuk aset `/_astro/`.

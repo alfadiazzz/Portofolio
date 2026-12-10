@@ -9,3 +9,5 @@ test-results/
 playwright-report/
 .vercel/
 dist-fixtures/
+lighthouse-report*
+*.report.html
