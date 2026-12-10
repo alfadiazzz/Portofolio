@@ -5,6 +5,11 @@ import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/700.css';
 import '../styles/global.css';
+import type { SectionId } from '../lib/content';
+import PillNav from '../components/shell/PillNav';
+import LangToggle from '../components/shell/LangToggle.astro';
+import CodeRain from '../components/shell/CodeRain';
+import BottomBar from '../components/shell/BottomBar';
 
 export interface Props {
   locale: 'id' | 'en';
@@ -12,9 +17,11 @@ export interface Props {
   description: string;
   /** Path of the same page in the other locale, e.g. "/en/" or "/". */
   alternatePath: string;
+  /** Visible section ids in page order (drives nav and keyboard jumps). */
+  sections?: SectionId[];
 }
 
-const { locale, title, description, alternatePath } = Astro.props;
+const { locale, title, description, alternatePath, sections = [] } = Astro.props;
 const other = locale === 'id' ? 'en' : 'id';
 const selfPath = Astro.url.pathname;
 ---
@@ -28,8 +35,21 @@ const selfPath = Astro.url.pathname;
     <meta name="description" content={description} />
     <link rel="alternate" hreflang={locale} href={selfPath} />
     <link rel="alternate" hreflang={other} href={alternatePath} />
+    <script is:inline>
+      try {
+        var th = localStorage.getItem('theme');
+        if (th === 'light' || th === 'dark') document.documentElement.setAttribute('data-theme', th);
+      } catch (e) {}
+    </script>
   </head>
   <body>
-    <slot />
+    <CodeRain client:idle />
+    <PillNav client:load sections={sections} locale={locale}>
+      <LangToggle locale={locale} />
+    </PillNav>
+    <div id="top" class="page">
+      <slot />
+    </div>
+    <BottomBar client:load sections={sections} locale={locale} />
   </body>
 </html>

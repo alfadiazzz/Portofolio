@@ -1,6 +1,9 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { getVisibleSections } from '../lib/sections';
+import PlaceholderSections from '../components/shell/PlaceholderSections.astro';
 import { switchLocalePath } from '../lib/i18n';
+const sections = await getVisibleSections('id');
 ---
 
 <BaseLayout
@@ -8,6 +11,10 @@ import { switchLocalePath } from '../lib/i18n';
   title="Portofolio"
   description="Portofolio pengembang web."
   alternatePath={switchLocalePath("/", "en")}
+  sections={sections}
 >
-  <main><h1>Portofolio</h1></main>
+  <main>
+    <h1 class="sr-only">Portofolio</h1>
+    <PlaceholderSections sections={sections} locale="id" />
+  </main>
 </BaseLayout>

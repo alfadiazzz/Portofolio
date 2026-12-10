@@ -35,6 +35,12 @@ const id = {
   'theme.toggle': 'Ganti tema',
   'cta.sayHi': 'Sapa',
   'project.group': 'Proyek kelompok',
+  'nav.menu': 'Menu',
+  'nav.close': 'Tutup',
+  'bar.keyboard': 'Navigasi keyboard',
+  'bar.keys': '1–9 lompat · T tema · L bahasa',
+  'bar.sound': 'Suara ambien',
+  'bar.soundOn': 'Suara ambien nyala',
 } as const;
 
 export type StringKey = keyof typeof id;
@@ -76,6 +82,12 @@ const en: Record<StringKey, string> = {
   'theme.toggle': 'Toggle theme',
   'cta.sayHi': 'Say hi',
   'project.group': 'Group project',
+  'nav.menu': 'Menu',
+  'nav.close': 'Close',
+  'bar.keyboard': 'Keyboard nav',
+  'bar.keys': '1–9 jump · T theme · L language',
+  'bar.sound': 'Ambient sound',
+  'bar.soundOn': 'Ambient sound on',
 };
 
 export const strings: { id: Record<StringKey, string>; en: Record<StringKey, string> } = { id, en };

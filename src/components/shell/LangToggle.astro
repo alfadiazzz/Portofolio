@@ -1,0 +1,35 @@
+---
+import { switchLocalePath, t, type Locale } from '../../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const path = Astro.url.pathname;
+const locales: Locale[] = ['id', 'en'];
+---
+
+<div class="lang-toggle" role="group" aria-label={t(locale, 'lang.switch')}>
+  {
+    locales.map((l) => (
+      <a
+        href={switchLocalePath(path, l)}
+        hreflang={l}
+        lang={l}
+        data-lang-toggle={l}
+        aria-current={l === locale ? 'true' : undefined}
+      >
+        {t(locale, l === 'id' ? 'lang.id' : 'lang.en')}
+      </a>
+    ))
+  }
+</div>
+
+<script>
+  // Keep the current section anchor when switching language.
+  document.querySelectorAll<HTMLAnchorElement>('[data-lang-toggle]').forEach((a) => {
+    a.addEventListener('click', () => {
+      if (location.hash) a.href = a.href.split('#')[0] + location.hash;
+    });
+  });
+</script>

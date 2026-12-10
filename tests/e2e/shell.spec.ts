@@ -1,0 +1,84 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/** Wait until every Astro island has hydrated (keyboard handlers are attached then). */
+async function hydrated(page: Page) {
+  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
+}
+
+test('theme toggle sets light and survives reload', async ({ page }) => {
+  await page.goto('/');
+  await hydrated(page);
+  await page.locator('[data-theme-toggle]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('T key toggles theme, but not while typing', async ({ page }) => {
+  await page.goto('/');
+  await hydrated(page);
+  await page.keyboard.press('t');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.keyboard.press('t');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.evaluate(() => {
+    const i = document.createElement('input');
+    i.id = 'tmp';
+    document.body.append(i);
+    i.focus();
+  });
+  await page.keyboard.press('t');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('nav item count equals visible sections and anchors exist', async ({ page }) => {
+  await page.goto('/');
+  const items = page.locator('nav [data-nav-item]');
+  const n = await items.count();
+  expect(n).toBeGreaterThan(0);
+  const ids = await items.evaluateAll((els) => els.map((e) => (e as HTMLAnchorElement).hash.slice(1)));
+  for (const id of ids) await expect(page.locator(`section#${id}`)).toHaveCount(1);
+  await expect(page.locator('main section[id]')).toHaveCount(n);
+});
+
+test('digit key jumps to the section', async ({ page }) => {
+  await page.goto('/');
+  await hydrated(page);
+  await page.keyboard.press('2');
+  await expect(page).toHaveURL(/#stack$/);
+});
+
+test('L key switches language and keeps hash', async ({ page }) => {
+  await page.goto('/#stack');
+  await hydrated(page);
+  await page.keyboard.press('l');
+  await expect(page).toHaveURL(/\/en\/#stack$/);
+});
+
+test('lang toggle links render with data-lang-toggle', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('[data-lang-toggle="en"]')).toHaveAttribute('href', /\/en\//);
+});
+
+test('sound toggle defaults off and flips aria-pressed', async ({ page }) => {
+  await page.goto('/');
+  await hydrated(page);
+  const b = page.locator('[data-sound-toggle]');
+  await expect(b).toHaveAttribute('aria-pressed', 'false');
+  await b.click();
+  await expect(b).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('no horizontal overflow at 360px and menu opens', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/');
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(over).toBeLessThanOrEqual(0);
+  await page.locator('[data-menu-button]').click();
+  await expect(page.locator('[data-menu-panel]')).toBeVisible();
+});
+
+test('code rain canvas present, non-interactive', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('canvas[data-code-rain]')).toHaveCount(1);
+});

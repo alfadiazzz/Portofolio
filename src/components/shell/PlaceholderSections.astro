@@ -1,0 +1,20 @@
+---
+// Temporary anchors; later tasks replace each with the real section.
+import type { SectionId } from '../../lib/content';
+import { t, type Locale } from '../../lib/i18n';
+
+interface Props {
+  sections: SectionId[];
+  locale: Locale;
+}
+const { sections, locale } = Astro.props;
+---
+
+{
+  sections.map((id, i) => (
+    <section id={id} class="placeholder-section">
+      <p class="eyebrow">{String(i + 1).padStart(2, '0')} · {t(locale, `nav.${id}` as const).toUpperCase()}</p>
+      <h2>{t(locale, `nav.${id}` as const)}</h2>
+    </section>
+  ))
+}
