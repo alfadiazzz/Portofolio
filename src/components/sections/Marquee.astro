@@ -1,0 +1,22 @@
+---
+import { t, type Locale } from '../../lib/i18n';
+import './marquee.css';
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const text = `${t(locale, 'marquee')} ·`;
+const repeats = [0, 1, 2, 3];
+---
+
+<div class="marquee">
+  <div class="marquee-track">
+    <p class="marquee-group">
+      {repeats.map((i) => <span aria-hidden={i === 0 ? undefined : 'true'}>{text}</span>)}
+    </p>
+    <p class="marquee-group" aria-hidden="true">
+      {repeats.map(() => <span>{text}</span>)}
+    </p>
+  </div>
+</div>

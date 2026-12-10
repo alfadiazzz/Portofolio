@@ -1,0 +1,106 @@
+import { test, expect } from '@playwright/test';
+
+const fixtures = process.env.CONTENT_FIXTURES === '1';
+const ENDPOINT = 'https://api.web3forms.com/submit';
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem('intro-seen', '1');
+    } catch {}
+  });
+});
+
+test.describe('real build (no key, no email)', () => {
+  test.skip(fixtures, 'real build only');
+  for (const path of ['/', '/en/']) {
+    test(`no form, GitHub link present, marquee and footer at ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator('#contact form')).toHaveCount(0);
+      await expect(page.locator('#contact a[href="https://github.com/alfadiazzz"]')).toHaveCount(1);
+      await expect(page.locator('#contact a[href^="mailto:"]')).toHaveCount(0);
+      await expect(page.locator('.marquee')).toHaveCount(1);
+      await expect(page.locator('footer a[href="#top"]')).toHaveCount(1);
+    });
+  }
+
+  test('marquee duplicate is hidden from assistive tech; paused under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/en/');
+    await expect(page.locator('.marquee [aria-hidden="true"]').first()).toBeAttached();
+    const state = await page.locator('.marquee-track').evaluate((el) => getComputedStyle(el).animationPlayState);
+    expect(state).toBe('paused');
+  });
+
+  test('project page has the footer too', async ({ page }) => {
+    await page.goto('/en/');
+    const href = await page.locator('a[href*="/projects/"]').first().getAttribute('href');
+    await page.goto(href!);
+    await expect(page.locator('footer')).toHaveCount(1);
+  });
+});
+
+test.describe('fixtures build (key set)', () => {
+  test.skip(!fixtures, 'fixtures build only');
+
+  test('empty submit shows errors and makes no request', async ({ page }) => {
+    let requests = 0;
+    await page.route(ENDPOINT, (r) => {
+      requests++;
+      return r.fulfill({ status: 200, json: { success: true } });
+    });
+    await page.goto('/en/');
+    const form = page.locator('#contact form');
+    await form.scrollIntoViewIfNeeded();
+    await expect(form).toHaveAttribute('data-hydrated', 'true');
+    await form.scrollIntoViewIfNeeded();
+    await form.getByRole('button', { name: 'Send message' }).click();
+    await expect(form.locator('[data-error]')).toHaveCount(3);
+    await expect(form.locator('input[name=name]')).toHaveAttribute('aria-invalid', 'true');
+    expect(requests).toBe(0);
+  });
+
+  test('invalid email shows a format error', async ({ page }) => {
+    await page.goto('/en/');
+    const form = page.locator('#contact form');
+    await form.scrollIntoViewIfNeeded();
+    await expect(form).toHaveAttribute('data-hydrated', 'true');
+    await form.locator('input[name=name]').fill('Ada');
+    await form.locator('input[name=email]').fill('nope');
+    await form.locator('textarea[name=message]').fill('Hello');
+    await form.getByRole('button', { name: 'Send message' }).click();
+    await expect(form.locator('[data-error]')).toHaveCount(1);
+    await expect(form.locator('input[name=email]')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('valid submit posts JSON and shows success', async ({ page }) => {
+    let body: any = null;
+    await page.route(ENDPOINT, async (r) => {
+      body = r.request().postDataJSON();
+      await r.fulfill({ status: 200, json: { success: true } });
+    });
+    await page.goto('/en/');
+    const form = page.locator('#contact form');
+    await form.scrollIntoViewIfNeeded();
+    await expect(form).toHaveAttribute('data-hydrated', 'true');
+    await form.locator('input[name=name]').fill('Ada');
+    await form.locator('input[name=email]').fill('ada@example.com');
+    await form.locator('textarea[name=message]').fill('Hello there');
+    await form.getByRole('button', { name: 'Send message' }).click();
+    await expect(page.locator('#contact [role=status]')).toContainText('Thanks');
+    expect(body).toMatchObject({ access_key: 'test-key', name: 'Ada', email: 'ada@example.com', message: 'Hello there' });
+  });
+
+  test('failed request shows failure message (id)', async ({ page }) => {
+    await page.route(ENDPOINT, (r) => r.fulfill({ status: 500, json: { success: false } }));
+    await page.goto('/');
+    const form = page.locator('#contact form');
+    await form.scrollIntoViewIfNeeded();
+    await expect(form).toHaveAttribute('data-hydrated', 'true');
+    await form.locator('input[name=name]').fill('Ada');
+    await form.locator('input[name=email]').fill('ada@example.com');
+    await form.locator('textarea[name=message]').fill('Halo');
+    await form.getByRole('button', { name: 'Kirim pesan' }).click();
+    await expect(page.locator('#contact [role=status]')).toContainText('Gagal');
+  });
+});

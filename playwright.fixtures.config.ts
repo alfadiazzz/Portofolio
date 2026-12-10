@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
 
-// Runs tests/e2e/gated.spec.ts against a build made with CONTENT_FIXTURES=1 (dist-fixtures, port 4322).
+// Runs gated.spec.ts and contact.spec.ts against a build made with CONTENT_FIXTURES=1 (dist-fixtures, port 4322; also built with a dummy PUBLIC_WEB3FORMS_KEY so the contact form renders).
 process.env.CONTENT_FIXTURES = '1';
 
 const sandboxChromium = '/opt/pw-browsers/chromium';
@@ -10,7 +10,7 @@ const chromiumPath =
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  testMatch: 'gated.spec.ts',
+  testMatch: ['gated.spec.ts', 'contact.spec.ts'],
   reporter: 'list',
   use: {
     baseURL: 'http://127.0.0.1:4322',

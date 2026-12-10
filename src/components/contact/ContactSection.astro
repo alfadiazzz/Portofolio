@@ -1,0 +1,53 @@
+---
+import { t, splitEmphasis, type Locale } from '../../lib/i18n';
+import { social } from '../../config';
+import { getContactMode } from '../../lib/contact';
+import Contact from './Contact';
+import '../sections/sections.css';
+import './contact.css';
+
+export interface Props {
+  locale: Locale;
+  index: number;
+}
+const { locale, index } = Astro.props;
+const key = import.meta.env.PUBLIC_WEB3FORMS_KEY as string | undefined;
+const mode = getContactMode(key, social.email);
+const eyebrow = `${String(index).padStart(2, '0')} · ${t(locale, 'nav.contact').toUpperCase()}`;
+const links = [
+  { label: t(locale, 'contact.github'), href: social.github },
+  social.linkedin && { label: t(locale, 'contact.linkedin'), href: social.linkedin },
+  social.instagram && { label: t(locale, 'contact.instagram'), href: social.instagram },
+].filter(Boolean) as { label: string; href: string }[];
+---
+
+<section id="contact" class="sec contact" aria-labelledby="contact-heading">
+  <p class="eyebrow">{eyebrow}</p>
+  <h2 id="contact-heading" class="sec-heading">{splitEmphasis(t(locale, 'heading.contact')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}</h2>
+  {mode === 'form' && <Contact client:visible locale={locale} accessKey={key!.trim()} />}
+
+  <div class="cta">
+    <p class="eyebrow cta-ready">{t(locale, 'contact.ready')}</p>
+    <p class="cta-heading">{splitEmphasis(t(locale, 'contact.cta')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}</p>
+    <div class="cta-actions">
+      {
+        social.email && (
+          <a class={mode === 'mailto' ? 'btn-primary' : 'btn-link'} href={`mailto:${social.email}`}>
+            {mode === 'mailto' ? t(locale, 'contact.emailBtn') : social.email}
+          </a>
+        )
+      }
+      <ul class="cta-links" aria-label={t(locale, 'contact.social')}>
+        {
+          links.map((l) => (
+            <li>
+              <a href={l.href} rel="noopener noreferrer" target="_blank">
+                {l.label} ↗
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>

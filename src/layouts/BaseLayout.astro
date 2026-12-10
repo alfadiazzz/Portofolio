@@ -10,6 +10,7 @@ import PillNav from '../components/shell/PillNav';
 import LangToggle from '../components/shell/LangToggle.astro';
 import CodeRain from '../components/shell/CodeRain';
 import BottomBar from '../components/shell/BottomBar';
+import Footer from '../components/sections/Footer.astro';
 import IntroGate from '../components/intro/IntroGate';
 
 export interface Props {
@@ -77,6 +78,7 @@ const selfPath = Astro.url.pathname;
     </PillNav>
     <div id="top" class="page">
       <slot />
+      <Footer locale={locale} />
     </div>
     <BottomBar client:load sections={sections} locale={locale} base={navBase} />
   </body>

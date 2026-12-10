@@ -1,0 +1,20 @@
+---
+import { t, type Locale } from '../../lib/i18n';
+import { social } from '../../config';
+import './marquee.css';
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer" aria-label={t(locale, 'footer.label')}>
+  <p class="footer-copy">© {year} {t(locale, 'hero.fullname')}</p>
+  <nav class="footer-links" aria-label={t(locale, 'contact.social')}>
+    <a href={social.github} rel="noopener noreferrer" target="_blank">{t(locale, 'contact.github')}</a>
+    <a href="#top">{t(locale, 'footer.top')} ↑</a>
+  </nav>
+  <p class="footer-built">{t(locale, 'footer.built')}</p>
+</footer>
