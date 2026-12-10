@@ -152,3 +152,18 @@ for (const [prefix, home] of [
     }).toPass();
   });
 }
+
+test('skip link is the first focusable element and jumps to the main content', async ({ page }) => {
+  await page.goto('/en/');
+  await hydrated(page);
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#main$/);
+
+  await page.goto('/');
+  await expect(page.locator('a.skip-link')).toHaveText('Langsung ke isi');
+  await expect(page.locator('main#main')).toHaveCount(1);
+});

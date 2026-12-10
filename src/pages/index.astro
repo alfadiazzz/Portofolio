@@ -13,8 +13,9 @@ const sections = await getVisibleSections('id');
   description={t('id', 'meta.description')}
   alternatePath={switchLocalePath("/", "en")}
   sections={sections}
+  intro
 >
-  <main>
+  <main id="main">
     <Hero locale="id" hasWork={sections.includes('work')} />
     <HomeSections sections={sections} locale="id" />
   </main>

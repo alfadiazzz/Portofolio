@@ -33,18 +33,21 @@ test.describe('intro with reduced motion', () => {
 });
 
 test('overlay plays once, then is gone and not shown again this session', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
   const start = Date.now();
   await page.goto('/');
   await page.waitForTimeout(Math.max(0, 200 - (Date.now() - start)));
   await expect(page.locator(overlay)).toBeVisible();
   await expect(page.locator('html')).toHaveClass(/intro-pending/);
-  await expect(page.locator(overlay)).toBeHidden({ timeout: 4500 - (Date.now() - start) });
+  await expect(page.locator(overlay)).toBeHidden({ timeout: 4000 - (Date.now() - start) });
   await expect(page.locator('html')).not.toHaveClass(/intro-pending/);
   expect(await page.evaluate(() => sessionStorage.getItem('intro-seen'))).toBe('1');
 
   await page.goto('/en/');
   await expect(page.locator('html')).not.toHaveClass(/intro-pending/);
   await expect(page.locator(overlay)).toBeHidden();
+  expect(errors).toEqual([]);
 });
 
 test('skip button removes the overlay immediately', async ({ page }) => {
@@ -76,8 +79,89 @@ test('if the intro script never loads, the safety timeout uncovers the page', as
   await page.route(/\/_astro\/.*\.js$/, (route) => route.abort());
   await page.goto('/');
   await expect(page.locator('html')).toHaveClass(/intro-pending/);
-  await expect(page.locator(overlay)).toBeHidden({ timeout: 6000 });
+  await expect(page.locator(overlay)).toBeHidden({ timeout: 4500 });
   await expect(page.locator('main h2').first()).toBeVisible();
+});
+
+test('slow script load: the first frame shows at once and the page is uncovered within 4 s', async ({ page }) => {
+  // No island script arrives before 1.5 s after navigation, like a slow phone connection.
+  let start = Date.now();
+  await page.route(/\/_astro\/.*\.js$/, async (route) => {
+    await new Promise((r) => setTimeout(r, Math.max(0, start + 1500 - Date.now())));
+    await route.continue();
+  });
+  start = Date.now();
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(page.locator('html')).toHaveClass(/intro-pending/);
+  // before any script has run, the CSS first frame already shows the shards (not a blank white page)
+  await expect
+    .poll(() => page.locator('[data-shard]').first().evaluate((el) => Number(getComputedStyle(el).opacity)), {
+      timeout: 1200,
+    })
+    .toBeGreaterThan(0.9);
+  await expect(page.locator(overlay)).toBeHidden({ timeout: 4000 - (Date.now() - start) });
+  await expect(page.locator('html')).not.toHaveClass(/intro-pending/);
+});
+
+test('with storage blocked the theme toggle works and the intro plays only once, without errors', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const blocked = () => {
+      throw new DOMException('The operation is insecure.', 'SecurityError');
+    };
+    Object.defineProperty(window, 'localStorage', { configurable: true, get: blocked });
+    Object.defineProperty(window, 'sessionStorage', { configurable: true, get: blocked });
+  });
+
+  await page.goto('/');
+  expect(await page.evaluate(() => { try { return typeof sessionStorage; } catch { return 'blocked'; } })).toBe('blocked');
+  await expect(page.locator('html')).toHaveClass(/intro-pending/);
+  await expect(page.locator(overlay)).toBeHidden({ timeout: 4000 });
+  await expect(page.locator('html')).not.toHaveClass(/intro-pending/);
+  await hydrated(page);
+
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.locator('[data-theme-toggle]').click();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f1f1ee');
+
+  await page.goto('/en/');
+  await expect(page.locator('html')).not.toHaveClass(/intro-pending/);
+  await expect(page.locator(overlay)).toBeHidden();
+  await page.goto('/');
+  await expect(page.locator('html')).not.toHaveClass(/intro-pending/);
+  await hydrated(page);
+  expect(errors).toEqual([]);
+});
+
+test('project pages never play the intro or load its animation code', async ({ page }) => {
+  const scripts: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/_astro/')) scripts.push(r.url());
+  });
+  await page.goto('/projects/olist-ecommerce-analytics/');
+  await expect(page.locator('html')).not.toHaveClass(/intro-pending/);
+  await expect(page.locator(overlay)).toHaveCount(0);
+  await page.waitForLoadState('networkidle');
+  expect(scripts.filter((u) => /Intro/.test(u))).toEqual([]);
+});
+
+test('the animation code is not loaded once the intro was seen', async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem('intro-seen', '1');
+    } catch {}
+  });
+  const scripts: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/_astro/')) scripts.push(r.url());
+  });
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  expect(scripts.some((u) => /IntroGate/.test(u))).toBe(true);
+  expect(scripts.filter((u) => /IntroA/.test(u))).toEqual([]);
 });
 
 test('intro photo is not requested once the intro was seen (project page has no hero)', async ({ page }) => {

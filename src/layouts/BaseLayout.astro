@@ -27,9 +27,11 @@ export interface Props {
   /** Social preview image (site path). Defaults to the generated title card. */
   image?: string;
   ogType?: 'website' | 'article';
+  /** Play the intro on this page (home pages only). */
+  intro?: boolean;
 }
 
-const { locale, title, description, alternatePath, sections = [], navBase = '', image = '/og.png', ogType = 'website' } = Astro.props;
+const { locale, title, description, alternatePath, sections = [], navBase = '', image = '/og.png', ogType = 'website', intro = false } = Astro.props;
 const other = locale === 'id' ? 'en' : 'id';
 // `site` is always set in astro.config.mjs; fall back to the request URL just in case.
 const base = Astro.site ?? Astro.url;
@@ -42,7 +44,7 @@ const ogLocaleAlt = locale === 'id' ? 'en_US' : 'id_ID';
 ---
 
 <!doctype html>
-<html lang={locale} data-theme="dark">
+<html lang={locale} data-theme="dark" data-intro-page={intro ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -71,20 +73,34 @@ const ogLocaleAlt = locale === 'id' ? 'en_US' : 'id_ID';
     <script is:inline>
       (function () {
         var d = document.documentElement;
+        var w = window;
         d.classList.add('js');
+        // Intro clock: IntroA shortens the sequence when it starts late (slow load).
+        try {
+          w.__introT0 = performance.now();
+        } catch (e) {}
         try {
           var th = localStorage.getItem('theme');
           if (th === 'light' || th === 'dark') d.setAttribute('data-theme', th);
         } catch (e) {}
-        // Intro: once per browser session. The overlay is display:none unless this class is set.
+        var tc = document.querySelector('meta[name="theme-color"]');
+        if (tc) tc.setAttribute('content', d.getAttribute('data-theme') === 'light' ? '#f1f1ee' : '#0a0a0a');
+        // Intro: home pages only, once per browser session. The overlay is display:none unless
+        // `intro-pending` is set. With sessionStorage blocked, a window.name marker (kept across
+        // same-tab navigation) stands in for the flag.
+        if (!d.hasAttribute('data-intro-page')) return;
+        var MARK = '__intro-seen__';
         var seen = null;
         try {
           seen = sessionStorage.getItem('intro-seen');
         } catch (e) {}
+        try {
+          if (!seen && String(w.name).indexOf(MARK) !== -1) seen = '1';
+        } catch (e) {}
         if (seen) return;
         var reduce = false;
         try {
-          reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          reduce = w.matchMedia('(prefers-reduced-motion: reduce)').matches;
         } catch (e) {}
         d.classList.add('intro-pending');
         if (reduce) d.classList.add('intro-reduced');
@@ -93,14 +109,19 @@ const ogLocaleAlt = locale === 'id' ? 'en_US' : 'id_ID';
           if (!d.classList.contains('intro-pending')) return;
           try {
             sessionStorage.setItem('intro-seen', '1');
-          } catch (e) {}
+          } catch (e) {
+            try {
+              if (String(w.name).indexOf(MARK) === -1) w.name = w.name + MARK;
+            } catch (e2) {}
+          }
           d.classList.remove('intro-pending', 'intro-reduced');
-        }, reduce ? 300 : 4500);
+        }, reduce ? 300 : 3800);
       })();
     </script>
   </head>
   <body>
-    <IntroGate client:load locale={locale} />
+    <a class="skip-link" href="#main">{t(locale, 'a11y.skipToContent')}</a>
+    {intro && <IntroGate client:load locale={locale} />}
     <CodeRain client:idle />
     <PillNav client:load sections={sections} locale={locale} base={navBase}>
       <LangToggle locale={locale} />

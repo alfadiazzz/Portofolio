@@ -35,6 +35,38 @@ html.intro-pending .intro-overlay {
   overflow: visible;
 }
 
+/* First frame, in CSS so it shows while the intro script is still loading: the shards slide in
+   as a thin band (same offsets/timing as the start of IntroA's timeline, which then takes over). */
+.intro-overlay [data-shard] {
+  opacity: 0;
+  animation: intro-shard-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.intro-overlay [data-shard='0'] {
+  --dx: -7px;
+  animation-delay: 0.2s;
+}
+.intro-overlay [data-shard='1'] {
+  --dx: 2px;
+  animation-delay: 0.24s;
+}
+.intro-overlay [data-shard='2'] {
+  --dx: 7px;
+  animation-delay: 0.28s;
+}
+.intro-overlay.intro-live [data-shard] {
+  animation: none;
+}
+@keyframes intro-shard-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--dx, 0));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .intro-skip {
   position: absolute;
   top: 1.25rem;
