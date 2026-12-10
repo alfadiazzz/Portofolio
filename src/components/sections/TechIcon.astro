@@ -1,0 +1,17 @@
+---
+import { iconPath, monogram } from '../../lib/icons';
+export interface Props {
+  icon: string;
+  name: string;
+}
+const { icon, name } = Astro.props;
+const path = iconPath(icon);
+---
+
+{
+  path ? (
+    <svg class="tech-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={path} fill="currentColor" /></svg>
+  ) : (
+    <span class="tech-icon tech-icon--mono" aria-hidden="true">{monogram(name)}</span>
+  )
+}

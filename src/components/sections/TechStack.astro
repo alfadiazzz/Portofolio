@@ -1,0 +1,60 @@
+---
+import { getCollection } from 'astro:content';
+import { byLocale } from '../../lib/content';
+import { t, splitEmphasis, type Locale } from '../../lib/i18n';
+import WorkFilter from '../work/WorkFilter';
+import TechIcon from './TechIcon.astro';
+import '../work/work.css';
+import './sections.css';
+
+export interface Props {
+  locale: Locale;
+  index: number;
+}
+const { locale, index } = Astro.props;
+const tech = byLocale(await getCollection('tech'), locale)
+  .map((e) => e.data)
+  .sort((a, b) => a.name.localeCompare(b.name));
+const cats = (['all', 'data', 'web', 'tools'] as const).filter(
+  (c) => c === 'all' || tech.some((x) => x.category === c),
+);
+const labels = {
+  all: t(locale, 'stack.all'),
+  data: t(locale, 'stack.data'),
+  web: t(locale, 'stack.web'),
+  tools: t(locale, 'stack.tools'),
+};
+const eyebrow = `${String(index).padStart(2, '0')} · ${t(locale, 'nav.stack').toUpperCase()}`;
+---
+
+<section id="stack" class="sec" aria-labelledby="stack-heading">
+  <ul class="tech-row" aria-label={t(locale, 'stack.icons')}>
+    {tech.map((x) => <li title={x.name}><TechIcon icon={x.icon} name={x.name} /></li>)}
+  </ul>
+  <p class="eyebrow">{eyebrow}</p>
+  <h2 id="stack-heading" class="sec-heading">
+    {splitEmphasis(t(locale, 'heading.stack')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}
+  </h2>
+  <WorkFilter
+    client:visible
+    labels={labels}
+    label={t(locale, 'stack.label')}
+    kinds={[...cats]}
+    countTemplate={t(locale, 'stack.count')}
+    total={tech.length}
+    scope="#stack-grid"
+    item="[data-tech-card]"
+    attr="category"
+  />
+  <ul id="stack-grid" class="tech-grid">
+    {
+      tech.map((x) => (
+        <li class="tech-card" data-tech-card data-category={x.category}>
+          <TechIcon icon={x.icon} name={x.name} />
+          <span class="tech-name">{x.name}</span>
+          <span class="tech-note">{x.note}</span>
+        </li>
+      ))
+    }
+  </ul>
+</section>

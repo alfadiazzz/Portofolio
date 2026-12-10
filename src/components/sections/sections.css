@@ -1,0 +1,227 @@
+.sec {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 4rem 0 3rem;
+}
+.sec-heading {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  line-height: 1.05;
+  margin: 0.5rem 0 1.5rem;
+  font-size: clamp(2.25rem, 7vw, 4rem);
+}
+.sec-heading em {
+  font-style: italic;
+}
+
+/* Tech stack */
+.tech-row {
+  display: flex;
+  gap: 1.5rem;
+  list-style: none;
+  margin: 0 0 3rem;
+  padding: 0 0 1rem;
+  overflow-x: auto;
+  color: var(--muted);
+  scrollbar-width: none;
+}
+.tech-row li {
+  flex: none;
+}
+.tech-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  display: inline-block;
+  flex: none;
+}
+.tech-icon--mono {
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.tech-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tech-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.85rem;
+  align-items: center;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--bg) 80%, var(--fg) 4%);
+  min-width: 0;
+}
+.tech-card[hidden] {
+  display: none;
+}
+.tech-card .tech-icon {
+  grid-row: span 2;
+  width: 2rem;
+  height: 2rem;
+  color: var(--fg);
+}
+.tech-card .tech-icon--mono {
+  font-size: 0.8rem;
+}
+.tech-name {
+  font-size: 0.9rem;
+}
+.tech-note {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+/* Expertise accordion */
+.exp-list {
+  border-top: 1px solid var(--line);
+}
+.exp-item {
+  border-bottom: 1px solid var(--line);
+}
+.exp-item summary {
+  display: flex;
+  align-items: baseline;
+  gap: 1.25rem;
+  padding: 1.25rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+.exp-item summary::-webkit-details-marker {
+  display: none;
+}
+.exp-item summary:focus-visible,
+.exp-projects a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.exp-num {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.exp-title {
+  flex: 1;
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 4.5vw, 2.5rem);
+  line-height: 1.1;
+  transition: color 0.2s;
+}
+.exp-item:not([open]) .exp-title {
+  color: var(--muted);
+}
+.exp-item summary:hover .exp-title {
+  color: var(--fg);
+}
+.exp-plus {
+  position: relative;
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  align-self: center;
+}
+.exp-plus::before,
+.exp-plus::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: var(--fg);
+  transition: transform 0.25s;
+}
+.exp-plus::after {
+  transform: rotate(90deg);
+}
+.exp-item[open] .exp-plus::after {
+  transform: rotate(0);
+}
+.exp-body {
+  display: grid;
+  gap: 1rem;
+  padding: 0 0 1.75rem 0;
+  max-width: 46rem;
+}
+@media (min-width: 640px) {
+  .exp-body {
+    padding-left: 2.75rem;
+  }
+}
+.exp-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.exp-label {
+  margin: 0 0 0.5rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.exp-projects ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.exp-projects a {
+  display: grid;
+  gap: 0.4rem;
+  width: 10rem;
+  max-width: 100%;
+  text-decoration: none;
+  font-size: 0.75rem;
+}
+.exp-projects img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+}
+
+/* Highlights */
+.hl-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 2rem 1.5rem;
+  margin: 0;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+.hl-item {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.hl-value {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 11vw, 7rem);
+  line-height: 0.95;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.hl-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}

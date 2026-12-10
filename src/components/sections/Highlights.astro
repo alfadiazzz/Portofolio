@@ -1,0 +1,63 @@
+---
+import { getCollection } from 'astro:content';
+import { byLocale } from '../../lib/content';
+import { computeHighlights } from '../../lib/highlights';
+import { t, splitEmphasis, type Locale } from '../../lib/i18n';
+import './sections.css';
+
+export interface Props {
+  locale: Locale;
+  index: number;
+}
+const { locale, index } = Astro.props;
+const projects = byLocale(await getCollection('projects'), locale).map((e) => e.data);
+const certificates = byLocale(await getCollection('certificates'), locale).length;
+const items = computeHighlights({ projects, certificates, intakeYear: 2025, now: new Date() });
+const eyebrow = `${String(index).padStart(2, '0')} · ${t(locale, 'nav.highlights').toUpperCase()}`;
+---
+
+<section id="highlights" class="sec" aria-labelledby="highlights-heading">
+  <p class="eyebrow">{eyebrow}</p>
+  <h2 id="highlights-heading" class="sec-heading">
+    {splitEmphasis(t(locale, 'heading.highlights')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}
+  </h2>
+  <dl class="hl-row">
+    {
+      items.map((x) => (
+        <div class="hl-item" data-highlight={x.key}>
+          <dt class="hl-label">{t(locale, `highlight.${x.key}` as const)}</dt>
+          <dd class="hl-value" data-count={x.value}>{x.value}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</section>
+
+<script>
+  import { gsap } from 'gsap';
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const els = document.querySelectorAll<HTMLElement>('#highlights [data-count]');
+  if (!reduce && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          io.unobserve(e.target);
+          const el = e.target as HTMLElement;
+          const end = Number(el.dataset.count);
+          const state = { v: 0 };
+          gsap.to(state, {
+            v: end,
+            duration: 1.4,
+            ease: 'power2.out',
+            onUpdate: () => (el.textContent = String(Math.round(state.v))),
+            onComplete: () => (el.textContent = String(end)),
+          });
+        }
+      },
+      { threshold: 0.4 },
+    );
+    els.forEach((el) => io.observe(el));
+  }
+</script>

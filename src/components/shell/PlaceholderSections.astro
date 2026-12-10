@@ -3,6 +3,9 @@
 import type { SectionId } from '../../lib/content';
 import { t, type Locale } from '../../lib/i18n';
 import WorkSection from '../work/WorkSection.astro';
+import TechStack from '../sections/TechStack.astro';
+import Expertise from '../sections/Expertise.astro';
+import Highlights from '../sections/Highlights.astro';
 
 interface Props {
   sections: SectionId[];
@@ -15,6 +18,12 @@ const { sections, locale } = Astro.props;
   sections.map((id, i) =>
     id === 'work' ? (
       <WorkSection locale={locale} index={i + 1} />
+    ) : id === 'stack' ? (
+      <TechStack locale={locale} index={i + 1} />
+    ) : id === 'expertise' ? (
+      <Expertise locale={locale} index={i + 1} />
+    ) : id === 'highlights' ? (
+      <Highlights locale={locale} index={i + 1} />
     ) : (
       <section id={id} class="placeholder-section">
         <p class="eyebrow">{String(i + 1).padStart(2, '0')} · {t(locale, `nav.${id}` as const).toUpperCase()}</p>
