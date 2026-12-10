@@ -77,6 +77,7 @@ export default function Experience({ locale, items, labels, tabsLabel, presentLa
           aria-labelledby={types.length > 1 ? `${uid}-tab-${type}` : undefined}
           aria-label={types.length > 1 ? undefined : labels[type]}
           hidden={mounted && active !== type}
+          tabIndex={types.length > 1 ? 0 : undefined}
           className="xp-panel"
         >
           <ol className="xp-timeline">

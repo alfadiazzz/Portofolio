@@ -79,3 +79,27 @@ test('if the intro script never loads, the safety timeout uncovers the page', as
   await expect(page.locator(overlay)).toBeHidden({ timeout: 6000 });
   await expect(page.locator('main h2').first()).toBeVisible();
 });
+
+test('intro photo is not requested once the intro was seen (project page has no hero)', async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem('intro-seen', '1');
+    } catch {}
+  });
+  const photoRequests: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/hero/photo.png')) photoRequests.push(r.url());
+  });
+  await page.goto('/en/projects/olist-ecommerce-analytics/');
+  await page.waitForLoadState('networkidle');
+  expect(photoRequests).toHaveLength(0);
+  await expect(page.locator('.intro-photo')).toHaveCount(0);
+});
+
+test.describe('reduced-motion intro is plain white', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('no photo inside the overlay', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('[data-intro] .intro-photo')).toHaveCount(0);
+  });
+});

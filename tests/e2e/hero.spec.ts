@@ -41,6 +41,23 @@ for (const path of ['/', '/en/']) {
       const box = await h1.boundingBox();
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+
+      // each name line's glyphs fit inside its box and the viewport (catches clipped text, not just page overflow)
+      const lines = await page.locator('.hero-line').evaluateAll((els) =>
+        els.map((el) => {
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          const text = r.getBoundingClientRect();
+          return { sw: el.scrollWidth, cw: el.clientWidth, left: text.left, right: text.right };
+        }),
+      );
+      expect(lines).toHaveLength(2);
+      for (const l of lines) {
+        expect(l.sw).toBeLessThanOrEqual(l.cw);
+        expect(l.left).toBeGreaterThanOrEqual(0);
+        expect(l.right).toBeLessThanOrEqual(360);
+      }
+      await expect(h1).toHaveAccessibleName('Syahrial Alfadiaz');
     });
   });
 }

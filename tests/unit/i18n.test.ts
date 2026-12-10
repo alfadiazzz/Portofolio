@@ -73,3 +73,18 @@ describe('switchLocalePath', () => {
     expect(switchLocalePath(path, to)).toBe(expected);
   });
 });
+
+describe('edge cases', () => {
+  it('keeps an unmatched * literal', () => {
+    expect(splitEmphasis('5 * 3')).toEqual([{ text: '5 * 3', em: false }]);
+    expect(splitEmphasis('a *b* c*')).toEqual([
+      { text: 'a ', em: false },
+      { text: 'b', em: true },
+      { text: ' c*', em: false },
+    ]);
+  });
+  it('collapses repeated slashes', () => {
+    expect(switchLocalePath('//en/', 'id')).toBe('/');
+    expect(switchLocalePath('//projects//x/', 'en')).toBe('/en/projects/x/');
+  });
+});

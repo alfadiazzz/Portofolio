@@ -28,7 +28,7 @@ const eyebrow = `${String(index).padStart(2, '0')} · ${t(locale, 'nav.stack').t
 ---
 
 <section id="stack" class="sec" aria-labelledby="stack-heading">
-  <ul class="tech-row" aria-hidden="true" aria-label={t(locale, 'stack.icons')}>
+  <ul class="tech-row" aria-hidden="true">
     {tech.map((x) => <li title={x.name}><TechIcon icon={x.icon} name={x.name} /></li>)}
   </ul>
   <p class="eyebrow">{eyebrow}</p>

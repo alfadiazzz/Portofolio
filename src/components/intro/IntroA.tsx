@@ -1,10 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { A_COUNTER, A_SHARDS, A_ZOOM_ORIGIN } from './a-shards';
+import { HERO_PHOTO } from '../hero/assets';
 import './intro.css';
-
-/** Photo seen through the A's counter. Same fixed path as the hero, so swapping the file needs no code change. */
-export const INTRO_PHOTO = '/hero/photo.png';
 
 export interface IntroAProps {
   onDone(): void;
@@ -22,7 +20,7 @@ const placeAt = (k: number) => `${PLACE} translate(${OX} ${OY}) scale(${k}) tran
 const BAND_START = { y: 45, height: 7 };
 const SHARD_SHIFT = [-7, 2, 7];
 
-export default function IntroA({ onDone, skipLabel = 'Skip', label = 'Intro', photoSrc = INTRO_PHOTO }: IntroAProps) {
+export default function IntroA({ onDone, skipLabel = 'Skip', label = 'Intro', photoSrc = HERO_PHOTO }: IntroAProps) {
   const root = useRef<HTMLDivElement>(null);
   const letter = useRef<SVGGElement>(null);
   const hole = useRef<SVGGElement>(null);
@@ -32,6 +30,8 @@ export default function IntroA({ onDone, skipLabel = 'Skip', label = 'Intro', ph
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
   const finished = useRef(false);
+  /** The photo is only requested once we know the full sequence will play (not on SSR, not if seen, not reduced). */
+  const [showPhoto, setShowPhoto] = useState(false);
   /** Ends the intro exactly once (timeline end, Skip button or Escape). */
   const finish = () => {
     if (finished.current) return;
@@ -40,10 +40,10 @@ export default function IntroA({ onDone, skipLabel = 'Skip', label = 'Intro', ph
   };
 
   useEffect(() => {
-
     const el = root.current!;
     const shards = Array.from(el.querySelectorAll<SVGPolygonElement>('[data-shard]'));
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce && document.documentElement.classList.contains('intro-pending')) setShowPhoto(true);
     skipBtn.current?.focus({ preventScroll: true });
 
     const onKey = (e: KeyboardEvent) => {
@@ -89,7 +89,7 @@ export default function IntroA({ onDone, skipLabel = 'Skip', label = 'Intro', ph
 
   return (
     <div ref={root} className="intro-overlay" data-intro role="dialog" aria-modal="true" aria-label={label}>
-      <img className="intro-photo" src={photoSrc} alt="" decoding="async" />
+      {showPhoto && <img className="intro-photo" src={photoSrc} alt="" decoding="async" />}
       <svg className="intro-svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
           <mask id="intro-counter" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="10000" height="10000">

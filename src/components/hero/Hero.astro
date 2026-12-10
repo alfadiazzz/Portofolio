@@ -21,9 +21,9 @@ const bullets = [
 ] as const;
 ---
 
-<header id="home" class="hero" aria-label={t(locale, 'hero.label')}>
+<section id="home" class="hero" aria-label={t(locale, 'hero.label')}>
   <div class="hero-copy">
-    <h1 class="hero-name">
+    <h1 class="hero-name" aria-label="Syahrial Alfadiaz">
       <span class="hero-line">SYAHRIAL</span>
       <span class="hero-line">ALFADIAZ</span>
     </h1>
@@ -54,4 +54,4 @@ const bullets = [
   <div class="hero-visual">
     <RibbonReveal client:visible photo={PHOTO} alt={ALT} label={t(locale, 'hero.photoAlt')} />
   </div>
-</header>
+</section>

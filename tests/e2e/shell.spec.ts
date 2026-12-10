@@ -51,8 +51,23 @@ test('nav item count equals visible sections and anchors exist', async ({ page }
   expect(n).toBeGreaterThan(0);
   const ids = await items.evaluateAll((els) => els.map((e) => (e as HTMLAnchorElement).hash.slice(1)));
   for (const id of ids) await expect(page.locator(`section#${id}`)).toHaveCount(1);
-  await expect(page.locator('main section[id]')).toHaveCount(n);
+  // every content section (the hero is #home, reached via the logo) has exactly one nav item
+  await expect(page.locator('main section[id]:not(#home)')).toHaveCount(n);
 });
+
+for (const width of [768, 820, 900]) {
+  test(`pill nav fits at ${width}px in the longer id locale`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const pill = await page.locator('nav.pill').boundingBox();
+    expect(pill!.x).toBeGreaterThanOrEqual(0);
+    expect(pill!.x + pill!.width).toBeLessThanOrEqual(width);
+    const overflow = await page.locator('nav.pill').evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
 
 test('digit key jumps to the section', async ({ page }) => {
   await page.goto('/');

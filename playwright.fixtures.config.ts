@@ -19,7 +19,7 @@ export default defineConfig({
   webServer: {
     command: 'npm run build:fixtures && npm run preview:fixtures',
     url: 'http://127.0.0.1:4322/',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false, // never test against a stale server left over from an older build
     timeout: 180_000,
   },
 });

@@ -1,8 +1,8 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-
 import { existsSync } from 'node:fs';
+import { MONTH_RE } from './lib/dates';
 
 // Single place that decides where each collection is loaded from.
 // With CONTENT_FIXTURES=1 (the `build:fixtures` e2e build) a collection is read from
@@ -86,8 +86,8 @@ const experience = defineCollection({
     type: z.enum(['education', 'work', 'organization']),
     title: z.string(),
     place: z.string(),
-    start: z.string().regex(/^\d{4}-\d{2}$/),
-    end: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+    start: z.string().regex(MONTH_RE),
+    end: z.string().regex(MONTH_RE).optional(),
     description: z.string(),
   }),
 });

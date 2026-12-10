@@ -31,14 +31,22 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
   const hoverRef = useRef<() => void>(() => {});
   const [state, setState] = useState<RibbonState>('idle');
   const [mobile, setMobile] = useState(false);
+  /** Bumped when prefers-reduced-motion changes, so the loop stops or restarts. */
+  const [motionKey, setMotionKey] = useState(0);
 
-  // Track the 768 px breakpoint; the ribbon is simplified below it.
+  // Track the 768 px breakpoint (the ribbon is simplified below it) and the motion preference.
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => setMobile(mq.matches);
+    const bump = () => setMotionKey((k) => k + 1);
     sync();
     mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
+    reduce.addEventListener('change', bump);
+    return () => {
+      mq.removeEventListener('change', sync);
+      reduce.removeEventListener('change', bump);
+    };
   }, []);
 
   useEffect(() => {
@@ -47,8 +55,7 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
     if (!el || paths.some((p) => !p)) return;
     const strokes = paths as SVGPathElement[];
 
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (reduce.matches) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setState('static');
       return;
     }
@@ -141,38 +148,26 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
     io.observe(el);
     const onVis = () => (document.hidden ? pause() : resume());
     document.addEventListener('visibilitychange', onVis);
-    const onReduce = () => {
-      if (!reduce.matches) return;
-      tl?.kill();
-      next?.kill();
-      tl = next = null;
-      ribbon.progress = 0;
-      render();
-      if (altFull.current) gsap.set(altFull.current, { opacity: 0 });
-      setState('static');
-    };
-    reduce.addEventListener('change', onReduce);
-
     setState('running');
     next = gsap.delayedCall(0.6, run);
 
     return () => {
       io.disconnect();
       document.removeEventListener('visibilitychange', onVis);
-      reduce.removeEventListener('change', onReduce);
       tl?.kill();
       next?.kill();
+      strokes.forEach((p) => p.removeAttribute('d')); // no frozen half-drawn ribbon if motion gets reduced
       if (altFull.current) gsap.set(altFull.current, { clearProps: 'opacity' });
       hoverRef.current = () => {};
     };
-  }, [mobile]);
+  }, [mobile, motionKey]);
 
   const mask = `ribbon-mask-${uid}`;
   const pat = `ribbon-pat-${uid}`;
   return (
     <div ref={root} className="ribbon" data-ribbon={state} onPointerEnter={() => hoverRef.current()}>
       <img className="ribbon-img" data-hero-photo src={photo} alt={label} decoding="async" fetchPriority="high" />
-      <img ref={altFull} className="ribbon-img ribbon-alt-full" data-hero-alt src={alt} alt="" aria-hidden="true" decoding="async" />
+      <img ref={altFull} className="ribbon-img ribbon-alt-full" data-hero-alt src={alt} alt="" aria-hidden="true" decoding="async" fetchPriority="low" />
       <svg className="ribbon-svg" viewBox="0 0 400 500" aria-hidden="true" focusable="false">
         <defs>
           {/* Scaled two-tone texture for the visible band. */}

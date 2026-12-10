@@ -89,7 +89,49 @@ test.describe('fixtures build (key set)', () => {
     await form.getByRole('button', { name: 'Send message' }).click();
     await expect(page.locator('#contact [role=status]')).toContainText('Thanks');
     expect(body).toMatchObject({ access_key: 'test-key', name: 'Ada', email: 'ada@example.com', message: 'Hello there' });
+    // the form is cleared after a successful send
+    await expect(form.locator('input[name=name]')).toHaveValue('');
+    await expect(form.locator('textarea[name=message]')).toHaveValue('');
   });
+
+  test('no-JS redirect field points back to this page once hydrated', async ({ page }) => {
+    await page.goto('/en/');
+    const form = page.locator('#contact form');
+    await form.scrollIntoViewIfNeeded();
+    await expect(form).toHaveAttribute('data-hydrated', 'true');
+    await expect(form.locator('input[name=redirect]')).toHaveValue('http://127.0.0.1:4322/en/#contact');
+  });
+
+  test('typing in a field clears its error', async ({ page }) => {
+    await page.goto('/en/');
+    const form = page.locator('#contact form');
+    await form.scrollIntoViewIfNeeded();
+    await expect(form).toHaveAttribute('data-hydrated', 'true');
+    await form.getByRole('button', { name: 'Send message' }).click();
+    await expect(form.locator('[data-error]')).toHaveCount(3);
+    await form.locator('input[name=name]').fill('Ada');
+    await expect(form.locator('[data-error]')).toHaveCount(2);
+    await expect(form.locator('input[name=name]')).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  for (const [what, handler] of [
+    ['network error', (r: any) => r.abort()],
+    ['non-JSON response', (r: any) => r.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' })],
+  ] as const) {
+    test(`${what} shows the failure message`, async ({ page }) => {
+      await page.route(ENDPOINT, handler);
+      await page.goto('/en/');
+      const form = page.locator('#contact form');
+      await form.scrollIntoViewIfNeeded();
+      await expect(form).toHaveAttribute('data-hydrated', 'true');
+      await form.locator('input[name=name]').fill('Ada');
+      await form.locator('input[name=email]').fill('ada@example.com');
+      await form.locator('textarea[name=message]').fill('Hello');
+      await form.getByRole('button', { name: 'Send message' }).click();
+      await expect(page.locator('#contact [role=status]')).toContainText(/fail|could not|couldn/i);
+      await expect(form.locator('input[name=name]')).toHaveValue('Ada');
+    });
+  }
 
   test('failed request shows failure message (id)', async ({ page }) => {
     await page.route(ENDPOINT, (r) => r.fulfill({ status: 500, json: { success: false } }));

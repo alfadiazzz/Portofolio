@@ -39,10 +39,19 @@ export default function Events({ items, label }: Props) {
         el.style.setProperty('--py', String(((e.clientY - r.top) / r.height - 0.5).toFixed(3)));
       });
     };
+    const onLeave = () => {
+      cancelAnimationFrame(raf);
+      el.style.setProperty('--px', '0');
+      el.style.setProperty('--py', '0');
+    };
     el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerleave', onLeave);
     return () => {
       cancelAnimationFrame(raf);
       el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerleave', onLeave);
+      el.style.removeProperty('--px');
+      el.style.removeProperty('--py');
     };
   }, [is3d]);
 
