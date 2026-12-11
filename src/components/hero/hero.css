@@ -90,11 +90,11 @@
   min-width: 0;
 }
 
-/* 23:25 frame accommodating the full winged aura span while keeping the 4:5 photo bottom-centred at its original height. */
+/* Fixed 4:5 frame; images are contained and bottom-centred, so any photo aspect works. */
 .ribbon {
   position: relative;
-  width: min(94vw, 29rem);
-  aspect-ratio: 23 / 25;
+  width: min(92vw, 26rem);
+  aspect-ratio: 4 / 5;
 }
 html.js .ribbon {
   cursor: pointer;
@@ -230,11 +230,11 @@ html:not(.js) .ribbon-toggle {
 
 @media (min-width: 768px) {
   .hero {
-    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.18fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
     align-items: center;
     min-height: calc(100svh - 6rem);
     margin-top: -1rem;
-    gap: 1.5rem;
+    gap: 2rem;
   }
   .hero-name {
     font-size: clamp(3.5rem, 8.6vw, 9.5rem);
@@ -248,7 +248,7 @@ html:not(.js) .ribbon-toggle {
     align-self: end;
   }
   .ribbon {
-    width: min(100%, calc(min(94svh, 58rem) * 0.92));
+    width: min(100%, calc(min(94svh, 58rem) * 0.8));
   }
   .ribbon-toggle {
     top: 4.15rem;

@@ -1,7 +1,7 @@
 import { containRect } from './ribbon-paths';
 
-/** Offscreen 2D trail canvas dimensions (23:25 aspect matching the winged hero frame, after Rin's ~192px buffer). */
-export const TRAIL_W = 220;
+/** Offscreen 2D trail canvas dimensions (4:5 aspect matching the hero frame, after Rin's 192px buffer). */
+export const TRAIL_W = 192;
 export const TRAIL_H = 240;
 /** Per-frame (60 Hz) alpha decay on the offscreen trail canvas. */
 export const TRAIL_DECAY_60HZ = 0.045;
@@ -170,7 +170,8 @@ void main() {
   float rim = 4.0 * trailMask * (1.0 - trailMask);
   float trailGlow = pow(rim, 4.0) * 0.8;
 
-  float showPhoto = mix(revealed, 1.0 - revealed, trailMask);
+  float coverage = mix(photo.a, alt.a, revealed);
+  float showPhoto = mix(revealed, 1.0 - revealed, trailMask * coverage);
 
   vec4 pPremul = vec4(photo.rgb * photo.a, photo.a);
   vec4 aPremul = vec4(alt.rgb * alt.a, alt.a);
