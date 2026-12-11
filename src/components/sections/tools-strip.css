@@ -81,3 +81,9 @@
     animation-play-state: paused;
   }
 }
+/* The strip already divides the hero from the first section, so that section drops its own
+   glowing divider and label pill (they would sit on the strip's bottom line). */
+.tools-strip + [data-reveal-sec]::before,
+.tools-strip + [data-reveal-sec]::after {
+  content: none;
+}
