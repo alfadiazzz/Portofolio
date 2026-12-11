@@ -53,7 +53,17 @@ const bullets = [
     }
   </div>
   <div class="hero-visual">
-    <RibbonReveal client:visible photo={PHOTO} alt={ALT} label={t(locale, 'hero.photoAlt')} />
+    <RibbonReveal
+      client:visible
+      photo={PHOTO}
+      alt={ALT}
+      label={t(locale, 'hero.photoAlt')}
+      switchLabels={{
+        showAlt: t(locale, 'hero.showAlt'),
+        showPhoto: t(locale, 'hero.showPhoto'),
+        sub: t(locale, 'hero.switchSub'),
+      }}
+    />
   </div>
 </section>
 

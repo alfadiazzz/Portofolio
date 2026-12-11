@@ -1,11 +1,10 @@
 /* Hero (Rin-style): big stacked name left, cut-out photo with ribbon reveal right.
    Everything is visible without JS; the ribbon only draws once the island runs. */
 .hero {
-  /* Ribbon rim (thin bright line on both borders) and its soft glow, and the burn's rim colour
-     (hex or rgb()); override to tint them. */
+  /* Electric golden-yellow FBM burn & cursor-trail rim colour (Rin: #ffd43b); override to tint. */
   --ribbon-edge: #fff4b8;
-  --ribbon-glow: #ffd60a;
-  --ribbon-burn: #ffe100;
+  --ribbon-glow: #ffd43b;
+  --ribbon-burn: #ffd43b;
   position: relative;
   max-width: 80rem;
   margin: 0.5rem auto 0;
@@ -99,6 +98,9 @@
   width: min(92vw, 26rem);
   aspect-ratio: 4 / 5;
 }
+html.js .ribbon {
+  cursor: pointer;
+}
 .ribbon-img,
 .ribbon-canvas {
   position: absolute;
@@ -134,13 +136,94 @@ html.hero-alt .ribbon-alt-full {
 html.hero-alt [data-hero-photo] {
   filter: none;
 }
-/* The ribbon and the burns are drawn here (a window onto the other image). */
+/* The WebGL FBM burn and cursor-trail cutout are rendered here when active. */
 .ribbon-canvas {
   pointer-events: none;
+  filter: drop-shadow(var(--hero-shadow, 1.4rem 0.5rem 0.9rem rgb(0 0 0 / 0.26)));
+  visibility: hidden;
+}
+.ribbon[data-active='1'] .ribbon-canvas {
+  visibility: visible;
+}
+.ribbon[data-webgl='on'][data-active='1'] .ribbon-img {
+  opacity: 0 !important;
 }
 .ribbon[data-ribbon='static'] .ribbon-canvas,
 .ribbon[data-ribbon='idle'] .ribbon-canvas {
   visibility: hidden;
+}
+
+/* Portrait switch pill (Rin-style rotating swap icon + two-line label).
+   On phones (<768px) it sits at the upper-right of the portrait frame so it is visible above the
+   fold at scrollY=0 and never collides with the fixed BottomBar; on desktop it sits at bottom-left. */
+.ribbon-toggle {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.25rem;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.32rem 0.85rem 0.32rem 0.32rem;
+  border: 1px solid color-mix(in srgb, var(--fg) 24%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--fg);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.2s, background 0.2s;
+}
+html:not(.js) .ribbon-toggle {
+  display: none;
+}
+.ribbon-toggle:hover {
+  border-color: var(--fg);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+}
+.ribbon-toggle-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.85rem;
+  height: 1.85rem;
+  border: 1px solid color-mix(in srgb, var(--fg) 35%, var(--line));
+  border-radius: 50%;
+  color: var(--fg);
+  background: transparent;
+  transition:
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.25s,
+    color 0.25s,
+    border-color 0.25s;
+}
+.ribbon-toggle[aria-pressed='true'] .ribbon-toggle-icon {
+  transform: rotate(180deg);
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+}
+.ribbon-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+.ribbon-toggle-title {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  color: var(--fg);
+}
+.ribbon-toggle-sub {
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 0.6rem;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  color: var(--muted);
 }
 
 @media (min-width: 768px) {
@@ -165,10 +248,18 @@ html.hero-alt [data-hero-photo] {
   .ribbon {
     width: min(100%, calc(min(94svh, 58rem) * 0.8));
   }
+  .ribbon-toggle {
+    top: auto;
+    right: auto;
+    left: 0.25rem;
+    bottom: 1.25rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-cta {
+  .hero-cta,
+  .ribbon-toggle,
+  .ribbon-toggle-icon {
     transition: none;
   }
 }

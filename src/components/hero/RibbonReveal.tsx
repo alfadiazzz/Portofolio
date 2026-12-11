@@ -1,77 +1,82 @@
-import { useEffect, useRef, useState } from 'react';
-import { gsap } from 'gsap';
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { RIBBON_MOBILE, buildSpine, containRect, headTimeline, pointAt } from './ribbon-paths';
+import { burnField, burnFrame, parseRgb } from './burn';
 import {
-  RIBBON_DESKTOP,
-  RIBBON_INVERSE,
-  RIBBON_MOBILE,
-  bandPieces,
-  buildSpine,
-  pointAt,
-  containRect,
-  headTimeline,
-  type BandPiece,
-  type RibbonPath,
-  type Spine,
-} from './ribbon-paths';
-import { burnField, burnFrame, flameSprite, parseRgb } from './burn';
+  BURN_DURATION,
+  DEFAULT_GLOW_RGB,
+  TRAIL_H,
+  TRAIL_W,
+  createPortraitGL,
+  decayTrailCanvas,
+  stampTrailSegment,
+  trailBrushRadius,
+  trailDecayForDt,
+  type PortraitGL,
+} from './portrait-gl';
 import type { HeroImage } from './assets';
+
+export interface SwitchLabels {
+  showAlt: string;
+  showPhoto: string;
+  sub: string;
+}
 
 export interface RibbonRevealProps {
   /** Main photo (transparent cut-out). Shown on its own without JS and under reduced motion. */
   photo: HeroImage;
-  /** Alternate version with the same pose, seen through the ribbon and in the full-alt phase. */
+  /** Alternate version with the same pose, revealed by the cursor trail, mobile ribbon, and toggle burn. */
   alt: HeroImage;
   /** Accessible description of the photo. */
   label?: string;
+  /** Localized labels for the portrait switch pill button. */
+  switchLabels?: SwitchLabels;
 }
 
-/**
- * Timings (seconds), after the Rin reference: the load burn, then per cycle a ~6 s wander, a rest
- * on the photo, a burn to the alt, a hold with a shorter inverse ribbon (the photo seen through
- * the band), and a burn back.
- */
-const T = {
-  /** Delay before the load burn: after the intro overlay is gone / after hydration without it. */
-  afterIntro: 0.3,
-  noIntro: 0.25,
-  loadBurn: 0.6,
-  /** Photo alone between the load burn and the first wander (Rin: 0.9 → 1.4 s). */
-  firstGap: 0.3,
-  /** Start delay when there is no load burn (the photo is already shown). */
-  plainStart: 0.6,
-  rest: 1.4,
-  burn: 0.45,
-  altHold: 0.8,
-  altHoldEnd: 0.5,
-  restAfter: 1.2,
-} as const;
-const HOVER_DEBOUNCE_MS = 400;
-const MOBILE_MQ = '(max-width: 767px)';
-/** Face point in the 400x500 frame: the burns start here. */
-const FACE: readonly [number, number] = [195, 105];
+const DEFAULT_LABELS: SwitchLabels = {
+  showAlt: 'Show aura',
+  showPhoto: 'Show photo',
+  sub: 'Switch portrait',
+};
 
-/** `waiting`: the intro overlay still covers the page; the loop starts once it is gone. */
+const T = {
+  /** Delay before the initial load burn after the intro overlay clears (or on direct load). */
+  afterIntro: 0.25,
+  noIntro: 0.2,
+  /** Seconds to keep decaying the trail buffer after the last brush stamp. */
+  trailHold: 2.2,
+  /** Mobile autonomous ribbon rest intervals (seconds). */
+  mobileFirstRest: 0.5,
+  mobileRest: 2.0,
+} as const;
+
+const MOBILE_MQ = '(max-width: 767px)';
+
 type RibbonState = 'idle' | 'waiting' | 'running' | 'paused' | 'static';
 type Face = 'photo' | 'alt';
-type Phase = 'load' | 'gap' | 'wander' | 'rest' | 'burn-out' | 'alt' | 'inverse' | 'burn-in';
+type Phase = 'load' | 'idle' | 'trail' | 'burn' | 'wander' | 'rest';
 
-export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealProps) {
+export default function RibbonReveal({
+  photo,
+  alt,
+  label = '',
+  switchLabels = DEFAULT_LABELS,
+}: RibbonRevealProps) {
   const root = useRef<HTMLDivElement>(null);
   const photoImg = useRef<HTMLImageElement>(null);
   const altImg = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const hoverRef = useRef<() => void>(() => {});
+
+  const pointerMoveRef = useRef<(clientX: number, clientY: number, pointerType: string) => void>(() => {});
+  const pointerLeaveRef = useRef<() => void>(() => {});
+  const toggleRef = useRef<() => void>(() => {});
+
   const [state, setState] = useState<RibbonState>('idle');
-  // Read on the client from the start: a false → true flip would rerun the main effect, and the
-  // rerun no longer sees the head script's `hero-alt` (no load burn). Only effects use it, so the
-  // server value (false) cannot cause a hydration mismatch.
+  const [uiFace, setUiFace] = useState<Face>('photo');
+  const [hasAlt, setHasAlt] = useState(true);
   const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia(MOBILE_MQ).matches);
-  /** The load burn, decided once at hydration (null: not yet); later reruns never burn. */
   const loadBurnRef = useRef<boolean | null>(null);
-  /** Bumped when prefers-reduced-motion changes, so the loop stops or restarts. */
   const [motionKey, setMotionKey] = useState(0);
 
-  // Track the 768 px breakpoint (the ribbon is simplified below it) and the motion preference.
   useEffect(() => {
     const mq = window.matchMedia(MOBILE_MQ);
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -93,445 +98,391 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
     const aImg = altImg.current;
     const html = document.documentElement;
     if (!el || !canvas || !pImg || !aImg) return;
-    // The head script shows the alt from the first paint (Rin opens on it); from here on the
-    // island owns that, through data-face. Decided once: only when the alt is already decoded
-    // (never burn away an image that was not on screen); otherwise straight to the photo.
-    if (loadBurnRef.current === null)
+
+    // Decided once at initial hydration: only perform the load burn if the head script opened on `alt`
+    // and `alt` is already decoded (never burn away an image that wasn't on screen yet).
+    if (loadBurnRef.current === null) {
       loadBurnRef.current = html.classList.contains('hero-alt') && aImg.complete && aImg.naturalWidth > 0;
+    }
     const loadBurn = loadBurnRef.current;
-    const setFace = (f: Face) => el.setAttribute('data-face', f);
-    const setPhase = (p: Phase) => el.setAttribute('data-phase', p);
-    setFace(loadBurn ? 'alt' : 'photo');
+
+    const setFaceAttr = (f: Face) => el.setAttribute('data-face', f);
+    const setPhaseAttr = (p: Phase) => el.setAttribute('data-phase', p);
+
+    let currentFace: Face = loadBurn ? 'alt' : 'photo';
+    setFaceAttr(currentFace);
+    setUiFace('photo');
     html.classList.remove('hero-alt');
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setFace('photo');
+    // Reduced motion: no load burn, no trail, no mobile ribbon loop; button/click swaps cleanly.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      currentFace = 'photo';
+      setFaceAttr('photo');
+      setUiFace('photo');
+      el.removeAttribute('data-active');
+      el.removeAttribute('data-burning');
+      el.removeAttribute('data-phase');
+      setState('static');
+      toggleRef.current = () => {
+        if (!aImg.naturalWidth) return;
+        currentFace = currentFace === 'photo' ? 'alt' : 'photo';
+        setFaceAttr(currentFace);
+        setUiFace(currentFace);
+      };
+      pointerMoveRef.current = () => {};
+      pointerLeaveRef.current = () => {};
+      return () => {
+        el.removeAttribute('data-face');
+        toggleRef.current = () => {};
+      };
+    }
+
+    // ---- renderer setup (WebGL1 primary, 2D canvas fallback if WebGL is unavailable) --------
+    const glRenderer: PortraitGL | null = createPortraitGL(canvas);
+    const ctx2d = glRenderer ? null : canvas.getContext('2d');
+    if (!glRenderer && !ctx2d) {
+      setFaceAttr('photo');
       setState('static');
       return () => {
         el.removeAttribute('data-face');
       };
     }
+    if (glRenderer) el.setAttribute('data-webgl', 'on');
+    else el.removeAttribute('data-webgl');
 
-    // ---- geometry -------------------------------------------------------------------------
-    type Wander = { path: RibbonPath; spine: Spine; head: (t: number) => number };
-    const mkWander = (path: RibbonPath): Wander => {
-      const spine = buildSpine(path.points);
-      return { path, spine, head: headTimeline(path, spine) };
-    };
-    const main = mkWander(mobile ? RIBBON_MOBILE : RIBBON_DESKTOP);
-    const inverse = mkWander(mobile ? RIBBON_MOBILE : RIBBON_INVERSE);
+    // Offscreen 2D trail buffer (192x240, matching Rin's low-res soft radial brush buffer).
+    const trailCanvas = document.createElement('canvas');
+    trailCanvas.width = TRAIL_W;
+    trailCanvas.height = TRAIL_H;
+    const trailCtx = trailCanvas.getContext('2d');
 
-    // ---- canvas sizing ----------------------------------------------------------------------
+    // Mobile spline path (kept on < 768px per design, rendered through the FBM shader).
+    const mobileSpine = buildSpine(RIBBON_MOBILE.points);
+    const mobileHead = headTimeline(RIBBON_MOBILE, mobileSpine);
+
+    // ---- sizing ----------------------------------------------------------------------------
     let dpr = 1;
     let cw = 0;
     let ch = 0;
-    let k = 1; // frame unit -> canvas px
-    let lastDraw: (() => void) | null = null;
+    let boxW = 400;
+    let boxH = 500;
     const size = () => {
       const r = el.getBoundingClientRect();
+      boxW = Math.max(1, r.width);
+      boxH = Math.max(1, r.height);
       dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
-      const w = Math.max(1, Math.round(r.width * dpr));
-      const h = Math.max(1, Math.round(r.height * dpr));
-      if (w === cw && h === ch) return;
+      const w = Math.max(1, Math.round(boxW * dpr));
+      const h = Math.max(1, Math.round(boxH * dpr));
+      if (w === cw && h === ch) return false;
       cw = canvas.width = w;
       ch = canvas.height = h;
-      k = cw / 400;
-      lastDraw?.();
+      return true;
     };
-    let sizeRaf = 0;
-    const ro = new ResizeObserver(() => {
-      cancelAnimationFrame(sizeRaf);
-      sizeRaf = requestAnimationFrame(size);
-    });
-    ro.observe(el);
     size();
 
-    /**
-     * Decoded copies of both images for the canvas: drawing an <img> can decode it again on the
-     * main thread (a long task per burn frame on a slow phone); an ImageBitmap is decoded once,
-     * off the main thread.
-     */
-    const bitmaps = new Map<HTMLImageElement, ImageBitmap>();
-    const drawImg = (g: CanvasRenderingContext2D, img: HTMLImageElement, W = cw, H = ch) => {
-      const bm = bitmaps.get(img);
-      const w = bm ? bm.width : img.naturalWidth;
-      const h = bm ? bm.height : img.naturalHeight;
-      if (!w) return;
-      const r = containRect(w, h, W, H);
-      g.drawImage(bm ?? img, r.x, r.y, r.w, r.h);
-    };
-    /**
-     * Each image scaled to the canvas once (until the canvas is resized): the band and burn
-     * frames then copy pixels 1:1 instead of rescaling the full image on every frame.
-     */
-    const layers = new Map<HTMLImageElement, HTMLCanvasElement>();
-    const dropLayers = () => {
-      for (const c of layers.values()) c.width = c.height = 0;
-      layers.clear();
-    };
-    const layer = (img: HTMLImageElement): CanvasImageSource => {
-      let c = layers.get(img);
-      if (c && c.width === cw && c.height === ch) return c;
-      if (!img.naturalWidth) return img; // not loaded (drawImg skips it); never cache an empty layer
-      c ??= document.createElement('canvas');
-      c.width = cw;
-      c.height = ch;
-      drawImg(c.getContext('2d')!, img);
-      layers.set(img, c);
-      return c;
-    };
-    const drawFull = (g: CanvasRenderingContext2D, img: HTMLImageElement) => {
-      const src = layer(img);
-      if (src === img) drawImg(g, img);
-      else g.drawImage(src, 0, 0);
-    };
-
-    let colours = { edge: '#fff3b0', glow: '#ffd60a', burn: [255, 225, 0] as [number, number, number] };
+    let glowRgb: [number, number, number] = [...DEFAULT_GLOW_RGB];
     const readColours = () => {
       const cs = getComputedStyle(el);
-      const edge = cs.getPropertyValue('--ribbon-edge').trim() || colours.edge;
-      const glow = cs.getPropertyValue('--ribbon-glow').trim() || colours.glow;
-      const burn = parseRgb(cs.getPropertyValue('--ribbon-burn'), colours.burn);
-      colours = { edge, glow, burn };
+      glowRgb = parseRgb(cs.getPropertyValue('--ribbon-glow') || cs.getPropertyValue('--ribbon-burn'), DEFAULT_GLOW_RGB);
     };
     readColours();
 
-    // ---- band ------------------------------------------------------------------------------
-    // Flame sprites for the burning tail (a few variants, alternated so the fire flickers).
-    const FLAME = 48;
-    const flames = [3, 5, 8].map((seed) => {
-      const c = document.createElement('canvas');
-      c.width = c.height = FLAME;
-      const data = new ImageData(FLAME, FLAME);
-      data.data.set(flameSprite(FLAME, seed));
-      c.getContext('2d')!.putImageData(data, 0, 0);
-      return c;
-    });
-    const drawFlame = (w: Wander, tail: number, t: number) => {
-      if (tail <= 0 || tail >= w.spine.length) return;
-      const [x, y] = pointAt(w.spine, tail + w.path.segment * 0.05);
-      const r = w.path.width * 0.5 * k;
-      const f = flames[Math.floor(t * 12) % flames.length];
-      ctx.globalAlpha = 0.55 + 0.3 * Math.abs(Math.sin(t * 7.3));
-      ctx.drawImage(f, x * k - r, y * k - r, r * 2, r * 2);
-      ctx.globalAlpha = 1;
-    };
-    const tracePieces = (ps: BandPiece[]) => {
-      ctx.beginPath();
-      for (const p of ps) {
-        ctx.moveTo(p.poly[0] * k, p.poly[1] * k);
-        for (let i = 2; i < p.poly.length; i += 2) ctx.lineTo(p.poly[i] * k, p.poly[i + 1] * k);
-        ctx.closePath();
+    // 2D fallback burn field (used only when WebGL is disabled in the browser).
+    let fbField: Float32Array | null = null;
+    let fbHole: HTMLCanvasElement | null = null;
+    let fbRim: HTMLCanvasElement | null = null;
+    const drawFallback2D = (p: number) => {
+      if (!ctx2d || !pImg.naturalWidth || !aImg.naturalWidth) return;
+      const bw = 96;
+      const bh = 120;
+      if (!fbField) {
+        fbField = burnField(bw, bh, 11, [bw * 0.49, bh * 0.21]);
+        fbHole = document.createElement('canvas');
+        fbHole.width = bw;
+        fbHole.height = bh;
+        fbRim = document.createElement('canvas');
+        fbRim.width = bw;
+        fbRim.height = bh;
       }
-    };
-    const traceEdges = (ps: BandPiece[], bright: boolean) => {
-      ctx.beginPath();
-      for (const p of ps) {
-        // the highlighted edge swaps sides where the band twists over
-        const line = (p.sign > 0) === bright ? p.left : p.right;
-        ctx.moveTo(line[0] * k, line[1] * k);
-        for (let i = 2; i < line.length; i += 2) ctx.lineTo(line[i] * k, line[i + 1] * k);
-      }
-    };
-    /** Canvas area drawn by the last band frame (x, y, w, h), cleared before the next. */
-    let dirty: [number, number, number, number] | null = null;
-    /** One frame of a wander: `other` seen through the band over `base`. */
-    const drawBand = (w: Wander, t: number, other: HTMLImageElement, base: HTMLImageElement) => {
-      const head = w.head(t);
-      const pieces = bandPieces(w.spine, head - w.path.segment, head, w.path.width, t, w.path.behind);
-      ctx.globalCompositeOperation = 'source-over';
-      // clear only what the last frame drew, and confine this frame's work to the band's box
-      if (dirty) ctx.clearRect(dirty[0], dirty[1], dirty[2], dirty[3]);
-      dirty = null;
-      if (!pieces.length) return;
-      let x0 = Infinity;
-      let y0 = Infinity;
-      let x1 = -Infinity;
-      let y1 = -Infinity;
-      for (const p of pieces)
-        for (let i = 0; i < p.poly.length; i += 2) {
-          x0 = Math.min(x0, p.poly[i]);
-          x1 = Math.max(x1, p.poly[i]);
-          y0 = Math.min(y0, p.poly[i + 1]);
-          y1 = Math.max(y1, p.poly[i + 1]);
-        }
-      const pad = w.path.width * 0.6; // rim glow and the tail flame
-      const bx = Math.max(0, Math.floor((x0 - pad) * k));
-      const by = Math.max(0, Math.floor((y0 - pad) * k));
-      const bw = Math.min(cw, Math.ceil((x1 + pad) * k)) - bx;
-      const bh = Math.min(ch, Math.ceil((y1 + pad) * k)) - by;
-      if (bw <= 0 || bh <= 0) return;
-      dirty = [bx, by, bw, bh];
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(bx, by, bw, bh);
-      ctx.clip();
-      const front = pieces.filter((p) => !p.behind);
-      const back = pieces.filter((p) => p.behind);
-      if (front.length) {
-        ctx.save();
-        tracePieces(front);
-        ctx.clip();
-        drawFull(ctx, other);
-        ctx.restore();
-        // the tail end burns away
-        drawFlame(w, head - w.path.segment, t);
-        // thin bright rim on both borders, one edge brighter (it swaps at the twists)
-        ctx.save();
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = colours.edge;
-        ctx.globalAlpha = 0.55;
-        ctx.lineWidth = 1 * dpr;
-        traceEdges(front, false);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-        ctx.shadowColor = colours.glow;
-        ctx.shadowBlur = 6 * dpr;
-        ctx.lineWidth = 1.7 * dpr;
-        traceEdges(front, true);
-        ctx.stroke();
-        ctx.restore();
-        // only where the other image has pixels (Rin: outside the figure, nothing but background)
-        ctx.globalCompositeOperation = 'destination-in';
-        drawFull(ctx, other);
-      }
-      if (back.length) {
-        // behind the figure: the base image covers the band wherever it has pixels
-        ctx.save();
-        ctx.globalCompositeOperation = 'destination-over';
-        tracePieces(back);
-        ctx.clip();
-        drawFull(ctx, base);
-        drawFull(ctx, other);
-        ctx.restore();
-      }
-      ctx.restore();
-      ctx.globalCompositeOperation = 'source-over';
+      const holeData = new ImageData(bw, bh);
+      const rimData = new ImageData(bw, bh);
+      burnFrame(fbField, p, holeData.data, rimData.data, glowRgb);
+      fbHole!.getContext('2d')!.putImageData(holeData, 0, 0);
+      fbRim!.getContext('2d')!.putImageData(rimData, 0, 0);
+
+      const drawContained = (img: HTMLImageElement) => {
+        const r = containRect(img.naturalWidth, img.naturalHeight, cw, ch);
+        ctx2d.drawImage(img, r.x, r.y, r.w, r.h);
+      };
+
+      ctx2d.globalCompositeOperation = 'source-over';
+      ctx2d.clearRect(0, 0, cw, ch);
+      ctx2d.drawImage(fbHole!, 0, 0, cw, ch);
+      ctx2d.globalCompositeOperation = 'source-in';
+      drawContained(pImg);
+      ctx2d.globalCompositeOperation = 'destination-over';
+      drawContained(aImg);
+      ctx2d.globalCompositeOperation = 'source-over';
+      ctx2d.drawImage(fbRim!, 0, 0, cw, ch);
     };
 
-    // ---- burn ------------------------------------------------------------------------------
-    const BW = mobile ? 80 : 110;
-    const BH = Math.round((BW * 5) / 4);
-    const mk = (w: number, h: number) => {
-      const c = document.createElement('canvas');
-      c.width = w;
-      c.height = h;
-      return c;
-    };
-    let burnKit: {
-      field: Float32Array;
-      hole: HTMLCanvasElement;
-      rim: HTMLCanvasElement;
-      glow: HTMLCanvasElement;
-      fx: HTMLCanvasElement;
-      /** `from` at fx size, drawn once per burn (not scaled every frame). */
-      fromMask: HTMLCanvasElement;
-      /** The image `fromMask` was drawn from. */
-      maskOf: HTMLImageElement | null;
-      holeData: ImageData;
-      rimData: ImageData;
-    } | null = null;
-    let burnSeed = 11;
-    /** Frees the burn buffers at once (a zero-size canvas drops its backing store, Safari too). */
-    const releaseKit = () => {
-      if (burnKit)
-        for (const c of [burnKit.hole, burnKit.rim, burnKit.glow, burnKit.fx, burnKit.fromMask])
-          c.width = c.height = 0;
-      burnKit = null;
-    };
-    const kit = () => {
-      if (!burnKit) {
-        const hole = mk(BW, BH);
-        const rim = mk(BW, BH);
-        burnKit = {
-          field: burnField(BW, BH, burnSeed, [(FACE[0] / 400) * BW, (FACE[1] / 500) * BH]),
-          hole,
-          rim,
-          glow: mk(Math.round(BW / 4), Math.round(BH / 4)),
-          fx: mk(1, 1),
-          fromMask: mk(1, 1),
-          maskOf: null,
-          holeData: new ImageData(BW, BH),
-          rimData: new ImageData(BW, BH),
-        };
-      }
-      return burnKit;
-    };
-    /** Burn from the image under the canvas (`from`) to `to`, at progress p. */
-    const drawBurn = (p: number, from: HTMLImageElement, to: HTMLImageElement) => {
-      const b = kit();
-      burnFrame(b.field, p, b.holeData.data, b.rimData.data, colours.burn);
-      b.hole.getContext('2d')!.putImageData(b.holeData, 0, 0);
-      b.rim.getContext('2d')!.putImageData(b.rimData, 0, 0);
-      // The glowing rim (a blurred glow plus the sharp edge) is upscaled from the small burn
-      // grid, so its layer is built at half the canvas size (a quarter of the pixels: the burn
-      // frames stay short on a phone) and scaled up once.
-      const fw = Math.max(1, Math.round(cw / 2));
-      const fh = Math.max(1, Math.round(ch / 2));
-      if (b.fx.width !== fw || b.fx.height !== fh || b.maskOf !== from) {
-        b.fromMask.width = b.fx.width = fw;
-        b.fromMask.height = b.fx.height = fh;
-        drawImg(b.fromMask.getContext('2d')!, from, fw, fh);
-        b.maskOf = from;
-      }
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.imageSmoothingEnabled = true;
-      ctx.clearRect(0, 0, cw, ch);
-      dirty = null;
-      // the new image inside the holes
-      ctx.drawImage(b.hole, 0, 0, cw, ch);
-      ctx.globalCompositeOperation = 'source-in';
-      drawFull(ctx, to);
-      const fx = b.fx.getContext('2d')!;
-      fx.globalCompositeOperation = 'source-over';
-      fx.clearRect(0, 0, fw, fh);
-      // the glow, doubled up on its small canvas (one upscale instead of two)
-      const gg = b.glow.getContext('2d')!;
-      gg.clearRect(0, 0, b.glow.width, b.glow.height);
-      gg.drawImage(b.rim, 0, 0, b.glow.width, b.glow.height);
-      gg.drawImage(b.glow, 0, 0);
-      fx.drawImage(b.glow, 0, 0, fw, fh);
-      fx.drawImage(b.rim, 0, 0, fw, fh);
-      fx.globalCompositeOperation = 'destination-in';
-      fx.drawImage(b.fromMask, 0, 0);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.drawImage(b.fx, 0, 0, cw, ch);
-    };
-    const clear = () => {
-      lastDraw = null;
-      dirty = null;
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.clearRect(0, 0, cw, ch);
-    };
+    // ---- animation state -------------------------------------------------------------------
+    // `progress`: 0 = alt, 1 = photo (matches Rin's `uProgress`).
+    let progress = loadBurn ? 0 : 1;
+    let target = 1;
+    let isLoadBurn = false;
+    let trailHoldSec = 0;
+    let trailDirty = false;
+    let lastPointer: [number, number] | null = null;
 
-    // ---- timeline --------------------------------------------------------------------------
-    const prog = { t: 0 };
-    const addWander = (tl: gsap.core.Timeline, w: Wander, other: HTMLImageElement, base: HTMLImageElement, from = 0) => {
-      tl.call(readColours);
-      tl.fromTo(
-        prog,
-        { t: from },
-        {
-          t: w.path.duration,
-          duration: w.path.duration - from,
-          ease: 'none',
-          immediateRender: false,
-          onUpdate: () => {
-            const t = prog.t;
-            lastDraw = () => drawBand(w, t, other, base);
-            lastDraw();
-          },
-        },
-      );
-      tl.call(clear);
-    };
-    const addBurn = (tl: gsap.core.Timeline, from: HTMLImageElement, to: HTMLImageElement, toFace: Face, dur: number) => {
-      tl.call(readColours);
-      tl.fromTo(
-        prog,
-        { t: 0 },
-        {
-          t: 1,
-          duration: dur,
-          ease: 'sine.inOut',
-          immediateRender: false,
-          onStart: () => el.setAttribute('data-burning', ''),
-          onUpdate: () => {
-            const t = prog.t;
-            lastDraw = () => drawBurn(t, from, to);
-            lastDraw();
-          },
-          onComplete: () => {
-            setFace(toFace);
-            clear();
-            el.removeAttribute('data-burning');
-            // a new pattern each time, like the reference
-            burnSeed += 1;
-            releaseKit();
-          },
-        },
-      );
-    };
+    // Mobile autonomous wander state
+    let mobilePhase: 'rest' | 'wander' = 'rest';
+    let mobilePhaseTime = 0;
+    let mobileRestTarget: number = T.mobileFirstRest;
+    let prevMobilePt: [number, number] | null = null;
+    let mobileRestTimer = 0;
 
-    let tl: gsap.core.Timeline | null = null;
-    let boost: gsap.core.Tween | null = null;
-    let phase: Phase = 'gap';
-    const enter = (p: Phase) => () => {
-      phase = p;
-      setPhase(p);
-    };
-    /** One full cycle; `fromFace` starts the wander at the face loop (hover). */
-    const cycle = (fromFace = false): gsap.core.Timeline => {
-      const c = gsap.timeline();
-      c.call(enter('wander'));
-      const faceT = main.path.timing.find(([, i]) => i >= main.path.face)?.[0] ?? 0;
-      addWander(c, main, aImg, pImg, fromFace ? Math.max(0, faceT - 0.25) : 0);
-      c.call(enter('rest'));
-      c.to({}, { duration: T.rest });
-      c.call(enter('burn-out'));
-      addBurn(c, pImg, aImg, 'alt', T.burn);
-      c.call(enter('alt'));
-      c.to({}, { duration: T.altHold });
-      c.call(enter('inverse'));
-      addWander(c, inverse, pImg, aImg);
-      c.call(enter('alt'));
-      c.to({}, { duration: T.altHoldEnd });
-      c.call(enter('burn-in'));
-      addBurn(c, aImg, pImg, 'photo', T.burn);
-      c.call(enter('rest'));
-      c.to({}, { duration: T.restAfter });
-      return c;
-    };
-    /** Plays `first` then cycles forever (each cycle is a fresh timeline, nothing accumulates). */
-    const play = (first: gsap.core.Timeline) => {
-      tl?.kill();
-      tl = first;
-      tl.eventCallback('onComplete', () => play(cycle()));
-      if (paused()) tl.pause();
-    };
-
-    let onScreen = true;
+    let readyDone = false;
     let started = false;
-    const paused = () => document.hidden || !onScreen;
+    let onScreen = true;
+    let cancelled = false;
+    let rafId = 0;
+    let startTimer = 0;
+    let lastNow = 0;
+
+    const isPaused = () => document.hidden || !onScreen;
+
+    const setActive = (on: boolean) => {
+      if (on) el.setAttribute('data-active', '1');
+      else el.removeAttribute('data-active');
+    };
+
+    const renderCurrent = () => {
+      if (!readyDone) return;
+      if (glRenderer) {
+        if (trailDirty) {
+          glRenderer.updateTrail(trailCanvas);
+          trailDirty = false;
+        }
+        glRenderer.render(progress, glowRgb, boxW, boxH);
+      } else if (ctx2d) {
+        drawFallback2D(progress);
+      }
+    };
+
+    const clearTrail = () => {
+      trailCtx?.clearRect(0, 0, TRAIL_W, TRAIL_H);
+      trailDirty = true;
+      trailHoldSec = 0;
+      lastPointer = null;
+      prevMobilePt = null;
+    };
+
+    const scheduleMobileWander = (delaySec: number) => {
+      window.clearTimeout(mobileRestTimer);
+      mobileRestTimer = 0;
+      if (!mobile || !readyDone || isPaused() || cancelled) return;
+      mobileRestTimer = window.setTimeout(() => {
+        mobileRestTimer = 0;
+        if (!mobile || !readyDone || isPaused() || cancelled) return;
+        if (progress !== target) return;
+        mobilePhase = 'wander';
+        mobilePhaseTime = 0;
+        prevMobilePt = null;
+        setPhaseAttr('wander');
+        wake();
+      }, Math.max(0, delaySec * 1000));
+    };
+
+    const tick = (now: number) => {
+      rafId = 0;
+      if (cancelled || !readyDone || isPaused()) return;
+
+      const dt = lastNow > 0 ? Math.min(0.064, Math.max(0.001, (now - lastNow) / 1000)) : 1 / 60;
+      lastNow = now;
+
+      let burning = progress !== target;
+
+      // 1. Advance uProgress linearly over 1.3 s (Rin's exact sweep).
+      if (burning) {
+        const step = dt / BURN_DURATION;
+        if (progress < target) progress = Math.min(target, progress + step);
+        else progress = Math.max(target, progress - step);
+
+        if (progress === target) {
+          burning = false;
+          currentFace = target === 1 ? 'photo' : 'alt';
+          setFaceAttr(currentFace);
+          el.removeAttribute('data-burning');
+          if (isLoadBurn) {
+            isLoadBurn = false;
+            loadBurnRef.current = false;
+          }
+          if (mobile) {
+            mobilePhase = 'rest';
+            mobilePhaseTime = 0;
+            mobileRestTarget = T.mobileFirstRest;
+          }
+        }
+      }
+
+      // 2. Advance mobile autonomous ribbon along RIBBON_MOBILE when not burning.
+      let mobileWandering = false;
+      if (mobile && !burning && trailCtx) {
+        if (mobilePhase === 'wander') {
+          mobilePhaseTime += dt;
+          if (mobilePhaseTime <= RIBBON_MOBILE.duration) {
+            mobileWandering = true;
+            const s = mobileHead(mobilePhaseTime);
+            if (s >= 0 && s <= mobileSpine.length) {
+              const [fx, fy] = pointAt(mobileSpine, s);
+              const tx = (fx / 400) * TRAIL_W;
+              const ty = (fy / 500) * TRAIL_H;
+              const [px, py] = prevMobilePt ?? [tx, ty];
+              stampTrailSegment(trailCtx, px, py, tx, ty, 20, 0.4);
+              prevMobilePt = [tx, ty];
+              trailHoldSec = 1.6;
+              trailDirty = true;
+            } else {
+              prevMobilePt = null;
+            }
+          } else {
+            mobilePhase = 'rest';
+            mobilePhaseTime = 0;
+            mobileRestTarget = T.mobileRest;
+            prevMobilePt = null;
+            setPhaseAttr('rest');
+          }
+        }
+      }
+
+      // 3. Decay the offscreen trail canvas smoothly (time-normalised for 60 Hz / 120 Hz ProMotion).
+      if (trailHoldSec > 0 && trailCtx) {
+        // Accelerate decay slightly during a full burn so the portrait settles cleanly at the end.
+        const decayMult = burning ? 1.8 : 1;
+        decayTrailCanvas(trailCtx, TRAIL_W, TRAIL_H, trailDecayForDt(dt * decayMult));
+        trailDirty = true;
+        trailHoldSec = Math.max(0, trailHoldSec - dt * decayMult);
+        if (trailHoldSec === 0) {
+          trailCtx.clearRect(0, 0, TRAIL_W, TRAIL_H);
+        }
+      }
+
+      const needActive = burning || trailHoldSec > 0 || mobileWandering;
+      if (needActive) {
+        if (!burning && !mobile) setPhaseAttr('trail');
+        renderCurrent();
+        setActive(true);
+        rafId = requestAnimationFrame(tick);
+      } else {
+        // Settled: clear WebGL canvas, hand display back to the static <picture><img>, and stop rAF!
+        glRenderer?.clear();
+        ctx2d?.clearRect(0, 0, cw, ch);
+        setActive(false);
+        setPhaseAttr(mobile ? 'rest' : 'idle');
+        lastNow = 0;
+        if (mobile) {
+          scheduleMobileWander(mobileRestTarget);
+        }
+      }
+    };
+
+    const wake = () => {
+      if (cancelled || !readyDone || isPaused()) return;
+      if (!rafId) {
+        lastNow = 0;
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    let sizeRaf = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(sizeRaf);
+      sizeRaf = requestAnimationFrame(() => {
+        if (size() && el.hasAttribute('data-active')) {
+          renderCurrent();
+        }
+      });
+    });
+    ro.observe(el);
+
+    // ---- interactive handlers --------------------------------------------------------------
+    pointerMoveRef.current = (clientX: number, clientY: number, pointerType: string) => {
+      // Desktop cursor-trail only (mobile keeps its autonomous ribbon + toggle button).
+      if (mobile || pointerType === 'touch' || !readyDone || isPaused() || !trailCtx || !glRenderer) return;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      const nx = (clientX - r.left) / r.width;
+      const ny = (clientY - r.top) / r.height;
+      if (nx < -0.1 || nx > 1.1 || ny < -0.1 || ny > 1.1) {
+        lastPointer = null;
+        return;
+      }
+      const tx = nx * TRAIL_W;
+      const ty = ny * TRAIL_H;
+      const brushR = trailBrushRadius(r.width, TRAIL_W);
+      const [px, py] = lastPointer ?? [tx, ty];
+      stampTrailSegment(trailCtx, px, py, tx, ty, brushR, 0.35);
+      lastPointer = [tx, ty];
+      trailHoldSec = T.trailHold;
+      trailDirty = true;
+      if (progress === target) setPhaseAttr('trail');
+      // Render the first active frame synchronously so switching data-active='1' never blinks.
+      if (!el.hasAttribute('data-active')) {
+        readColours();
+        renderCurrent();
+        setActive(true);
+      }
+      wake();
+    };
+
+    pointerLeaveRef.current = () => {
+      lastPointer = null;
+    };
+
+    toggleRef.current = () => {
+      if (!readyDone || !aImg.naturalWidth) return;
+      window.clearTimeout(mobileRestTimer);
+      mobileRestTimer = 0;
+      readColours();
+      const nextTarget = target > 0.5 ? 0 : 1;
+      const nextFace: Face = nextTarget === 1 ? 'photo' : 'alt';
+      target = nextTarget;
+      isLoadBurn = false;
+      lastPointer = null;
+      prevMobilePt = null;
+      if (mobile) mobilePhase = 'rest';
+      setUiFace(nextFace);
+      el.setAttribute('data-burning', '');
+      setPhaseAttr('burn');
+      if (!el.hasAttribute('data-active')) {
+        renderCurrent();
+        setActive(true);
+      }
+      wake();
+    };
+
+    // ---- visibility & off-screen pause -----------------------------------------------------
     const pause = () => {
       if (!started) return;
-      tl?.pause();
-      boost?.pause();
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      window.clearTimeout(mobileRestTimer);
+      mobileRestTimer = 0;
+      lastNow = 0;
+      lastPointer = null;
       setState('paused');
     };
     const resume = () => {
-      if (!started || paused()) return;
-      tl?.resume();
-      boost?.resume();
+      if (!started || isPaused()) return;
       setState('running');
-    };
-
-    let lastHover = 0;
-    hoverRef.current = () => {
-      const now = performance.now();
-      if (!started || !tl || paused() || now - lastHover < HOVER_DEBOUNCE_MS) return;
-      lastHover = now;
-      if (phase === 'rest' && el.getAttribute('data-face') === 'photo') {
-        // restart the wander from the face loop instead of waiting for the next cycle
-        clear();
-        play(cycle(true));
-      } else if (phase === 'wander' && !boost) {
-        // already wandering: a short boost, never a second band
-        const t0 = tl;
-        boost = gsap.to(t0, {
-          timeScale: 1.6,
-          duration: 0.25,
-          yoyo: true,
-          repeat: 1,
-          repeatDelay: 0.9,
-          ease: 'sine.inOut',
-          onComplete: () => {
-            t0.timeScale(1);
-            boost = null;
-          },
-        });
+      if (!readyDone) return;
+      if (progress !== target || trailHoldSec > 0 || (mobile && mobilePhase === 'wander')) {
+        wake();
+      } else if (mobile) {
+        scheduleMobileWander(0.4);
       }
     };
 
@@ -547,51 +498,82 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
     const onVis = () => (document.hidden ? pause() : resume());
     document.addEventListener('visibilitychange', onVis);
 
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      setActive(false);
+      el.removeAttribute('data-burning');
+      currentFace = target === 1 ? 'photo' : 'alt';
+      setFaceAttr(currentFace);
+    };
+    canvas.addEventListener('webglcontextlost', onContextLost);
+
+    // ---- image decode & initial launch -----------------------------------------------------
     const ready = () =>
-      Promise.all(
-        [pImg, aImg].map(async (img) => {
-          await img.decode().catch(() => undefined);
-          if (!img.naturalWidth || typeof createImageBitmap !== 'function') return;
-          const bm = await createImageBitmap(img).catch(() => null);
-          if (!bm) return;
-          if (cancelled) bm.close();
-          else bitmaps.set(img, bm);
-        }),
-      );
-    let cancelled = false;
-    const start = (delay: number) => {
+      Promise.all([pImg, aImg].map((img) => img.decode().catch(() => undefined)));
+
+    const start = (delaySec: number) => {
       started = true;
       setState('running');
       ready().then(() => {
         if (cancelled) return;
-        size();
-        const first = gsap.timeline();
-        if (loadBurn && aImg.naturalWidth && pImg.naturalWidth) {
-          first.call(enter('load'), [], delay);
-          addBurn(first, aImg, pImg, 'photo', T.loadBurn);
-          first.call(() => {
-            loadBurnRef.current = false;
-          });
-          first.call(enter('gap'));
-          first.to({}, { duration: T.firstGap });
-        } else {
-          setFace('photo');
-          first.call(enter('gap'));
-          first.to({}, { duration: T.plainStart });
-        }
-        if (!aImg.naturalWidth) {
-          // no alternate image: nothing to reveal, keep the photo
-          setFace('photo');
+        if (!aImg.naturalWidth || !pImg.naturalWidth) {
+          setHasAlt(false);
+          setFaceAttr('photo');
+          setUiFace('photo');
           setState('static');
           started = false;
           return;
         }
-        first.add(cycle());
-        play(first);
-        if (paused()) pause();
+        setHasAlt(true);
+        size();
+        readColours();
+        glRenderer?.setImages(
+          pImg,
+          pImg.naturalWidth,
+          pImg.naturalHeight,
+          aImg,
+          aImg.naturalWidth,
+          aImg.naturalHeight,
+        );
+        readyDone = true;
+
+        if (loadBurn) {
+          progress = 0;
+          target = 1;
+          currentFace = 'alt';
+          setFaceAttr('alt');
+          setUiFace('photo');
+          startTimer = window.setTimeout(() => {
+            startTimer = 0;
+            if (cancelled) return;
+            isLoadBurn = true;
+            setPhaseAttr('load');
+            el.setAttribute('data-burning', '');
+            renderCurrent();
+            setActive(true);
+            if (isPaused()) pause();
+            else wake();
+          }, Math.max(0, delaySec * 1000));
+        } else {
+          progress = 1;
+          target = 1;
+          currentFace = 'photo';
+          setFaceAttr('photo');
+          setUiFace('photo');
+          setPhaseAttr(mobile ? 'rest' : 'idle');
+          if (isPaused()) {
+            pause();
+          } else if (mobile) {
+            scheduleMobileWander(T.mobileFirstRest);
+          }
+        }
       });
     };
-    // Never animate underneath the intro overlay: wait until it is gone (ended, skipped or timed out).
+
     let introMo: MutationObserver | null = null;
     if (html.classList.contains('intro-pending')) {
       setState('waiting');
@@ -612,24 +594,56 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
       io.disconnect();
       ro.disconnect();
       cancelAnimationFrame(sizeRaf);
+      if (rafId) cancelAnimationFrame(rafId);
+      window.clearTimeout(startTimer);
+      window.clearTimeout(mobileRestTimer);
       document.removeEventListener('visibilitychange', onVis);
-      tl?.kill();
-      boost?.kill();
-      clear();
-      releaseKit();
-      for (const f of flames) f.width = f.height = 0;
-      for (const bm of bitmaps.values()) bm.close();
-      bitmaps.clear();
-      dropLayers();
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      clearTrail();
+      trailCanvas.width = trailCanvas.height = 0;
+      if (fbHole) fbHole.width = fbHole.height = 0;
+      if (fbRim) fbRim.width = fbRim.height = 0;
+      glRenderer?.dispose();
+      el.removeAttribute('data-webgl');
+      el.removeAttribute('data-active');
       el.removeAttribute('data-face');
       el.removeAttribute('data-phase');
       el.removeAttribute('data-burning');
-      hoverRef.current = () => {};
+      pointerMoveRef.current = () => {};
+      pointerLeaveRef.current = () => {};
+      toggleRef.current = () => {};
     };
   }, [mobile, motionKey]);
 
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    pointerMoveRef.current(e.clientX, e.clientY, e.pointerType);
+  };
+
+  const onPointerLeave = () => {
+    pointerLeaveRef.current();
+  };
+
+  const onPortraitClick = () => {
+    toggleRef.current();
+  };
+
+  const onToggleClick = (e: MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    toggleRef.current();
+  };
+
+  const isAlt = uiFace === 'alt';
+  const toggleTitle = isAlt ? switchLabels.showPhoto : switchLabels.showAlt;
+
   return (
-    <div ref={root} className="ribbon" data-ribbon={state} onPointerEnter={() => hoverRef.current()}>
+    <div
+      ref={root}
+      className="ribbon"
+      data-ribbon={state}
+      onPointerMove={onPointerMove}
+      onPointerLeave={onPointerLeave}
+      onClick={onPortraitClick}
+    >
       <picture>
         {photo.sources.map((s) => (
           <source key={s.type} type={s.type} srcSet={s.srcset} sizes={photo.sizes} />
@@ -660,6 +674,34 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
         />
       </picture>
       <canvas ref={canvasRef} className="ribbon-canvas" aria-hidden="true" />
+      {hasAlt && (
+        <button
+          type="button"
+          className="ribbon-toggle"
+          data-hero-toggle
+          aria-pressed={isAlt}
+          aria-label={`${toggleTitle} — ${switchLabels.sub}`}
+          onClick={onToggleClick}
+          onPointerMove={(e) => e.stopPropagation()}
+        >
+          <span className="ribbon-toggle-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" focusable="false">
+              <path
+                d="M7 9h10l-3-3M17 15H7l3 3"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          <span className="ribbon-toggle-text">
+            <span className="ribbon-toggle-title">{toggleTitle}</span>
+            <span className="ribbon-toggle-sub">{switchLabels.sub}</span>
+          </span>
+        </button>
+      )}
     </div>
   );
 }
