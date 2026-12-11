@@ -13,12 +13,13 @@ export interface RibbonSet {
   segment: number;
 }
 
-// Desktop: sweeps in from the left across the face, curls round the far shoulder,
+// Desktop (tuned to the real photo, face at ~(200,105) in the 400x500 frame): sweeps in
+// from the left across the face, curls round the raised arm,
 // then wraps back across the chest and exits low right.
 export const RIBBON_DESKTOP: RibbonSet = {
   paths: [
-    'M -30 170 C 70 120, 150 250, 250 195 C 330 150, 390 230, 315 290 C 240 345, 80 300, 105 385 C 130 460, 300 405, 430 470',
-    'M -30 205 C 80 160, 160 185, 245 215 C 345 250, 380 175, 320 270 C 255 365, 70 330, 120 405 C 160 465, 290 430, 430 435',
+    'M -30 95 C 70 60, 140 140, 230 110 C 320 80, 380 160, 310 210 C 240 265, 80 230, 100 310 C 125 390, 300 340, 430 400',
+    'M -30 125 C 80 95, 150 105, 225 130 C 330 165, 370 100, 315 195 C 255 290, 70 260, 115 330 C 160 395, 290 370, 430 365',
   ],
   width: 54,
   segment: 430,
@@ -27,8 +28,8 @@ export const RIBBON_DESKTOP: RibbonSet = {
 // Mobile: one shorter pass across the face only.
 export const RIBBON_MOBILE: RibbonSet = {
   paths: [
-    'M -30 185 C 70 140, 170 255, 260 200 C 320 165, 370 190, 430 160',
-    'M -30 215 C 90 170, 160 200, 250 225 C 330 245, 380 205, 430 230',
+    'M -30 110 C 70 70, 170 145, 250 110 C 320 85, 370 110, 430 80',
+    'M -30 135 C 90 95, 160 120, 245 135 C 330 150, 380 125, 430 150',
   ],
   width: 50,
   segment: 300,
