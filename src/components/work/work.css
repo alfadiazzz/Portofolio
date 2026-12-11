@@ -70,6 +70,15 @@
   background: color-mix(in srgb, var(--bg) 80%, var(--fg) 4%);
   overflow: hidden;
   min-width: 0;
+  transition:
+    border-color 0.25s,
+    transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+@media (hover: hover) and (pointer: fine) {
+  .work-card:hover {
+    border-color: color-mix(in srgb, var(--fg) 26%, transparent);
+    transform: translate3d(0, -3px, 0);
+  }
 }
 .work-card[hidden] {
   display: none;
@@ -339,4 +348,27 @@
 .case-body img {
   max-width: 100%;
   height: auto;
+}
+
+/* Cursor-follow label over work cards (WorkSection.astro script). */
+.work-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--fg);
+  font-size: 0.72rem;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.work-cursor.is-on {
+  opacity: 1;
 }

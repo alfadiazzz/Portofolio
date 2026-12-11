@@ -103,7 +103,7 @@ export default function Lanyard({ photo, name, role, labelFront, labelBack }: Pr
       };
 
       const step = (dt: number) => {
-        const damp = dragging ? 0.97 : 0.992;
+        const damp = dragging ? 0.97 : 0.985; // settles in ~1.5 s once released
         const g = 2200 * dt * dt;
         for (let i = 1; i < pts.length; i++) {
           const p = pts[i];

@@ -56,11 +56,11 @@ test('highlights: computed numbers are in the HTML without JS', async ({ browser
   const page = await ctx.newPage();
   await page.goto('/en/');
   const val = (k: string) => page.locator(`#highlights [data-highlight="${k}"] dd`);
-  await expect(val('projects')).toHaveText('7');
-  await expect(val('dataProjects')).toHaveText('2');
-  await expect(val('dashboards')).toHaveText('2');
+  await expect(val('projects')).toHaveText('07');
+  await expect(val('dataProjects')).toHaveText('02');
+  await expect(val('dashboards')).toHaveText('02');
   const year = new Date().getFullYear() - 2025 + (new Date().getMonth() >= 7 ? 1 : 0);
-  await expect(val('year')).toHaveText(String(year));
+  await expect(val('year')).toHaveText(String(year).padStart(2, '0'));
   await expect(page.locator('#highlights [data-highlight="certificates"]')).toHaveCount(0);
   await ctx.close();
 });
@@ -68,7 +68,7 @@ test('highlights: computed numbers are in the HTML without JS', async ({ browser
 test('highlights: final value is present with JS after scrolling into view', async ({ page }) => {
   await page.goto('/');
   await page.locator('#highlights').scrollIntoViewIfNeeded();
-  await expect(page.locator('#highlights [data-highlight="projects"] dd')).toHaveText('7');
+  await expect(page.locator('#highlights [data-highlight="projects"] dd')).toHaveText('07');
 });
 
 test('no horizontal overflow at 360px', async ({ page }) => {

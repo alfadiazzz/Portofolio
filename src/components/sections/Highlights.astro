@@ -24,65 +24,15 @@ const eyebrowText = eyebrow(index, t(locale, 'nav.highlights'));
   </h2>
   <dl class="hl-row">
     {
-      items.map((x) => (
+      items.map((x, i) => (
         <div class="hl-item" data-highlight={x.key}>
-          <dt class="hl-label">{t(locale, `highlight.${x.key}` as const)}</dt>
-          <dd class="hl-value" data-count={x.value}>{x.value}</dd>
+          <dt class="hl-label">
+            <span class="hl-idx" aria-hidden="true">{String(i + 1).padStart(2, '0')} · </span>
+            {t(locale, `highlight.${x.key}` as const)}
+          </dt>
+          <dd class="hl-value">{String(x.value).padStart(2, '0')}</dd>
         </div>
       ))
     }
   </dl>
 </section>
-
-<script>
-  import { gsap } from 'gsap';
-
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const els = document.querySelectorAll<HTMLElement>('#highlights [data-count]');
-
-  // Numbers already on screen at load keep their SSR value (no count-up).
-  const inViewAtLoad = (el: HTMLElement) => {
-    const r = el.getBoundingClientRect();
-    return r.bottom > 0 && r.top < innerHeight;
-  };
-
-  const countUp = (el: HTMLElement) => {
-    const end = Number(el.dataset.count);
-    try {
-      const state = { v: 0 };
-      // Reset to 0 only now, at the moment the animation actually starts.
-      el.textContent = '0';
-      gsap.to(state, {
-        v: end,
-        duration: 1.4,
-        ease: 'power2.out',
-        onUpdate: () => {
-          try {
-            el.textContent = String(Math.round(state.v));
-          } catch {
-            el.textContent = String(end);
-          }
-        },
-        onComplete: () => (el.textContent = String(end)),
-      });
-    } catch {
-      el.textContent = String(end);
-    }
-  };
-
-  if (!reduce && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          io.unobserve(e.target);
-          countUp(e.target as HTMLElement);
-        }
-      },
-      { threshold: 0.4 },
-    );
-    els.forEach((el) => {
-      if (!inViewAtLoad(el)) io.observe(el);
-    });
-  }
-</script>

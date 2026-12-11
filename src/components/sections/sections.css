@@ -196,31 +196,53 @@
   border-radius: 0.6rem;
 }
 
-/* Highlights */
+/* Highlights: bordered cards, serif-italic zero-padded numerals (Jervin style). */
 .hl-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-  gap: 2rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem;
   margin: 0;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--line);
 }
 .hl-item {
+  position: relative;
   display: flex;
-  flex-direction: column-reverse;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 1.1rem;
   min-width: 0;
+  padding: 1.1rem 1.25rem 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--bg) 95%, var(--fg));
+  transition: border-color 0.25s;
+}
+.hl-item::after {
+  content: '';
+  position: absolute;
+  left: 1.25rem;
+  right: 1.25rem;
+  bottom: 0.8rem;
+  height: 1px;
+  background: color-mix(in srgb, var(--fg) 55%, transparent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.hl-item:hover {
+  border-color: color-mix(in srgb, var(--fg) 30%, transparent);
+}
+.hl-item:hover::after {
+  transform: scaleX(1);
 }
 .hl-value {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(3.5rem, 11vw, 7rem);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(3rem, 8vw, 4.75rem);
   line-height: 0.95;
   color: var(--fg);
-  font-variant-numeric: tabular-nums;
 }
 .hl-label {
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);

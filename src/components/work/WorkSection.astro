@@ -37,4 +37,34 @@ const eyebrowText = eyebrow(index, t(locale, 'nav.work'));
   <div id="work-grid" class="work-grid">
     {projects.map((p, i) => <ProjectCard project={p} locale={locale} featured={i === 0} priority={i === 0} />)}
   </div>
+  <div class="work-cursor" aria-hidden="true" data-work-cursor>{t(locale, 'project.view')} →</div>
 </section>
+
+<script>
+  // A small label follows the pointer over a work card (fine pointers, motion allowed).
+  const label = document.querySelector<HTMLElement>('[data-work-cursor]');
+  const grid = document.getElementById('work-grid');
+  if (
+    label &&
+    grid &&
+    matchMedia('(hover: hover) and (pointer: fine)').matches &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    let raf = 0;
+    let x = 0;
+    let y = 0;
+    const move = () => {
+      raf = 0;
+      label.style.transform = `translate3d(${x + 14}px, ${y + 14}px, 0)`;
+    };
+    grid.addEventListener('pointermove', (e) => {
+      x = e.clientX;
+      y = e.clientY;
+      const on = !!(e.target as Element).closest('.work-card') && !(e.target as Element).closest('a:not(.work-card-media), button');
+      label.classList.toggle('is-on', on);
+      if (!raf) raf = requestAnimationFrame(move);
+    });
+    grid.addEventListener('pointerleave', () => label.classList.remove('is-on'));
+    addEventListener('scroll', () => label.classList.remove('is-on'), { passive: true });
+  }
+</script>

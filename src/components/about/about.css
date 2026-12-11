@@ -46,19 +46,20 @@
   width: 1px; /* non-zero so the browser still renders the svg; content overflows */
   height: 1px;
   overflow: visible;
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.28));
 }
 .lanyard-strap path {
   fill: none;
-  stroke: var(--accent);
+  stroke: #151515;
   stroke-width: 14;
   stroke-linecap: butt;
   stroke-linejoin: round;
 }
 .lanyard-strap path.lanyard-stitch {
-  stroke: var(--bg);
+  stroke: #3a3a3a;
   stroke-width: 1.5;
   stroke-dasharray: 5 6;
-  opacity: 0.55;
+  opacity: 0.9;
 }
 .lanyard-card {
   position: absolute;

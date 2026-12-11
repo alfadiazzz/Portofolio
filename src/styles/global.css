@@ -142,9 +142,16 @@ html {
 .menu-panel a:hover {
   color: var(--fg);
 }
+.pill-items a {
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 0.8rem;
+}
+/* Active item: bold white sans, no moving indicator (Jervin). The stroke fakes the weight so the
+   item does not change width when it becomes active. */
 .pill-items a.is-active {
   color: var(--fg);
-  background: color-mix(in srgb, var(--fg) 10%, transparent);
+  -webkit-text-stroke: 0.4px currentColor;
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
 }
 .pill-tools {
   display: flex;
