@@ -95,7 +95,7 @@
 /* Fixed 4:5 frame; images are contained and bottom-centred, so any photo aspect works. */
 .ribbon {
   position: relative;
-  width: min(80vw, 22rem);
+  width: min(92vw, 26rem);
   aspect-ratio: 4 / 5;
 }
 .ribbon-img,
@@ -108,6 +108,8 @@
 .ribbon-img {
   object-fit: contain;
   object-position: 50% 100%;
+  /* Soft cast shadow offset to the right, like the Rin reference. */
+  filter: drop-shadow(var(--hero-shadow, 1.4rem 0.5rem 0.9rem rgb(0 0 0 / 0.26)));
   user-select: none;
   -webkit-user-drag: none;
 }
@@ -156,7 +158,7 @@
     align-self: end;
   }
   .ribbon {
-    width: min(100%, calc(min(80svh, 50rem) * 0.8));
+    width: min(100%, calc(min(94svh, 58rem) * 0.8));
   }
 }
 
@@ -164,4 +166,9 @@
   .hero-cta {
     transition: none;
   }
+}
+
+/* On the dark theme a black shadow disappears; a faint light one keeps the depth. */
+:root[data-theme='dark'] .hero {
+  --hero-shadow: 1.4rem 0.5rem 1rem rgb(255 255 255 / 0.06);
 }
