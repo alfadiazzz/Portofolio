@@ -17,16 +17,6 @@ html.intro-pending .intro-overlay {
   overflow: hidden;
 }
 
-.intro-photo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 20%;
-  background: #d9d9d6;
-}
-
 .intro-svg {
   position: absolute;
   inset: 0;
@@ -35,34 +25,52 @@ html.intro-pending .intro-overlay {
   overflow: visible;
 }
 
-/* First frame, in CSS so it shows while the intro script is still loading: the shards slide in
-   as a thin band (same offsets/timing as the start of IntroA's timeline, which then takes over). */
-.intro-overlay [data-shard] {
-  opacity: 0;
-  animation: intro-shard-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+/* From the zoom on, the overlay's white comes only from the SVG rect, whose mask cuts the letter
+   out of it: the live page (the real hero, in place) shows through the counter. Until then the
+   overlay's own white background stays as a fallback. */
+html.intro-pending .intro-overlay.intro-see-through {
+  background: transparent;
 }
-.intro-overlay [data-shard='0'] {
-  --dx: -7px;
-  animation-delay: 0.2s;
+
+/* Letter build, in CSS so it runs while the intro script is still loading. Time 0 is the
+   overlay's first paint. 0–0.65 s blank white; at 0.65 s a thin slab (14 % of the letter's height,
+   at mid-height) is hard-cut in; it grows slowly to 20 % by 1.25 s, then opens up and down to
+   the full letter by 1.65 s with an accelerating ease while the letter swells 0.97 → 1. */
+.intro-band {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transform: scaleY(0);
+  animation: intro-band 1.65s linear both;
 }
-.intro-overlay [data-shard='1'] {
-  --dx: 2px;
-  animation-delay: 0.24s;
-}
-.intro-overlay [data-shard='2'] {
-  --dx: 7px;
-  animation-delay: 0.28s;
-}
-.intro-overlay.intro-live [data-shard] {
-  animation: none;
-}
-@keyframes intro-shard-in {
-  from {
-    opacity: 0;
-    transform: translateX(var(--dx, 0));
+@keyframes intro-band {
+  0%,
+  39.3% {
+    transform: scaleY(0);
   }
-  to {
-    opacity: 1;
+  39.4% {
+    transform: scaleY(0.115);
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); /* sine.inOut */
+  }
+  75.76% {
+    transform: scaleY(0.164);
+    animation-timing-function: cubic-bezier(0.55, 0.085, 0.68, 0.53); /* power2.in */
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+.intro-grow {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: intro-grow 1.65s linear both;
+}
+@keyframes intro-grow {
+  0%,
+  75.76% {
+    transform: scale(0.97);
+    animation-timing-function: cubic-bezier(0.55, 0.085, 0.68, 0.53);
+  }
+  100% {
     transform: none;
   }
 }

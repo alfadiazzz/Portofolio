@@ -2,51 +2,65 @@ import { A_COUNTER, A_SHARDS, A_ZOOM_ORIGIN } from './a-shards';
 import './intro.css';
 
 /* The letter (100-unit box) is drawn at 48 % of the overlay's 100-unit viewBox, centred. */
-const PLACE = 'translate(26 26) scale(0.48)';
+export const LETTER_SCALE = 0.48;
+const LETTER_OFFSET = 26;
 const { x: OX, y: OY } = A_ZOOM_ORIGIN;
-export const placeAt = (k: number) => `${PLACE} translate(${OX} ${OY}) scale(${k}) translate(${-OX} ${-OY})`;
+/** Where the zoom origin (a point inside the counter) sits on the overlay before the zoom. */
+export const ORIGIN_AT_REST = { x: LETTER_OFFSET + LETTER_SCALE * OX, y: LETTER_OFFSET + LETTER_SCALE * OY } as const;
 
-/** Zoom of the letter when the shards first appear. */
-export const ZOOM_START = 0.82;
-/** Band of the letter visible when the shards first appear (crossbar height, like the reference). */
-export const BAND_START = { y: 45, height: 7 };
-/** Horizontal offset each shard slides in from (mirrored by the CSS first frame in intro.css). */
-export const SHARD_SHIFT = [-7, 2, 7];
+/**
+ * Transform of the letter: scaled by `k` around its zoom origin, with that origin placed at
+ * (cx, cy) in overlay units. At k = 1 and the rest position this is the letter's resting place.
+ */
+export const placeAt = (k: number, cx: number = ORIGIN_AT_REST.x, cy: number = ORIGIN_AT_REST.y) =>
+  `translate(${cx} ${cy}) scale(${LETTER_SCALE * k}) translate(${-OX} ${-OY})`;
+
+const BIG = { x: -5000, y: -5000, width: 10000, height: 10000 } as const;
 
 export interface IntroSceneProps {
   skipLabel: string;
   label: string;
-  photoSrc: string;
-  showPhoto: boolean;
   onSkip(): void;
 }
 
 /**
- * Static markup of the intro overlay, without GSAP. Rendered on the server so the first frame
- * (shards sliding in, done in CSS) shows while JavaScript loads; IntroA animates it afterwards.
+ * Static markup of the intro overlay, without GSAP. Rendered on the server so the letter build
+ * (a thin slab hard-cut in, then opening into the full A, done in CSS) runs while JavaScript
+ * loads; IntroA then grows the letter.
+ *
+ * The overlay's white is an SVG rect with the letter cut out of it by a mask, so the live page
+ * behind (the real hero, at its final position) shows through the A's counter and, faintly,
+ * through its legs as the letter grows past the screen.
  */
-export default function IntroScene({ skipLabel, label, photoSrc, showPhoto, onSkip }: IntroSceneProps) {
+export default function IntroScene({ skipLabel, label, onSkip }: IntroSceneProps) {
+  const rest = placeAt(1);
   return (
     <div className="intro-overlay" data-intro role="dialog" aria-modal="true" aria-label={label}>
-      {showPhoto && <img className="intro-photo" src={photoSrc} alt="" decoding="async" />}
       <svg className="intro-svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
-          <mask id="intro-counter" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="10000" height="10000">
-            <rect x="-5000" y="-5000" width="10000" height="10000" fill="#fff" />
-            <g data-intro-hole transform={placeAt(ZOOM_START)}>
-              <polygon data-intro-hole-fill points={A_COUNTER} fill="#000" fillOpacity="0" />
+          <mask id="intro-hole" maskUnits="userSpaceOnUse" {...BIG}>
+            <rect {...BIG} fill="#fff" />
+            <g data-intro-hole transform={rest}>
+              <polygon data-intro-counter points={A_COUNTER} fill="#000" fillOpacity="0" />
+              <g data-intro-wash fill="#000" fillOpacity="0">
+                {A_SHARDS.map((points, i) => (
+                  <polygon key={i} points={points} />
+                ))}
+              </g>
             </g>
           </mask>
           <clipPath id="intro-band" clipPathUnits="userSpaceOnUse">
-            <rect data-intro-band x="-10" y={BAND_START.y} width="120" height={BAND_START.height} />
+            <rect className="intro-band" data-intro-band x="-10" y="-6" width="120" height="112" />
           </clipPath>
         </defs>
-        <rect x="-5000" y="-5000" width="10000" height="10000" fill="#fff" mask="url(#intro-counter)" />
-        <g data-intro-letter transform={placeAt(ZOOM_START)}>
-          <g clipPath="url(#intro-band)">
-            {A_SHARDS.map((points, i) => (
-              <polygon key={i} data-shard={i} points={points} fill="#000" />
-            ))}
+        <rect data-intro-white {...BIG} fill="#fff" mask="url(#intro-hole)" />
+        <g data-intro-letter transform={rest}>
+          <g className="intro-grow">
+            <g clipPath="url(#intro-band)">
+              {A_SHARDS.map((points, i) => (
+                <polygon key={i} data-shard={i} points={points} fill="#000" fillOpacity="1" />
+              ))}
+            </g>
           </g>
         </g>
       </svg>

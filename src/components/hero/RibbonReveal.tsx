@@ -19,7 +19,8 @@ const FULL_EVERY = 3;
 const FULL_HOLD = 0.6;
 const HOVER_DEBOUNCE_MS = 400;
 
-type RibbonState = 'idle' | 'running' | 'paused' | 'static';
+/** `waiting`: the intro overlay still covers the page; the loop starts once it is gone. */
+type RibbonState = 'idle' | 'waiting' | 'running' | 'paused' | 'static';
 
 export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealProps) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -91,6 +92,7 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
     let next: gsap.core.Tween | null = null;
     let lastHover = 0;
     let onScreen = true;
+    let started = false;
 
     const run = () => {
       next?.kill();
@@ -119,12 +121,13 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
     };
 
     const pause = () => {
+      if (!started) return;
       tl?.pause();
       next?.pause();
       setState('paused');
     };
     const resume = () => {
-      if (document.hidden || !onScreen) return;
+      if (!started || document.hidden || !onScreen) return;
       tl?.resume();
       next?.resume();
       setState('running');
@@ -132,7 +135,7 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
 
     hoverRef.current = () => {
       const now = performance.now();
-      if (tl || now - lastHover < HOVER_DEBOUNCE_MS || document.hidden) return; // never stack sweeps
+      if (!started || tl || now - lastHover < HOVER_DEBOUNCE_MS || document.hidden) return; // never stack sweeps
       lastHover = now;
       run();
     };
@@ -148,10 +151,30 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
     io.observe(el);
     const onVis = () => (document.hidden ? pause() : resume());
     document.addEventListener('visibilitychange', onVis);
-    setState('running');
-    next = gsap.delayedCall(0.6, run);
+    const start = () => {
+      started = true;
+      setState('running');
+      next = gsap.delayedCall(0.6, run);
+      if (document.hidden || !onScreen) pause();
+    };
+    // Never sweep underneath the intro overlay: wait until it is gone (ended, skipped or timed out).
+    const html = document.documentElement;
+    let introMo: MutationObserver | null = null;
+    if (html.classList.contains('intro-pending')) {
+      setState('waiting');
+      introMo = new MutationObserver(() => {
+        if (html.classList.contains('intro-pending')) return;
+        introMo?.disconnect();
+        introMo = null;
+        start();
+      });
+      introMo.observe(html, { attributes: true, attributeFilter: ['class'] });
+    } else {
+      start();
+    }
 
     return () => {
+      introMo?.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', onVis);
       tl?.kill();

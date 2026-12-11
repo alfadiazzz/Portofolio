@@ -89,6 +89,14 @@ const ogLocaleAlt = locale === 'id' ? 'en_US' : 'id_ID';
         // `intro-pending` is set. With sessionStorage blocked, a window.name marker (kept across
         // same-tab navigation) stands in for the flag.
         if (!d.hasAttribute('data-intro-page')) return;
+        var reduce = false;
+        try {
+          reduce = w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        } catch (e) {}
+        // Hero entrance (home pages, motion allowed): the nav, name and bullets start hidden under
+        // `hero-enter` and are animated in by the hero's script once the intro is gone. If that
+        // script never runs, this timeout shows them anyway.
+        if (!reduce) d.classList.add('hero-enter');
         var MARK = '__intro-seen__';
         var seen = null;
         try {
@@ -97,11 +105,12 @@ const ogLocaleAlt = locale === 'id' ? 'en_US' : 'id_ID';
         try {
           if (!seen && String(w.name).indexOf(MARK) !== -1) seen = '1';
         } catch (e) {}
+        if (!reduce) {
+          setTimeout(function () {
+            d.classList.remove('hero-enter');
+          }, seen ? 2500 : 5300);
+        }
         if (seen) return;
-        var reduce = false;
-        try {
-          reduce = w.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        } catch (e) {}
         d.classList.add('intro-pending');
         if (reduce) d.classList.add('intro-reduced');
         // Safety net: never keep the page covered if the intro script throws or fails to load.

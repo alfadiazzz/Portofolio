@@ -1,39 +1,50 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
-import { placeAt, SHARD_SHIFT, ZOOM_START } from './IntroScene';
+import { ORIGIN_AT_REST, placeAt } from './IntroScene';
 
 export interface IntroAProps {
-  /** The overlay rendered by IntroScene (already on screen, showing the CSS first frame). */
+  /** The overlay rendered by IntroScene (already on screen, building the letter in CSS). */
   root: HTMLElement;
   /** Seconds since the head script ran when this component mounted. */
   elapsed: number;
-  /** Asks the gate to load the photo seen through the counter. */
-  onPhoto(): void;
   onDone(): void;
 }
 
 /**
- * Timeline, in seconds since the head script ran (the CSS first frame covers 0.2–0.68 s).
- * The whole intro is anchored to that start, so a slow load shortens it instead of
- * extending it: total coverage stays under 4 s.
+ * Timeline, in seconds since the head script ran (≈ the overlay's first paint). The letter build
+ * before `grey` is CSS (intro.css), so it runs even while scripts load:
+ *   0–0.65 blank white · 0.65 slab hard-cut in · 0.65–1.25 slab grows · 1.25–1.65 opens · hold.
+ * The hold is 0.95 s (the reference holds ~1.05 s) so the overlay is gone by 3.6 s.
+ * The whole intro is anchored to that start, so a slow load joins late instead of running long:
+ * total coverage stays under 4 s.
  */
-const T = { open: 0.8, zoom: 1.8, fade: 2.8, end: 3.2 } as const;
-/** Mounting later than this skips the opening and goes straight to the zoom. */
-const LATE = 0.8;
-/** Mounting later than this only fades out. */
-const VERY_LATE = T.fade - 0.4;
-/** Mounting later than this ends the intro at once. */
-const TOO_LATE = 3.4;
+export const T = { grey: 2.6, zoom: 2.9, fade: 3.35, end: 3.6 } as const;
+/** Final zoom: the counter then covers the viewport around the hero. */
+const K_END = 30;
+/** Point of the hero photo the counter zooms onto (fractions of the photo box): the chest. */
+const HERO_POINT = { x: 0.5, y: 0.42 } as const;
+
+/** The hero photo's chest point in the overlay's SVG units, or the resting origin. */
+function heroTarget(svg: SVGSVGElement): { x: number; y: number } {
+  const img = document.querySelector<HTMLElement>('[data-hero-photo]');
+  const ctm = svg.getScreenCTM();
+  if (!img || !ctm) return { ...ORIGIN_AT_REST };
+  const r = img.getBoundingClientRect();
+  if (r.width === 0 || r.height === 0) return { ...ORIGIN_AT_REST };
+  const p = new DOMPoint(r.left + r.width * HERO_POINT.x, r.top + r.height * HERO_POINT.y).matrixTransform(
+    ctm.inverse(),
+  );
+  return { x: p.x, y: p.y };
+}
 
 /**
- * Animates the intro overlay with GSAP. Loaded on demand by IntroGate (only when the head
- * script marked this visit with `intro-pending`), so GSAP is not part of the initial bundle.
+ * Grows the intro letter with GSAP until its counter, a hole in the white overlay, uncovers the
+ * live hero behind it. Loaded on demand by IntroGate (only when the head script marked this visit
+ * with `intro-pending`), so GSAP is not part of the initial bundle.
  */
-export default function IntroA({ root, elapsed, onPhoto, onDone }: IntroAProps) {
+export default function IntroA({ root, elapsed, onDone }: IntroAProps) {
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
-  const photoRef = useRef(onPhoto);
-  photoRef.current = onPhoto;
 
   useEffect(() => {
     let alive = true;
@@ -44,58 +55,61 @@ export default function IntroA({ root, elapsed, onPhoto, onDone }: IntroAProps) 
       tl?.kill();
       doneRef.current();
     };
-    if (elapsed >= TOO_LATE) {
-      finish();
-      return () => {
-        alive = false;
-      };
-    }
-
-    const q = <T extends Element>(sel: string) => root.querySelector<T>(sel);
+    const q = <E extends Element>(sel: string) => root.querySelector<E>(sel);
+    const svg = q<SVGSVGElement>('.intro-svg');
     const letter = q<SVGGElement>('[data-intro-letter]');
     const hole = q<SVGGElement>('[data-intro-hole]');
-    const holeFill = q<SVGPolygonElement>('[data-intro-hole-fill]');
-    const band = q<SVGRectElement>('[data-intro-band]');
+    const counter = q<SVGPolygonElement>('[data-intro-counter]');
+    const wash = q<SVGGElement>('[data-intro-wash]');
     const shards = Array.from(root.querySelectorAll<SVGPolygonElement>('[data-shard]'));
-    if (!letter || !hole || !holeFill || !band) {
+    if (elapsed >= T.end || !svg || !letter || !hole || !counter || !wash || shards.length === 0) {
       finish();
       return () => {
         alive = false;
       };
     }
 
-    // GSAP takes over from the CSS first frame.
-    root.classList.add('intro-live');
-    if (elapsed < VERY_LATE) photoRef.current();
-
-    const zoom = { k: ZOOM_START };
+    const z = { k: 1, move: 0 };
+    let target = { ...ORIGIN_AT_REST };
     const apply = () => {
       if (!alive || !letter.isConnected) return;
-      const t = placeAt(zoom.k);
+      const cx = ORIGIN_AT_REST.x + (target.x - ORIGIN_AT_REST.x) * z.move;
+      const cy = ORIGIN_AT_REST.y + (target.y - ORIGIN_AT_REST.y) * z.move;
+      const t = placeAt(z.k, cx, cy);
       letter.setAttribute('transform', t);
       hole.setAttribute('transform', t);
     };
-    gsap.set(shards, { x: (i: number) => SHARD_SHIFT[i] ?? 0, opacity: 0 });
 
     tl = gsap.timeline({ paused: true, onComplete: finish });
-    // 1. flat parallelogram shards slide in as a thin band at crossbar height
-    tl.to(shards, { x: 0, opacity: 1, duration: 0.32, ease: 'power3.out', stagger: 0.04 }, 0.2)
-      .to(band, { attr: { y: 43.5, height: 12 }, duration: 0.3, ease: 'power1.inOut' }, 0.5)
-      .to(zoom, { k: 0.86, duration: 0.3, ease: 'power1.inOut', onUpdate: apply }, 0.5)
-      // 2. the band opens up and down into the full letter
-      .to(band, { attr: { y: -10, height: 120 }, duration: 0.6, ease: 'power3.inOut' }, T.open)
-      .to(zoom, { k: 1, duration: 0.6, ease: 'power3.inOut', onUpdate: apply }, T.open)
-      // 3. hold 0.4 s, then 4. grow past the viewport, turning grey, photo seen through the counter
-      .to(zoom, { k: 20, duration: 1.05, ease: 'power3.in', onUpdate: apply }, T.zoom)
-      .to(shards, { fill: '#9a9a9a', duration: 0.5, ease: 'none' }, T.zoom)
-      .to(shards, { fill: '#ececec', duration: 0.45, ease: 'none' }, T.zoom + 0.5)
-      .to(holeFill, { attr: { 'fill-opacity': 1 }, duration: 0.25, ease: 'none' }, T.zoom + 0.35)
-      // 5. hand over to the page
-      .to(root, { opacity: 0, duration: 0.4, ease: 'power1.out' }, T.fade);
+    tl.call(
+      () => {
+        // The hero is laid out by now: aim the counter at it, and let the page show through.
+        target = heroTarget(svg);
+        root.classList.add('intro-see-through');
+        root.dataset.phase = 'grey';
+      },
+      [],
+      T.grey,
+    )
+      // grey: the letter fades to mid grey and swells a little
+      .to(shards, { fill: '#666', duration: T.zoom - T.grey, ease: 'power1.in' }, T.grey)
+      .to(z, { k: 1.15, duration: T.zoom - T.grey, ease: 'power1.in', onUpdate: apply }, T.grey)
+      // zoom: explosive growth around the hero; the counter opens onto the page behind
+      .call(() => void (root.dataset.phase = 'zoom'), [], T.zoom)
+      .to(counter, { attr: { 'fill-opacity': 1 }, duration: 0.15, ease: 'none' }, T.zoom)
+      .to(z, { k: K_END, duration: T.fade - T.zoom, ease: 'power4.in', onUpdate: apply }, T.zoom)
+      .to(z, { move: 1, duration: 0.4, ease: 'power2.inOut', onUpdate: apply }, T.zoom)
+      .to(shards, { fill: '#e8e8e8', duration: 0.4, ease: 'none' }, T.zoom)
+      // the legs turn into a pale wash that lets the photo show faintly
+      .to(wash, { attr: { 'fill-opacity': 0.85 }, duration: 0.25, ease: 'power1.in' }, T.zoom + 0.2)
+      .to(shards, { attr: { 'fill-opacity': 0.15 }, duration: 0.25, ease: 'power1.in' }, T.zoom + 0.2)
+      .call(() => void (root.dataset.phase = 'reveal'), [], T.fade)
+      // hand over: the faint edges fade, the hero is left exactly where it is
+      .to(root, { opacity: 0, duration: T.end - T.fade, ease: 'power1.out' }, T.fade);
 
-    // Join the timeline where the clock already is; a late start skips ahead.
-    const from = elapsed < LATE ? Math.max(0, elapsed) : elapsed < VERY_LATE ? T.zoom : T.fade;
-    tl.time(from, false);
+    // Join the timeline where the clock already is (the CSS build covers the start).
+    tl.time(Math.max(0, elapsed), false);
+    if (elapsed >= T.grey) target = heroTarget(svg);
     apply();
     tl.play();
 

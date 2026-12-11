@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import IntroScene from './IntroScene';
 import type { IntroAProps } from './IntroA';
-import { HERO_PHOTO } from '../hero/assets';
 import { t, type Locale } from '../../lib/i18n';
 import { introElapsed, markIntroSeen } from '../../lib/intro';
 
@@ -13,6 +12,25 @@ export function finishIntro() {
   html.classList.remove(PENDING, 'intro-reduced');
   markIntroSeen();
   restoreFocus();
+  window.dispatchEvent(new Event('intro:done'));
+}
+
+/**
+ * The CSS letter build starts when the overlay is first styled, which can trail the head script's
+ * clock by ~0.1 s; line it up with that clock so the GSAP part (timed from the same clock) follows
+ * on seamlessly.
+ */
+function syncLetterBuild(root: HTMLElement) {
+  const ms = introElapsed() * 1000;
+  for (const el of root.querySelectorAll('.intro-band, .intro-grow')) {
+    for (const a of el.getAnimations?.() ?? []) {
+      try {
+        a.currentTime = ms;
+      } catch {
+        /* not adjustable: keep the CSS timing */
+      }
+    }
+  }
 }
 
 /** Moves focus from the (closing) overlay to the page's main content. */
@@ -29,12 +47,11 @@ function restoreFocus() {
 /**
  * Renders the intro overlay (visible only while <html> carries `intro-pending`, set by the head
  * script on the first home-page view of a session). The GSAP animation (IntroA) is imported
- * only when the intro actually plays; until then the overlay shows its CSS first frame.
+ * only when the intro actually plays; until then the overlay builds the letter in CSS.
  * The gate unmounts when the intro ends, is skipped, or the head script's safety timeout fires.
  */
-export default function IntroGate({ locale, photoSrc = HERO_PHOTO }: { locale: Locale; photoSrc?: string }) {
+export default function IntroGate({ locale }: { locale: Locale }) {
   const [show, setShow] = useState(true);
-  const [showPhoto, setShowPhoto] = useState(false);
   const [Intro, setIntro] = useState<{ C: ComponentType<IntroAProps>; root: HTMLElement; elapsed: number } | null>(
     null,
   );
@@ -55,6 +72,7 @@ export default function IntroGate({ locale, photoSrc = HERO_PHOTO }: { locale: L
     }
     const root = document.querySelector<HTMLElement>('[data-intro]');
     root?.querySelector<HTMLButtonElement>('.intro-skip')?.focus({ preventScroll: true });
+    if (root) syncLetterBuild(root);
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') finish();
@@ -96,11 +114,9 @@ export default function IntroGate({ locale, photoSrc = HERO_PHOTO }: { locale: L
       <IntroScene
         skipLabel={t(locale, 'intro.skip')}
         label={t(locale, 'intro.label')}
-        photoSrc={photoSrc}
-        showPhoto={showPhoto}
         onSkip={finish}
       />
-      {Intro && <Intro.C root={Intro.root} elapsed={Intro.elapsed} onPhoto={() => setShowPhoto(true)} onDone={finish} />}
+      {Intro && <Intro.C root={Intro.root} elapsed={Intro.elapsed} onDone={finish} />}
     </>
   );
 }

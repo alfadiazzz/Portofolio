@@ -40,8 +40,12 @@ test('overlay plays once, then is gone and not shown again this session', async 
   await page.waitForTimeout(Math.max(0, 200 - (Date.now() - start)));
   await expect(page.locator(overlay)).toBeVisible();
   await expect(page.locator('html')).toHaveClass(/intro-pending/);
-  await expect(page.locator(overlay)).toBeHidden({ timeout: 4000 - (Date.now() - start) });
-  await expect(page.locator('html')).not.toHaveClass(/intro-pending/);
+  // poll often: expect()'s back-off would only look again after the 4 s budget
+  await page.waitForFunction(() => !document.documentElement.classList.contains('intro-pending'), null, {
+    timeout: 4000 - (Date.now() - start),
+    polling: 50,
+  });
+  await expect(page.locator(overlay)).toBeHidden();
   expect(await page.evaluate(() => sessionStorage.getItem('intro-seen'))).toBe('1');
 
   await page.goto('/en/');
@@ -93,12 +97,12 @@ test('slow script load: the first frame shows at once and the page is uncovered 
   start = Date.now();
   await page.goto('/', { waitUntil: 'commit' });
   await expect(page.locator('html')).toHaveClass(/intro-pending/);
-  // before any script has run, the CSS first frame already shows the shards (not a blank white page)
+  // before any script has run, the CSS letter build already shows the slab (not a blank white page)
   await expect
-    .poll(() => page.locator('[data-shard]').first().evaluate((el) => Number(getComputedStyle(el).opacity)), {
-      timeout: 1200,
+    .poll(() => page.locator('[data-intro-band]').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).d), {
+      timeout: 1400,
     })
-    .toBeGreaterThan(0.9);
+    .toBeGreaterThan(0.1);
   await expect(page.locator(overlay)).toBeHidden({ timeout: 4000 - (Date.now() - start) });
   await expect(page.locator('html')).not.toHaveClass(/intro-pending/);
 });
@@ -185,5 +189,92 @@ test.describe('reduced-motion intro is plain white', () => {
   test('no photo inside the overlay', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('[data-intro] .intro-photo')).toHaveCount(0);
+  });
+});
+
+/** Luminance (0–255) of the screenshot pixel at (x, y). */
+async function lumaAt(page: Page, x: number, y: number): Promise<number> {
+  const png = await page.screenshot();
+  return page.evaluate(
+    async ({ b64, x, y }) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${b64}`;
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      const g = c.getContext('2d')!;
+      g.drawImage(img, 0, 0);
+      const [r, gg, b] = g.getImageData(Math.round(x), Math.round(y), 1, 1).data;
+      return 0.2126 * r + 0.7152 * gg + 0.0722 * b;
+    },
+    { b64: png.toString('base64'), x, y },
+  );
+}
+
+test.describe('hand-off to the live hero', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('the A starts blank, then its counter reveals the real hero in place (no photo copy)', async ({ page }) => {
+    await page.goto('/en/');
+    await expect(page.locator(overlay)).toBeVisible();
+    // the overlay never carries its own copy of the photo
+    await expect(page.locator('[data-intro] img')).toHaveCount(0);
+
+    const photo = page.locator('[data-hero-photo]');
+    // while the letter is still small, the corners are the overlay's white
+    await page.waitForFunction(() => document.querySelector('[data-intro]')?.getAttribute('data-phase') === 'zoom', null, {
+      timeout: 4000,
+    });
+    expect(await lumaAt(page, 8, 892)).toBeGreaterThan(200);
+    expect(await lumaAt(page, 1400, 892)).toBeGreaterThan(200);
+
+    // fully zoomed (overlay not yet faded): the photo's face shows through the counter, exactly
+    // as the page renders it once the intro is gone
+    await page.waitForFunction(() => document.querySelector('[data-intro]')?.getAttribute('data-phase') === 'reveal', null, {
+      timeout: 4000,
+    });
+    await expect(page.locator('html')).toHaveClass(/intro-pending/);
+    const box = (await photo.boundingBox())!;
+    const face = { x: box.x + box.width * 0.48, y: box.y + box.height * 0.22 };
+    const during = await lumaAt(page, face.x, face.y);
+    await expect(page.locator(overlay)).toBeHidden({ timeout: 2000 });
+    const after = await lumaAt(page, face.x, face.y);
+    expect(after).toBeGreaterThan(60); // a photo pixel (skin), not the page background...
+    expect(after).toBeLessThan(235); // ...nor white
+    expect(Math.abs(during - after)).toBeLessThan(30);
+    // the photo was never moved or scaled: it is the hero's own element, in its final place
+    expect(await photo.boundingBox()).toEqual(box);
+  });
+
+  test('the ribbon waits for the intro, then the hero enters within 1.5 s of the intro ending', async ({ page }) => {
+    await page.goto('/en/');
+    await expect(page.locator('html')).toHaveClass(/intro-pending/);
+    await expect(page.locator('html')).toHaveClass(/hero-enter/);
+    const ribbon = page.locator('[data-ribbon]');
+    // hydrated during the intro, but holding its first sweep back
+    await expect(ribbon).toHaveAttribute('data-ribbon', 'waiting', { timeout: 3000 });
+    // the name and the nav are hidden under the overlay
+    expect(await page.locator('.hero-line-in').first().evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
+
+    await page.waitForFunction(() => !document.documentElement.classList.contains('intro-pending'), null, { timeout: 4000 });
+    const ended = Date.now();
+    await expect(ribbon).toHaveAttribute('data-ribbon', 'running');
+    await page.waitForFunction(
+      () => {
+        const els = [
+          document.querySelector('.pill-wrap'),
+          ...document.querySelectorAll('.hero-line-in, .hero [data-enter]'),
+        ] as Element[];
+        return els.every((el) => {
+          const cs = getComputedStyle(el);
+          return cs.opacity === '1' && (cs.transform === 'none' || new DOMMatrix(cs.transform).isIdentity);
+        });
+      },
+      null,
+      { timeout: 1500, polling: 50 },
+    );
+    expect(Date.now() - ended).toBeLessThanOrEqual(1500);
+    await expect(page.locator('main h1')).toBeVisible();
   });
 });

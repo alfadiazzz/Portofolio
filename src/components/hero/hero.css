@@ -122,7 +122,8 @@
   pointer-events: none;
 }
 .ribbon[data-ribbon='static'] .ribbon-svg,
-.ribbon[data-ribbon='idle'] .ribbon-svg {
+.ribbon[data-ribbon='idle'] .ribbon-svg,
+.ribbon[data-ribbon='waiting'] .ribbon-svg {
   visibility: hidden;
 }
 .ribbon-edge {
@@ -171,4 +172,48 @@
 /* On the dark theme a black shadow disappears; a faint light one keeps the depth. */
 :root[data-theme='dark'] .hero {
   --hero-shadow: 1.4rem 0.5rem 1rem rgb(255 255 255 / 0.06);
+}
+
+/* Entrance (see entrance.ts). Hidden only while the head script's `hero-enter` class is set,
+   so without JS (or if the script fails) nothing is ever hidden. */
+.hero-line-in {
+  display: inline-block;
+}
+html.hero-enter .pill-wrap,
+html.hero-enter .hero [data-enter],
+html.hero-enter .hero-line-in {
+  opacity: 0;
+}
+/* The name lines rise out of a mask: clip below each line while they move. */
+html.hero-enter .hero-line,
+html.hero-entering .hero-line {
+  clip-path: inset(-0.3em -0.2em 0 -0.2em);
+}
+html.hero-entering .pill-wrap {
+  animation: hero-drop 0.3s cubic-bezier(0.33, 1, 0.68, 1) var(--enter-base, 0s) backwards;
+}
+html.hero-entering .hero-line-in {
+  animation: hero-rise 0.35s cubic-bezier(0.215, 0.61, 0.355, 1)
+    calc(var(--enter-base, 0s) + 0.1s + var(--i, 0) * 0.08s) backwards;
+}
+html.hero-entering .hero [data-enter] {
+  animation: hero-fade-up 0.3s cubic-bezier(0.33, 1, 0.68, 1)
+    calc(var(--enter-base, 0s) + 0.25s + var(--i, 0) * 0.07s) backwards;
+}
+@keyframes hero-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+}
+@keyframes hero-rise {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes hero-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
 }

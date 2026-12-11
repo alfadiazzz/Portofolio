@@ -24,14 +24,14 @@ const bullets = [
 <section id="home" class="hero" aria-label={t(locale, 'hero.label')}>
   <div class="hero-copy">
     <h1 class="hero-name" aria-label="Syahrial Alfadiaz">
-      <span class="hero-line">SYAHRIAL</span>
-      <span class="hero-line">ALFADIAZ</span>
+      <span class="hero-line"><span class="hero-line-in" style="--i: 0">SYAHRIAL</span></span>
+      <span class="hero-line"><span class="hero-line-in" style="--i: 1">ALFADIAZ</span></span>
     </h1>
-    <p class="hero-fullname">{t(locale, 'hero.fullname')}</p>
+    <p class="hero-fullname" data-enter style="--i: 0">{t(locale, 'hero.fullname')}</p>
     <ul class="hero-bullets" data-hero-bullets>
       {
-        bullets.map((b) => (
-          <li>
+        bullets.map((b, i) => (
+          <li data-enter style={`--i: ${i + 1}`}>
             <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
               <path d={b.icon} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
@@ -42,7 +42,7 @@ const bullets = [
     </ul>
     {
       hasWork && (
-        <a class="hero-cta" href="#work">
+        <a class="hero-cta" href="#work" data-enter style="--i: 4">
           <span>{t(locale, 'hero.cta')}</span>
           <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
             <path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -55,3 +55,8 @@ const bullets = [
     <RibbonReveal client:visible photo={PHOTO} alt={ALT} label={t(locale, 'hero.photoAlt')} />
   </div>
 </section>
+
+<script>
+  import { initHeroEntrance } from './entrance';
+  initHeroEntrance();
+</script>

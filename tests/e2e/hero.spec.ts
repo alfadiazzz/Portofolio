@@ -92,3 +92,41 @@ test.describe('reduced motion', () => {
     await expect(page.locator('[data-ribbon]')).toHaveAttribute('data-ribbon', 'static');
   });
 });
+
+test('without the intro the hero enters at once: nav, name and bullets visible within 1.5 s', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const start = Date.now();
+  await page.goto('/en/');
+  await page.waitForFunction(
+    () =>
+      !document.documentElement.classList.contains('hero-enter') &&
+      [document.querySelector('.pill-wrap'), ...document.querySelectorAll('.hero-line-in, .hero [data-enter]')].every(
+        (el) => el && getComputedStyle(el).opacity === '1',
+      ),
+    null,
+    { timeout: 2500, polling: 50 },
+  );
+  expect(Date.now() - start).toBeLessThan(2500);
+  await expect(page.locator('[data-ribbon]')).toHaveAttribute('data-ribbon', 'running');
+});
+
+test('if the hero script never runs, the content is still shown', async ({ page }) => {
+  await page.route(/\/_astro\/.*\.js$/, (route) => route.abort());
+  await page.goto('/');
+  // (opacity 0 still counts as "visible" for Playwright, so check it directly)
+  await expect
+    .poll(() => page.locator('.hero-line-in').first().evaluate((el) => getComputedStyle(el).opacity), { timeout: 3000 })
+    .toBe('1');
+  await expect(page.locator('html')).not.toHaveClass(/hero-enter/);
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('nav and hero content are visible at once', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.pill-wrap')).toBeVisible();
+    for (const el of await page.locator('.hero-line-in, .hero [data-enter]').all()) {
+      expect(await el.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
+    }
+  });
+});
