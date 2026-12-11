@@ -21,9 +21,23 @@ export function applyTheme(theme: Theme): void {
  * circle growing from `origin` (the toggle button, or the top-right corner), ~0.38 s. Elsewhere
  * (Safari < 18, Firefox < 144, reduced motion) the swap is instant.
  */
+let running: { skipTransition(): void } | null = null;
+/** Theme a running transition is switching to (its callback may not have run yet). */
+let target: Theme | null = null;
+
 export function toggleTheme(origin?: Element | null): Theme {
-  const next: Theme = currentTheme() === 'dark' ? 'light' : 'dark';
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
+  const next: Theme = ((running && target) || currentTheme()) === 'dark' ? 'light' : 'dark';
+  const doc = document as Document & {
+    startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void>; skipTransition(): void };
+  };
+  // A second switch while the circle is still growing: finish the first one and swap instantly.
+  if (running) {
+    running.skipTransition();
+    running = null;
+    document.documentElement.classList.remove('theme-vt');
+    applyTheme(next);
+    return next;
+  }
   let reduce = false;
   try {
     reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,6 +55,13 @@ export function toggleTheme(origin?: Element | null): Theme {
   html.classList.add('theme-vt');
   try {
     const vt = doc.startViewTransition(() => applyTheme(next));
+    running = vt;
+    target = next;
+    vt.finished
+      .catch(() => {})
+      .finally(() => {
+        if (running === vt) running = null;
+      });
     vt.ready
       .then(() =>
         html.animate(
