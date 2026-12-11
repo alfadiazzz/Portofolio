@@ -94,6 +94,16 @@ test('slow script load: the first frame shows at once and the page is uncovered 
     await new Promise((r) => setTimeout(r, Math.max(0, start + 1500 - Date.now())));
     await route.continue();
   });
+  // Page-side clock: when the overlay stops covering the page (intro-pending removed).
+  await page.addInitScript(() => {
+    const w = window as unknown as { __uncoveredAt?: number };
+    // documentElement does not exist yet when init scripts run: watch the whole document.
+    new MutationObserver(() => {
+      const html = document.documentElement;
+      if (w.__uncoveredAt === undefined && html.classList.contains('js') && !html.classList.contains('intro-pending'))
+        w.__uncoveredAt = performance.now();
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  });
   start = Date.now();
   await page.goto('/', { waitUntil: 'commit' });
   await expect(page.locator('html')).toHaveClass(/intro-pending/);
@@ -103,8 +113,12 @@ test('slow script load: the first frame shows at once and the page is uncovered 
       timeout: 1400,
     })
     .toBeLessThan(0.9);
-  await expect(page.locator(overlay)).toBeHidden({ timeout: 4000 - (Date.now() - start) });
+  // Measured on the page's own clock (from navigation start), so test-runner latency under a
+  // parallel run does not count against the 4 s budget.
+  await expect(page.locator(overlay)).toBeHidden({ timeout: 6000 });
   await expect(page.locator('html')).not.toHaveClass(/intro-pending/);
+  const at = await page.evaluate(() => (window as unknown as { __uncoveredAt?: number }).__uncoveredAt ?? Infinity);
+  expect(at).toBeLessThan(4000);
 });
 
 test('with storage blocked the theme toggle works and the intro plays only once, without errors', async ({ page }) => {
