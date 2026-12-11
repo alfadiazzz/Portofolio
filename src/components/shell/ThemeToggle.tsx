@@ -16,7 +16,7 @@ export default function ThemeToggle({ label }: { label: string }) {
       data-theme-toggle
       aria-label={label}
       aria-pressed={theme === 'light'}
-      onClick={() => toggleTheme()}
+      onClick={(e) => toggleTheme(e.currentTarget)}
     >
       {theme === 'dark' ? (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

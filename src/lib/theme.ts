@@ -16,9 +16,44 @@ export function applyTheme(theme: Theme): void {
   window.dispatchEvent(new CustomEvent('themechange', { detail: theme }));
 }
 
-export function toggleTheme(): Theme {
+/**
+ * Switch theme. With a View Transitions API and motion allowed, the new theme is revealed by a
+ * circle growing from `origin` (the toggle button, or the top-right corner), ~0.38 s. Elsewhere
+ * (Safari < 18, Firefox < 144, reduced motion) the swap is instant.
+ */
+export function toggleTheme(origin?: Element | null): Theme {
   const next: Theme = currentTheme() === 'dark' ? 'light' : 'dark';
-  applyTheme(next);
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
+  let reduce = false;
+  try {
+    reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {}
+  if (reduce || typeof doc.startViewTransition !== 'function') {
+    applyTheme(next);
+    return next;
+  }
+  const el = origin ?? document.querySelector('[data-theme-toggle]');
+  const r = el?.getBoundingClientRect();
+  const x = r && r.width ? r.left + r.width / 2 : innerWidth - 40;
+  const y = r && r.height ? r.top + r.height / 2 : 40;
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const html = document.documentElement;
+  html.classList.add('theme-vt');
+  try {
+    const vt = doc.startViewTransition(() => applyTheme(next));
+    vt.ready
+      .then(() =>
+        html.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)', pseudoElement: '::view-transition-new(root)' },
+        ).finished,
+      )
+      .catch(() => {})
+      .finally(() => html.classList.remove('theme-vt'));
+  } catch {
+    html.classList.remove('theme-vt');
+    if (currentTheme() !== next) applyTheme(next);
+  }
   return next;
 }
 

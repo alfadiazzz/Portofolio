@@ -380,3 +380,16 @@ html.reveal-on [data-reveal-sec]:not(.is-in)::after {
     transform: none !important;
   }
 }
+
+/* Theme switch: circle reveal from the toggle (src/lib/theme.ts). */
+html.theme-vt::view-transition-old(root),
+html.theme-vt::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.theme-vt::view-transition-old(root) {
+  z-index: 0;
+}
+html.theme-vt::view-transition-new(root) {
+  z-index: 1;
+}
