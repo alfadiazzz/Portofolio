@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 // The intro overlay would cover the hero; mark it as already seen.
 test.beforeEach(async ({ page }) => {
@@ -82,6 +82,110 @@ test('ribbon animates when motion is allowed', async ({ page }) => {
   });
 });
 
+const waitPhase = (page: Page, phase: string, timeout: number) =>
+  page.waitForFunction((p) => document.querySelector('[data-ribbon]')?.getAttribute('data-phase') === p, phase, {
+    timeout,
+    polling: 20,
+  });
+
+test.describe('ribbon reveal (1440x900)', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('opens on the alt image and burns to the photo within ~1.2 s', async ({ page }) => {
+    await page.goto('/en/');
+    const ribbon = page.locator('[data-ribbon]');
+    // from the first paint the alt covers the photo (head script), then the island takes over
+    await waitPhase(page, 'load', 5000);
+    expect(await ribbon.getAttribute('data-face')).toBe('alt');
+    const t0 = Date.now();
+    await page.waitForFunction(() => document.querySelector('[data-ribbon]')?.getAttribute('data-face') === 'photo', null, {
+      timeout: 2000,
+      polling: 20,
+    });
+    expect(Date.now() - t0).toBeLessThan(1200);
+    const op = await page.evaluate(() => [
+      getComputedStyle(document.querySelector('[data-hero-photo]')!).opacity,
+      getComputedStyle(document.querySelector('[data-hero-alt]')!).opacity,
+    ]);
+    expect(op).toEqual(['1', '0']);
+  });
+
+  test('the band is a window onto the alt image, not a painted tube', async ({ page }) => {
+    await page.goto('/en/');
+    await waitPhase(page, 'wander', 6000);
+    await page.waitForTimeout(900); // the band is over the face by now
+    const res = await page.evaluate(async () => {
+      const canvas = document.querySelector<HTMLCanvasElement>('.ribbon-canvas')!;
+      const w = canvas.width;
+      const h = canvas.height;
+      const shown = canvas.getContext('2d')!.getImageData(0, 0, w, h).data;
+      const draw = (sel: string) => {
+        const img = document.querySelector<HTMLImageElement>(sel)!;
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const k = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+        const iw = img.naturalWidth * k;
+        const ih = img.naturalHeight * k;
+        c.getContext('2d')!.drawImage(img, (w - iw) / 2, h - ih, iw, ih);
+        return c.getContext('2d')!.getImageData(0, 0, w, h).data;
+      };
+      const photo = draw('[data-hero-photo]');
+      const alt = draw('[data-hero-alt]');
+      let n = 0;
+      let dAlt = 0;
+      let dPhoto = 0;
+      let outside = 0;
+      for (let i = 0; i < shown.length; i += 4 * 7) {
+        // (the PNGs' opaque pixels have alpha 254, so allow a little slack)
+        if (shown[i + 3] < 240) {
+          if (shown[i + 3] > 8 && alt[i + 3] === 0) outside++;
+          continue;
+        }
+        if (alt[i + 3] < 240 || photo[i + 3] < 240) continue;
+        n++;
+        for (let c = 0; c < 3; c++) {
+          dAlt += Math.abs(shown[i + c] - alt[i + c]);
+          dPhoto += Math.abs(shown[i + c] - photo[i + c]);
+        }
+      }
+      return { n, dAlt: dAlt / (n * 3 || 1), dPhoto: dPhoto / (n * 3 || 1), outside };
+    });
+    expect(res.n).toBeGreaterThan(200); // a visible band
+    expect(res.dPhoto).toBeGreaterThan(20); // it differs from the photo...
+    expect(res.dAlt).toBeLessThan(res.dPhoto / 2); // ...because it shows the alt (rim pixels aside)
+    expect(res.outside).toBe(0); // nothing is drawn where the alt has no pixels
+  });
+
+  test('full-alt phase: burns to the alt, holds at least 3 s with the inverse ribbon, then burns back', async ({ page }) => {
+    test.setTimeout(40_000);
+    await page.goto('/en/');
+    await waitPhase(page, 'burn-out', 15_000);
+    await page.waitForFunction(() => document.querySelector('[data-ribbon]')?.getAttribute('data-face') === 'alt', null, {
+      timeout: 1500,
+      polling: 20,
+    });
+    const altAt = Date.now();
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-hero-alt]')!).opacity)).toBe('1');
+    await waitPhase(page, 'inverse', 3000);
+    await page.waitForFunction(() => document.querySelector('[data-ribbon]')?.getAttribute('data-face') === 'photo', null, {
+      timeout: 8000,
+      polling: 20,
+    });
+    expect(Date.now() - altAt).toBeGreaterThanOrEqual(3000);
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-hero-photo]')!).opacity)).toBe('1');
+  });
+
+  test('pauses while the tab is hidden or the hero is off-screen', async ({ page }) => {
+    await page.goto('/en/');
+    await waitPhase(page, 'wander', 6000);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(page.locator('[data-ribbon]')).toHaveAttribute('data-ribbon', 'paused');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(page.locator('[data-ribbon]')).toHaveAttribute('data-ribbon', 'running');
+  });
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('ribbon stays static, photo visible', async ({ page }) => {
@@ -90,6 +194,13 @@ test.describe('reduced motion', () => {
     await page.waitForFunction(() => !document.querySelector('astro-island[ssr]:not([client="visible"])'));
     await page.waitForTimeout(500);
     await expect(page.locator('[data-ribbon]')).toHaveAttribute('data-ribbon', 'static');
+    await expect(page.locator('html')).not.toHaveClass(/hero-alt/);
+    const op = await page.evaluate(() => [
+      getComputedStyle(document.querySelector('[data-hero-photo]')!).opacity,
+      getComputedStyle(document.querySelector('[data-hero-alt]')!).opacity,
+      getComputedStyle(document.querySelector('.ribbon-canvas')!).visibility,
+    ]);
+    expect(op).toEqual(['1', '0', 'hidden']);
   });
 });
 
@@ -124,6 +235,9 @@ test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   test('nav and hero content are visible at once', async ({ page }) => {
     await page.goto('/');
+    // the static photo, never the alt
+    expect(await page.locator('[data-hero-alt]').evaluate((e) => getComputedStyle(e).opacity)).toBe('0');
+    expect(await page.locator('[data-hero-photo]').evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
     await expect(page.locator('.pill-wrap')).toBeVisible();
     for (const el of await page.locator('.hero-line-in, .hero [data-enter]').all()) {
       expect(await el.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');

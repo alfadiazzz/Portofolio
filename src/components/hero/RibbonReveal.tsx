@@ -1,34 +1,63 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
-import { RIBBON_DESKTOP, RIBBON_MOBILE, dashFor, lerpPath, type RibbonSet } from './ribbon-paths';
+import {
+  RIBBON_DESKTOP,
+  RIBBON_INVERSE,
+  RIBBON_MOBILE,
+  bandPieces,
+  buildSpine,
+  pointAt,
+  containRect,
+  headTimeline,
+  type BandPiece,
+  type RibbonPath,
+  type Spine,
+} from './ribbon-paths';
+import { burnField, burnFrame, flameSprite } from './burn';
 
 export interface RibbonRevealProps {
   /** Main photo (transparent PNG). Shown on its own without JS and under reduced motion. */
   photo: string;
-  /** Alternate version with the same pose, revealed where the ribbon passes. */
+  /** Alternate version with the same pose, seen through the ribbon and in the full-alt phase. */
   alt: string;
   /** Accessible description of the photo. */
   label?: string;
 }
 
-/** Ribbon sweep length in seconds; one full cycle (sweep + rest) is ~6 s. */
-const SWEEP = 3.4;
-const CYCLE = 6;
-/** Every Nth cycle ends with the alternate image shown full-frame for a moment. */
-const FULL_EVERY = 3;
-const FULL_HOLD = 0.6;
+/**
+ * Timings (seconds), after the Rin reference: the load burn, then per cycle a ~6 s wander, a rest
+ * on the photo, a burn to the alt, a hold with a shorter inverse ribbon (the photo seen through
+ * the band), and a burn back.
+ */
+const T = {
+  /** Delay before the load burn: after the intro overlay is gone / after hydration without it. */
+  afterIntro: 0.3,
+  noIntro: 0.25,
+  loadBurn: 0.6,
+  /** Photo alone between the load burn and the first wander (Rin: 0.9 → 1.4 s). */
+  firstGap: 0.3,
+  /** Start delay when there is no load burn (the photo is already shown). */
+  plainStart: 0.6,
+  rest: 1.4,
+  burn: 0.45,
+  altHold: 0.8,
+  altHoldEnd: 0.5,
+  restAfter: 1.2,
+} as const;
 const HOVER_DEBOUNCE_MS = 400;
+/** Face point in the 400x500 frame: the burns start here. */
+const FACE: readonly [number, number] = [195, 105];
 
 /** `waiting`: the intro overlay still covers the page; the loop starts once it is gone. */
 type RibbonState = 'idle' | 'waiting' | 'running' | 'paused' | 'static';
+type Face = 'photo' | 'alt';
+type Phase = 'load' | 'gap' | 'wander' | 'rest' | 'burn-out' | 'alt' | 'inverse' | 'burn-in';
 
 export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealProps) {
-  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const root = useRef<HTMLDivElement>(null);
-  const altFull = useRef<HTMLImageElement>(null);
-  const edge = useRef<SVGPathElement>(null);
-  const band = useRef<SVGPathElement>(null);
-  const core = useRef<SVGPathElement>(null);
+  const photoImg = useRef<HTMLImageElement>(null);
+  const altImg = useRef<HTMLImageElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const hoverRef = useRef<() => void>(() => {});
   const [state, setState] = useState<RibbonState>('idle');
   const [mobile, setMobile] = useState(false);
@@ -52,92 +81,394 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
 
   useEffect(() => {
     const el = root.current;
-    const paths = [edge.current, band.current, core.current];
-    if (!el || paths.some((p) => !p)) return;
-    const strokes = paths as SVGPathElement[];
+    const canvas = canvasRef.current;
+    const pImg = photoImg.current;
+    const aImg = altImg.current;
+    const html = document.documentElement;
+    if (!el || !canvas || !pImg || !aImg) return;
+    // The head script shows the alt from the first paint (Rin opens on it); from here on the
+    // island owns that, through data-face.
+    const loadBurn = html.classList.contains('hero-alt');
+    const setFace = (f: Face) => el.setAttribute('data-face', f);
+    const setPhase = (p: Phase) => el.setAttribute('data-phase', p);
+    if (loadBurn) setFace('alt');
+    html.classList.remove('hero-alt');
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setFace('photo');
       setState('static');
-      return;
+      return () => {
+        el.removeAttribute('data-face');
+      };
     }
 
-    const set: RibbonSet = mobile ? RIBBON_MOBILE : RIBBON_DESKTOP;
-    const [pa, pb] = set.paths;
-    // Longest of the two shapes, so the segment always fully leaves the frame.
-    const total = Math.max(
-      ...set.paths.map((d) => {
-        strokes[0].setAttribute('d', d);
-        return strokes[0].getTotalLength();
-      }),
-    );
-
-    const ribbon = { progress: 0, morph: 0 };
-    const render = () => {
-      const d = lerpPath(pa, pb, ribbon.morph);
-      const { dasharray, dashoffset } = dashFor(total, set.segment, ribbon.progress);
-      // Width breathes as the ribbon travels, so it reads as a band twisting round the body.
-      const w = set.width * (0.72 + 0.28 * Math.abs(Math.cos(ribbon.progress * Math.PI * 3)));
-      const widths = [w + 7, w, w * 0.78];
-      strokes.forEach((p, i) => {
-        p.setAttribute('d', d);
-        p.setAttribute('stroke-dasharray', dasharray);
-        p.setAttribute('stroke-dashoffset', String(dashoffset));
-        p.setAttribute('stroke-width', String(widths[i]));
-      });
+    // ---- geometry -------------------------------------------------------------------------
+    type Wander = { path: RibbonPath; spine: Spine; head: (t: number) => number };
+    const mkWander = (path: RibbonPath): Wander => {
+      const spine = buildSpine(path.points);
+      return { path, spine, head: headTimeline(path, spine) };
     };
-    render();
+    const main = mkWander(mobile ? RIBBON_MOBILE : RIBBON_DESKTOP);
+    const inverse = mkWander(mobile ? RIBBON_MOBILE : RIBBON_INVERSE);
 
-    let cycle = 0;
-    let tl: gsap.core.Timeline | null = null;
-    let next: gsap.core.Tween | null = null;
-    let lastHover = 0;
-    let onScreen = true;
-    let started = false;
+    // ---- canvas sizing ----------------------------------------------------------------------
+    let dpr = 1;
+    let cw = 0;
+    let ch = 0;
+    let k = 1; // frame unit -> canvas px
+    let lastDraw: (() => void) | null = null;
+    const size = () => {
+      const r = el.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
+      const w = Math.max(1, Math.round(r.width * dpr));
+      const h = Math.max(1, Math.round(r.height * dpr));
+      if (w === cw && h === ch) return;
+      cw = canvas.width = w;
+      ch = canvas.height = h;
+      k = cw / 400;
+      lastDraw?.();
+    };
+    let sizeRaf = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(sizeRaf);
+      sizeRaf = requestAnimationFrame(size);
+    });
+    ro.observe(el);
+    size();
 
-    const run = () => {
-      next?.kill();
-      tl?.kill();
-      cycle += 1;
-      ribbon.progress = 0;
-      ribbon.morph = 0;
-      tl = gsap.timeline({
-        onComplete: () => {
-          tl = null;
-          next = gsap.delayedCall(Math.max(0.5, CYCLE - SWEEP), run);
-        },
-      });
-      tl.to(ribbon, { progress: 1, duration: SWEEP, ease: 'power1.inOut', onUpdate: render }, 0).to(
-        ribbon,
-        { morph: 1, duration: SWEEP / 2, ease: 'sine.inOut', yoyo: true, repeat: 1 },
-        0,
-      );
-      if (cycle % FULL_EVERY === 0 && altFull.current) {
-        tl.to(altFull.current, { opacity: 1, duration: 0.18, ease: 'power1.out' }, SWEEP * 0.55).to(
-          altFull.current,
-          { opacity: 0, duration: 0.3, ease: 'power1.in' },
-          SWEEP * 0.55 + 0.18 + FULL_HOLD,
-        );
+    const drawImg = (g: CanvasRenderingContext2D, img: HTMLImageElement) => {
+      if (!img.naturalWidth) return;
+      const r = containRect(img.naturalWidth, img.naturalHeight, cw, ch);
+      g.drawImage(img, r.x, r.y, r.w, r.h);
+    };
+
+    let colours = { edge: '#fff3b0', glow: '#ffd60a', burn: [255, 225, 0] as [number, number, number] };
+    const readColours = () => {
+      const cs = getComputedStyle(el);
+      const edge = cs.getPropertyValue('--ribbon-edge').trim() || colours.edge;
+      const glow = cs.getPropertyValue('--ribbon-glow').trim() || colours.glow;
+      colours = { ...colours, edge, glow };
+    };
+    readColours();
+
+    // ---- band ------------------------------------------------------------------------------
+    // Flame sprites for the burning tail (a few variants, alternated so the fire flickers).
+    const FLAME = 48;
+    const flames = [3, 5, 8].map((seed) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = FLAME;
+      const data = new ImageData(FLAME, FLAME);
+      data.data.set(flameSprite(FLAME, seed));
+      c.getContext('2d')!.putImageData(data, 0, 0);
+      return c;
+    });
+    const drawFlame = (w: Wander, tail: number, t: number) => {
+      if (tail <= 0 || tail >= w.spine.length) return;
+      const [x, y] = pointAt(w.spine, tail + w.path.segment * 0.05);
+      const r = w.path.width * 0.5 * k;
+      const f = flames[Math.floor(t * 12) % flames.length];
+      ctx.globalAlpha = 0.55 + 0.3 * Math.abs(Math.sin(t * 7.3));
+      ctx.drawImage(f, x * k - r, y * k - r, r * 2, r * 2);
+      ctx.globalAlpha = 1;
+    };
+    const tracePieces = (ps: BandPiece[]) => {
+      ctx.beginPath();
+      for (const p of ps) {
+        ctx.moveTo(p.poly[0] * k, p.poly[1] * k);
+        for (let i = 2; i < p.poly.length; i += 2) ctx.lineTo(p.poly[i] * k, p.poly[i + 1] * k);
+        ctx.closePath();
       }
     };
+    const traceEdges = (ps: BandPiece[], bright: boolean) => {
+      ctx.beginPath();
+      for (const p of ps) {
+        // the highlighted edge swaps sides where the band twists over
+        const line = (p.sign > 0) === bright ? p.left : p.right;
+        ctx.moveTo(line[0] * k, line[1] * k);
+        for (let i = 2; i < line.length; i += 2) ctx.lineTo(line[i] * k, line[i + 1] * k);
+      }
+    };
+    /** Canvas area drawn by the last band frame (x, y, w, h), cleared before the next. */
+    let dirty: [number, number, number, number] | null = null;
+    /** One frame of a wander: `other` seen through the band over `base`. */
+    const drawBand = (w: Wander, t: number, other: HTMLImageElement, base: HTMLImageElement) => {
+      const head = w.head(t);
+      const pieces = bandPieces(w.spine, head - w.path.segment, head, w.path.width, t, w.path.behind);
+      ctx.globalCompositeOperation = 'source-over';
+      // clear only what the last frame drew, and confine this frame's work to the band's box
+      if (dirty) ctx.clearRect(dirty[0], dirty[1], dirty[2], dirty[3]);
+      dirty = null;
+      if (!pieces.length) return;
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
+      for (const p of pieces)
+        for (let i = 0; i < p.poly.length; i += 2) {
+          x0 = Math.min(x0, p.poly[i]);
+          x1 = Math.max(x1, p.poly[i]);
+          y0 = Math.min(y0, p.poly[i + 1]);
+          y1 = Math.max(y1, p.poly[i + 1]);
+        }
+      const pad = w.path.width * 0.6; // rim glow and the tail flame
+      const bx = Math.max(0, Math.floor((x0 - pad) * k));
+      const by = Math.max(0, Math.floor((y0 - pad) * k));
+      const bw = Math.min(cw, Math.ceil((x1 + pad) * k)) - bx;
+      const bh = Math.min(ch, Math.ceil((y1 + pad) * k)) - by;
+      if (bw <= 0 || bh <= 0) return;
+      dirty = [bx, by, bw, bh];
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(bx, by, bw, bh);
+      ctx.clip();
+      const front = pieces.filter((p) => !p.behind);
+      const back = pieces.filter((p) => p.behind);
+      if (front.length) {
+        ctx.save();
+        tracePieces(front);
+        ctx.clip();
+        drawImg(ctx, other);
+        ctx.restore();
+        // the tail end burns away
+        drawFlame(w, head - w.path.segment, t);
+        // thin bright rim on both borders, one edge brighter (it swaps at the twists)
+        ctx.save();
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = colours.edge;
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 1 * dpr;
+        traceEdges(front, false);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.shadowColor = colours.glow;
+        ctx.shadowBlur = 6 * dpr;
+        ctx.lineWidth = 1.7 * dpr;
+        traceEdges(front, true);
+        ctx.stroke();
+        ctx.restore();
+        // only where the other image has pixels (Rin: outside the figure, nothing but background)
+        ctx.globalCompositeOperation = 'destination-in';
+        drawImg(ctx, other);
+      }
+      if (back.length) {
+        // behind the figure: the base image covers the band wherever it has pixels
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-over';
+        tracePieces(back);
+        ctx.clip();
+        drawImg(ctx, base);
+        drawImg(ctx, other);
+        ctx.restore();
+      }
+      ctx.restore();
+      ctx.globalCompositeOperation = 'source-over';
+    };
 
+    // ---- burn ------------------------------------------------------------------------------
+    const BW = mobile ? 80 : 110;
+    const BH = Math.round((BW * 5) / 4);
+    const mk = (w: number, h: number) => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      return c;
+    };
+    let burnKit: {
+      field: Float32Array;
+      hole: HTMLCanvasElement;
+      rim: HTMLCanvasElement;
+      glow: HTMLCanvasElement;
+      fx: HTMLCanvasElement;
+      holeData: ImageData;
+      rimData: ImageData;
+    } | null = null;
+    let burnSeed = 11;
+    const kit = () => {
+      if (!burnKit) {
+        const hole = mk(BW, BH);
+        const rim = mk(BW, BH);
+        burnKit = {
+          field: burnField(BW, BH, burnSeed, [(FACE[0] / 400) * BW, (FACE[1] / 500) * BH]),
+          hole,
+          rim,
+          glow: mk(Math.round(BW / 4), Math.round(BH / 4)),
+          fx: mk(1, 1),
+          holeData: new ImageData(BW, BH),
+          rimData: new ImageData(BW, BH),
+        };
+      }
+      return burnKit;
+    };
+    /** Burn from the image under the canvas (`from`) to `to`, at progress p. */
+    const drawBurn = (p: number, from: HTMLImageElement, to: HTMLImageElement) => {
+      const b = kit();
+      burnFrame(b.field, p, b.holeData.data, b.rimData.data, colours.burn);
+      b.hole.getContext('2d')!.putImageData(b.holeData, 0, 0);
+      b.rim.getContext('2d')!.putImageData(b.rimData, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.imageSmoothingEnabled = true;
+      ctx.clearRect(0, 0, cw, ch);
+      dirty = null;
+      // the new image inside the holes
+      drawImg(ctx, to);
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.drawImage(b.hole, 0, 0, cw, ch);
+      // the glowing rim (a blurred glow plus the sharp edge), only over the figure
+      if (b.fx.width !== cw || b.fx.height !== ch) {
+        b.fx.width = cw;
+        b.fx.height = ch;
+      }
+      const fx = b.fx.getContext('2d')!;
+      fx.globalCompositeOperation = 'source-over';
+      fx.clearRect(0, 0, cw, ch);
+      const gg = b.glow.getContext('2d')!;
+      gg.clearRect(0, 0, b.glow.width, b.glow.height);
+      gg.drawImage(b.rim, 0, 0, b.glow.width, b.glow.height);
+      fx.globalAlpha = 1;
+      fx.drawImage(b.glow, 0, 0, cw, ch);
+      fx.drawImage(b.glow, 0, 0, cw, ch);
+      fx.globalAlpha = 1;
+      fx.drawImage(b.rim, 0, 0, cw, ch);
+      fx.globalCompositeOperation = 'destination-in';
+      drawImg(fx, from);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(b.fx, 0, 0);
+    };
+    const clear = () => {
+      lastDraw = null;
+      dirty = null;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, cw, ch);
+    };
+
+    // ---- timeline --------------------------------------------------------------------------
+    const prog = { t: 0 };
+    const addWander = (tl: gsap.core.Timeline, w: Wander, other: HTMLImageElement, base: HTMLImageElement, from = 0) => {
+      tl.call(readColours);
+      tl.fromTo(
+        prog,
+        { t: from },
+        {
+          t: w.path.duration,
+          duration: w.path.duration - from,
+          ease: 'none',
+          immediateRender: false,
+          onUpdate: () => {
+            const t = prog.t;
+            lastDraw = () => drawBand(w, t, other, base);
+            lastDraw();
+          },
+        },
+      );
+      tl.call(clear);
+    };
+    const addBurn = (tl: gsap.core.Timeline, from: HTMLImageElement, to: HTMLImageElement, toFace: Face, dur: number) => {
+      tl.fromTo(
+        prog,
+        { t: 0 },
+        {
+          t: 1,
+          duration: dur,
+          ease: 'sine.inOut',
+          immediateRender: false,
+          onStart: () => el.setAttribute('data-burning', ''),
+          onUpdate: () => {
+            const t = prog.t;
+            lastDraw = () => drawBurn(t, from, to);
+            lastDraw();
+          },
+          onComplete: () => {
+            setFace(toFace);
+            clear();
+            el.removeAttribute('data-burning');
+            // a new pattern each time, like the reference
+            burnSeed += 1;
+            burnKit = null;
+          },
+        },
+      );
+    };
+
+    let tl: gsap.core.Timeline | null = null;
+    let boost: gsap.core.Tween | null = null;
+    let phase: Phase = 'gap';
+    const enter = (p: Phase) => () => {
+      phase = p;
+      setPhase(p);
+    };
+    /** One full cycle; `fromFace` starts the wander at the face loop (hover). */
+    const cycle = (fromFace = false): gsap.core.Timeline => {
+      const c = gsap.timeline();
+      c.call(enter('wander'));
+      const faceT = main.path.timing.find(([, i]) => i >= main.path.face)?.[0] ?? 0;
+      addWander(c, main, aImg, pImg, fromFace ? Math.max(0, faceT - 0.25) : 0);
+      c.call(enter('rest'));
+      c.to({}, { duration: T.rest });
+      c.call(enter('burn-out'));
+      addBurn(c, pImg, aImg, 'alt', T.burn);
+      c.call(enter('alt'));
+      c.to({}, { duration: T.altHold });
+      c.call(enter('inverse'));
+      addWander(c, inverse, pImg, aImg);
+      c.call(enter('alt'));
+      c.to({}, { duration: T.altHoldEnd });
+      c.call(enter('burn-in'));
+      addBurn(c, aImg, pImg, 'photo', T.burn);
+      c.call(enter('rest'));
+      c.to({}, { duration: T.restAfter });
+      return c;
+    };
+    /** Plays `first` then cycles forever (each cycle is a fresh timeline, nothing accumulates). */
+    const play = (first: gsap.core.Timeline) => {
+      tl?.kill();
+      tl = first;
+      tl.eventCallback('onComplete', () => play(cycle()));
+      if (paused()) tl.pause();
+    };
+
+    let onScreen = true;
+    let started = false;
+    const paused = () => document.hidden || !onScreen;
     const pause = () => {
       if (!started) return;
       tl?.pause();
-      next?.pause();
+      boost?.pause();
       setState('paused');
     };
     const resume = () => {
-      if (!started || document.hidden || !onScreen) return;
+      if (!started || paused()) return;
       tl?.resume();
-      next?.resume();
+      boost?.resume();
       setState('running');
     };
 
+    let lastHover = 0;
     hoverRef.current = () => {
       const now = performance.now();
-      if (!started || tl || now - lastHover < HOVER_DEBOUNCE_MS || document.hidden) return; // never stack sweeps
+      if (!started || !tl || paused() || now - lastHover < HOVER_DEBOUNCE_MS) return;
       lastHover = now;
-      run();
+      if (phase === 'rest' && el.getAttribute('data-face') === 'photo') {
+        // restart the wander from the face loop instead of waiting for the next cycle
+        clear();
+        play(cycle(true));
+      } else if (phase === 'wander' && !boost) {
+        // already wandering: a short boost, never a second band
+        const t0 = tl;
+        boost = gsap.to(t0, {
+          timeScale: 1.6,
+          duration: 0.25,
+          yoyo: true,
+          repeat: 1,
+          repeatDelay: 0.9,
+          ease: 'sine.inOut',
+          onComplete: () => {
+            t0.timeScale(1);
+            boost = null;
+          },
+        });
+      }
     };
 
     const io = new IntersectionObserver(
@@ -151,14 +482,42 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
     io.observe(el);
     const onVis = () => (document.hidden ? pause() : resume());
     document.addEventListener('visibilitychange', onVis);
-    const start = () => {
+
+    const ready = () =>
+      Promise.all(
+        [pImg, aImg].map((img) => (img.complete && img.naturalWidth ? Promise.resolve() : img.decode().catch(() => undefined))),
+      );
+    let cancelled = false;
+    const start = (delay: number) => {
       started = true;
       setState('running');
-      next = gsap.delayedCall(0.6, run);
-      if (document.hidden || !onScreen) pause();
+      ready().then(() => {
+        if (cancelled) return;
+        size();
+        const first = gsap.timeline();
+        if (loadBurn && aImg.naturalWidth && pImg.naturalWidth) {
+          first.call(enter('load'), [], delay);
+          addBurn(first, aImg, pImg, 'photo', T.loadBurn);
+          first.call(enter('gap'));
+          first.to({}, { duration: T.firstGap });
+        } else {
+          setFace('photo');
+          first.call(enter('gap'));
+          first.to({}, { duration: T.plainStart });
+        }
+        if (!aImg.naturalWidth) {
+          // no alternate image: nothing to reveal, keep the photo
+          setFace('photo');
+          setState('static');
+          started = false;
+          return;
+        }
+        first.add(cycle());
+        play(first);
+        if (paused()) pause();
+      });
     };
-    // Never sweep underneath the intro overlay: wait until it is gone (ended, skipped or timed out).
-    const html = document.documentElement;
+    // Never animate underneath the intro overlay: wait until it is gone (ended, skipped or timed out).
     let introMo: MutationObserver | null = null;
     if (html.classList.contains('intro-pending')) {
       setState('waiting');
@@ -166,50 +525,43 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
         if (html.classList.contains('intro-pending')) return;
         introMo?.disconnect();
         introMo = null;
-        start();
+        start('introSkipped' in html.dataset ? T.noIntro : T.afterIntro);
       });
       introMo.observe(html, { attributes: true, attributeFilter: ['class'] });
     } else {
-      start();
+      start(T.noIntro);
     }
 
     return () => {
+      cancelled = true;
       introMo?.disconnect();
       io.disconnect();
+      ro.disconnect();
+      cancelAnimationFrame(sizeRaf);
       document.removeEventListener('visibilitychange', onVis);
       tl?.kill();
-      next?.kill();
-      strokes.forEach((p) => p.removeAttribute('d')); // no frozen half-drawn ribbon if motion gets reduced
-      if (altFull.current) gsap.set(altFull.current, { clearProps: 'opacity' });
+      boost?.kill();
+      clear();
+      el.removeAttribute('data-face');
+      el.removeAttribute('data-phase');
+      el.removeAttribute('data-burning');
       hoverRef.current = () => {};
     };
   }, [mobile, motionKey]);
 
-  const mask = `ribbon-mask-${uid}`;
-  const pat = `ribbon-pat-${uid}`;
   return (
     <div ref={root} className="ribbon" data-ribbon={state} onPointerEnter={() => hoverRef.current()}>
-      <img className="ribbon-img" data-hero-photo src={photo} alt={label} decoding="async" fetchPriority="high" />
-      <img ref={altFull} className="ribbon-img ribbon-alt-full" data-hero-alt src={alt} alt="" aria-hidden="true" decoding="async" fetchPriority="low" />
-      <svg className="ribbon-svg" viewBox="0 0 400 500" aria-hidden="true" focusable="false">
-        <defs>
-          {/* Scaled two-tone texture for the visible band. */}
-          <pattern id={pat} width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
-            <rect className="ribbon-pat-a" width="22" height="22" />
-            <ellipse className="ribbon-pat-b" cx="5.5" cy="5.5" rx="4.6" ry="3.8" />
-            <ellipse className="ribbon-pat-b" cx="16.5" cy="16.5" rx="4.6" ry="3.8" />
-            <ellipse className="ribbon-pat-c" cx="16.5" cy="5.5" rx="2.2" ry="1.8" />
-            <ellipse className="ribbon-pat-c" cx="5.5" cy="16.5" rx="2.2" ry="1.8" />
-          </pattern>
-          <mask id={mask} maskUnits="userSpaceOnUse" x="-60" y="-60" width="520" height="620">
-            <path ref={core} className="ribbon-core" fill="none" stroke="#fff" strokeLinecap="round" />
-          </mask>
-        </defs>
-        <path ref={edge} className="ribbon-edge" fill="none" strokeLinecap="round" />
-        <path ref={band} className="ribbon-band" fill="none" stroke={`url(#${pat})`} strokeLinecap="round" />
-        {/* The alternate image only where the ribbon's core passes; outside the figure the band shows. */}
-        <image href={alt} x="0" y="0" width="400" height="500" preserveAspectRatio="xMidYMax meet" mask={`url(#${mask})`} />
-      </svg>
+      <img ref={photoImg} className="ribbon-img" data-hero-photo src={photo} alt={label} decoding="async" fetchPriority="high" />
+      <img
+        ref={altImg}
+        className="ribbon-img ribbon-alt-full"
+        data-hero-alt
+        src={alt}
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+      />
+      <canvas ref={canvasRef} className="ribbon-canvas" aria-hidden="true" />
     </div>
   );
 }

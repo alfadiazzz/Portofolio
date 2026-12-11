@@ -1,10 +1,9 @@
 /* Hero (Rin-style): big stacked name left, cut-out photo with ribbon reveal right.
    Everything is visible without JS; the ribbon only draws once the island runs. */
 .hero {
-  --ribbon-a: #f2d21b;
-  --ribbon-b: #1d6ad0;
-  --ribbon-c: #0b2a5c;
-  --ribbon-edge: #f7e34f;
+  /* Ribbon rim (thin bright line on both borders) and its soft glow; override to tint it. */
+  --ribbon-edge: #fff4b8;
+  --ribbon-glow: #ffd60a;
   position: relative;
   max-width: 80rem;
   margin: 0.5rem auto 0;
@@ -99,7 +98,7 @@
   aspect-ratio: 4 / 5;
 }
 .ribbon-img,
-.ribbon-svg {
+.ribbon-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -113,30 +112,31 @@
   user-select: none;
   -webkit-user-drag: none;
 }
+/* The alternate image, full-frame: shown by the island (data-face) during the load and full-alt
+   phases, and from the first paint (head script's `hero-alt`) so the page opens on it like Rin.
+   Without JS or under reduced motion it never shows. */
 .ribbon-alt-full {
   opacity: 0;
   pointer-events: none;
 }
-.ribbon-svg {
-  overflow: visible;
+.ribbon[data-face='alt'] .ribbon-alt-full,
+html.hero-alt .ribbon-alt-full {
+  opacity: 1;
+}
+.ribbon[data-face='alt'] [data-hero-photo] {
+  opacity: 0;
+}
+/* While the photo still sits underneath, one shadow is enough. */
+html.hero-alt .ribbon-alt-full {
+  filter: none;
+}
+/* The ribbon and the burns are drawn here (a window onto the other image). */
+.ribbon-canvas {
   pointer-events: none;
 }
-.ribbon[data-ribbon='static'] .ribbon-svg,
-.ribbon[data-ribbon='idle'] .ribbon-svg,
-.ribbon[data-ribbon='waiting'] .ribbon-svg {
+.ribbon[data-ribbon='static'] .ribbon-canvas,
+.ribbon[data-ribbon='idle'] .ribbon-canvas {
   visibility: hidden;
-}
-.ribbon-edge {
-  stroke: var(--ribbon-edge);
-}
-.ribbon-pat-a {
-  fill: var(--ribbon-a);
-}
-.ribbon-pat-b {
-  fill: var(--ribbon-b);
-}
-.ribbon-pat-c {
-  fill: var(--ribbon-c);
 }
 
 @media (min-width: 768px) {

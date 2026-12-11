@@ -229,20 +229,23 @@ test.describe('hand-off to the live hero', () => {
     expect(await lumaAt(page, 8, 892)).toBeGreaterThan(200);
     expect(await lumaAt(page, 1400, 892)).toBeGreaterThan(200);
 
-    // fully zoomed (overlay not yet faded): the photo's face shows through the counter, exactly
-    // as the page renders it once the intro is gone
+    // fully zoomed (overlay not yet faded): the hero shows through the counter in place. Like the
+    // reference, it opens on the alternate image, which then burns away to the photo.
     await page.waitForFunction(() => document.querySelector('[data-intro]')?.getAttribute('data-phase') === 'reveal', null, {
       timeout: 4000,
     });
     await expect(page.locator('html')).toHaveClass(/intro-pending/);
     const box = (await photo.boundingBox())!;
     const face = { x: box.x + box.width * 0.48, y: box.y + box.height * 0.22 };
+    const corner = await lumaAt(page, 8, 892);
     const during = await lumaAt(page, face.x, face.y);
+    expect(await page.locator('[data-ribbon]').getAttribute('data-face')).toBe('alt');
+    expect(Math.abs(during - corner)).toBeGreaterThan(20); // a figure pixel, not the overlay's white
     await expect(page.locator(overlay)).toBeHidden({ timeout: 2000 });
+    await expect(page.locator('[data-ribbon]')).toHaveAttribute('data-face', 'photo', { timeout: 2000 });
     const after = await lumaAt(page, face.x, face.y);
     expect(after).toBeGreaterThan(60); // a photo pixel (skin), not the page background...
     expect(after).toBeLessThan(235); // ...nor white
-    expect(Math.abs(during - after)).toBeLessThan(30);
     // the photo was never moved or scaled: it is the hero's own element, in its final place
     expect(await photo.boundingBox()).toEqual(box);
   });

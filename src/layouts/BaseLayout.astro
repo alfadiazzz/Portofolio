@@ -96,7 +96,9 @@ const ogLocaleAlt = locale === 'id' ? 'en_US' : 'id_ID';
         // Hero entrance (home pages, motion allowed): the nav, name and bullets start hidden under
         // `hero-enter` and are animated in by the hero's script once the intro is gone. If that
         // script never runs, this timeout shows them anyway.
-        if (!reduce) d.classList.add('hero-enter');
+        // `hero-alt`: the hero opens on the alternate image, which the ribbon island then burns
+        // away to the photo (it removes the class when it takes over).
+        if (!reduce) d.classList.add('hero-enter', 'hero-alt');
         var MARK = '__intro-seen__';
         var seen = null;
         try {
@@ -107,7 +109,7 @@ const ogLocaleAlt = locale === 'id' ? 'en_US' : 'id_ID';
         } catch (e) {}
         if (!reduce) {
           setTimeout(function () {
-            d.classList.remove('hero-enter');
+            d.classList.remove('hero-enter', 'hero-alt');
           }, seen ? 2500 : 5300);
         }
         if (seen) return;
