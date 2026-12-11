@@ -142,5 +142,9 @@ const ogLocaleAlt = locale === 'id' ? 'en_US' : 'id_ID';
       <Footer locale={locale} />
     </div>
     <BottomBar client:load sections={sections} locale={locale} base={navBase} />
+    <script>
+      import { initReveal } from '../lib/reveal';
+      initReveal();
+    </script>
   </body>
 </html>

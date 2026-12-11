@@ -299,3 +299,84 @@ summary:focus-visible {
     color: var(--fg);
   }
 }
+
+/* Section entrances (src/lib/reveal.ts). Hidden only under html.reveal-on, which the script adds. */
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translate3d(0, 24px, 0);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+html.reveal-on [data-reveal-item]:not([data-reveal-sec]):not(.is-in) {
+  opacity: 0;
+  filter: blur(10px);
+  transform: translate3d(0, 24px, 0);
+}
+html.reveal-on [data-reveal-item].is-anim:not([data-reveal-sec]) {
+  animation: reveal-in 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94) var(--reveal-delay, 0s) both;
+}
+[data-reveal-stagger] > [data-reveal-item].is-anim {
+  animation-duration: 0.5s !important;
+}
+
+/* Section divider: a glowing hairline with the section label in a pill at its right end. */
+[data-reveal-sec] {
+  position: relative;
+}
+[data-reveal-sec]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fg) 85%, transparent) 50%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--fg) 30%, transparent);
+  pointer-events: none;
+}
+[data-reveal-sec][data-sec-label]::after {
+  content: '\2022\00a0\00a0' attr(data-sec-label) '\00a0\00a0\2022';
+  content: '\2022\00a0\00a0' attr(data-sec-label) '\00a0\00a0\2022' / '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: translateY(-50%);
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--fg) 14%, transparent);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+html.reveal-on [data-reveal-sec]::before,
+html.reveal-on [data-reveal-sec]::after {
+  transition:
+    opacity 0.5s ease-out,
+    transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+html.reveal-on [data-reveal-sec]:not(.is-in)::before {
+  opacity: 0;
+  transform: scaleX(0.3);
+}
+html.reveal-on [data-reveal-sec]:not(.is-in)::after {
+  opacity: 0;
+  transform: translateY(-50%) translateX(12px);
+}
+@media print {
+  html.reveal-on [data-reveal-item] {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
