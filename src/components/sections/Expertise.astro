@@ -23,12 +23,14 @@ const eyebrowText = eyebrow(index, t(locale, 'nav.expertise'));
   <h2 id="expertise-heading" class="sec-heading">
     {splitEmphasis(t(locale, 'heading.expertise')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}
   </h2>
+  <div class="exp-wrap">
+  <div class="exp-hover" aria-hidden="true"><div class="exp-hover-track"></div></div>
   <div class="exp-list">
     {
       items.map((x, i) => {
         const linked = x.projects.map((s) => projects.get(s)).filter((p) => p !== undefined);
         return (
-          <details class="exp-item" data-expertise-item open={i === 0}>
+          <details class="exp-item" data-expertise-item open={i === 0} data-thumb={linked[0]?.image}>
             <summary>
               <span class="exp-num">{String(i + 1).padStart(2, '0')}</span>
               <span class="exp-title">{x.title}</span>
@@ -60,4 +62,112 @@ const eyebrowText = eyebrow(index, t(locale, 'nav.expertise'));
       })
     }
   </div>
+  </div>
 </section>
+
+<script>
+  /**
+   * Expertise motion (Jervin style), pointer devices only for the hover:
+   * - one pale bar slides to the hovered row and scrolls that row's label (with a project thumb)
+   *   across it; the other rows dim;
+   * - the accordion opens and closes with a height animation. The native <details>/<summary>
+   *   stays in charge of semantics and keyboard; under reduced motion it toggles instantly.
+   */
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const wrap = document.querySelector<HTMLElement>('#expertise .exp-wrap');
+  const bar = wrap?.querySelector<HTMLElement>('.exp-hover');
+  const track = bar?.querySelector<HTMLElement>('.exp-hover-track');
+  const items = [...(wrap?.querySelectorAll<HTMLDetailsElement>('.exp-item') ?? [])];
+
+  if (wrap && bar && track && finePointer && !reduce) {
+    let hot: HTMLDetailsElement | null = null;
+    const place = (item: HTMLDetailsElement) => {
+      const s = item.querySelector('summary')!;
+      const wr = wrap.getBoundingClientRect();
+      const r = s.getBoundingClientRect();
+      bar.style.transform = `translate3d(0, ${r.top - wr.top}px, 0)`;
+      bar.style.height = `${r.height}px`;
+    };
+    const fill = (item: HTMLDetailsElement) => {
+      const num = item.querySelector('.exp-num')?.textContent ?? '';
+      const title = item.querySelector('.exp-title')?.textContent ?? '';
+      const thumb = item.dataset.thumb;
+      track.replaceChildren();
+      for (let k = 0; k < 8; k++) {
+        const span = document.createElement('span');
+        span.className = 'exp-hover-label';
+        span.textContent = `${num} · ${title}`;
+        track.append(span);
+        if (thumb) {
+          const img = document.createElement('img');
+          img.src = thumb;
+          img.alt = '';
+          img.decoding = 'async';
+          track.append(img);
+        }
+      }
+    };
+    const enter = (item: HTMLDetailsElement) => {
+      if (hot === item) return;
+      const first = !hot;
+      hot?.classList.remove('is-hot');
+      hot = item;
+      item.classList.add('is-hot');
+      fill(item);
+      if (first) bar.classList.add('no-slide');
+      place(item);
+      if (first) {
+        void bar.offsetWidth;
+        bar.classList.remove('no-slide');
+      }
+      wrap.classList.add('is-hover');
+    };
+    for (const item of items) item.querySelector('summary')!.addEventListener('pointerenter', () => enter(item));
+    wrap.addEventListener('pointerleave', () => {
+      wrap.classList.remove('is-hover');
+      hot?.classList.remove('is-hot');
+      hot = null;
+    });
+    // Rows move while an item opens or closes below the hovered one.
+    wrap.addEventListener('exp:resize', () => hot && place(hot));
+  }
+
+  if (wrap && !reduce && typeof Element.prototype.animate === 'function') {
+    const EASE = 'cubic-bezier(.25,.46,.45,.94)';
+    for (const item of items) {
+      const summary = item.querySelector('summary')!;
+      const body = item.querySelector<HTMLElement>('.exp-body')!;
+      let anim: Animation | null = null;
+      summary.addEventListener('click', (e) => {
+        e.preventDefault();
+        const opening = !item.open || item.classList.contains('is-closing');
+        const from = body.getBoundingClientRect().height;
+        anim?.cancel();
+        item.classList.remove('is-closing');
+        if (opening) item.open = true;
+        else item.classList.add('is-closing');
+        const to = opening ? body.scrollHeight : 0;
+        body.style.overflow = 'hidden';
+        anim = body.animate(
+          { height: [`${opening && !from ? 0 : from}px`, `${to}px`], opacity: opening ? [from ? 1 : 0, 1] : [1, 0] },
+          { duration: 350, easing: EASE },
+        );
+        const tick = () => {
+          wrap.dispatchEvent(new Event('exp:resize'));
+          if (anim && anim.playState === 'running') requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+        anim.onfinish = () => {
+          anim = null;
+          body.style.overflow = '';
+          if (!opening) {
+            item.open = false;
+            item.classList.remove('is-closing');
+          }
+          wrap.dispatchEvent(new Event('exp:resize'));
+        };
+      });
+    }
+  }
+</script>

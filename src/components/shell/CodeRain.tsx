@@ -40,7 +40,7 @@ export default function CodeRain() {
     const readColors = () => {
       const light = document.documentElement.dataset.theme === 'light';
       rgb = light ? '0,0,0' : '255,255,255';
-      baseA = light ? 0.09 : 0.11;
+      baseA = light ? 0.08 : 0.1;
       base = `rgba(${rgb},${baseA})`;
     };
     const rnd = () => (Math.random() * GLYPHS.length) | 0;

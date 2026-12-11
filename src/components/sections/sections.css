@@ -449,3 +449,69 @@
 .quote-card figcaption span {
   color: var(--muted);
 }
+
+/* Expertise hover bar (Expertise.astro script): slides between rows, scrolls the row's label. */
+.exp-wrap {
+  position: relative;
+}
+.exp-hover {
+  position: absolute;
+  top: 0;
+  left: -0.75rem;
+  right: -0.75rem;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 0.35rem;
+  background: #dce6f5;
+  color: #0d0f14;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.22s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    height 0.22s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    opacity 0.2s;
+}
+[data-theme='light'] .exp-hover {
+  background: #161a22;
+  color: #eef2f8;
+}
+.exp-hover.no-slide {
+  transition: opacity 0.2s;
+}
+.exp-wrap.is-hover .exp-hover {
+  opacity: 1;
+}
+.exp-hover-track {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  width: max-content;
+  padding-left: 0.75rem;
+  animation: exp-marquee 12s linear infinite;
+}
+.exp-hover-label {
+  white-space: nowrap;
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 4.5vw, 2.5rem);
+  line-height: 1.1;
+}
+.exp-hover-track img {
+  width: 3.4rem;
+  height: 2.1rem;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 0.3rem;
+}
+@keyframes exp-marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.exp-item summary {
+  transition: opacity 0.2s;
+}
+.exp-wrap.is-hover .exp-item:not(.is-hot) summary {
+  opacity: 0.4;
+}
