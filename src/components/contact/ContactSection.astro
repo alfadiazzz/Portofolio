@@ -25,6 +25,7 @@ const links = [
 ---
 
 <section id="contact" class="sec contact" aria-labelledby="contact-heading">
+  <div class="contact-sky" aria-hidden="true"><canvas class="contact-stars" data-contact-stars></canvas></div>
   <p class="eyebrow">{eyebrowText}</p>
   <h2 id="contact-heading" class="sec-heading">{splitEmphasis(t(locale, 'heading.contact')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}</h2>
   {mode === 'form' && <Contact client:visible locale={locale} accessKey={key!.trim()} redirectUrl={redirectUrl} />}
@@ -32,6 +33,17 @@ const links = [
   <div class="cta">
     <p class="eyebrow cta-ready">{t(locale, 'contact.ready')}</p>
     <p class="cta-heading">{splitEmphasis(t(locale, 'contact.cta')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}</p>
+    <div class="cta-card-wrap" aria-hidden="true">
+      <div class="cta-card" data-tilt-card>
+        <div class="cta-card-top">
+          <span class="cta-card-logo">A</span>
+          <span class="cta-card-status"><span class="cta-card-dot"></span>{t(locale, 'contact.ready')}</span>
+        </div>
+        <p class="cta-card-name">{t(locale, 'hero.fullname')}</p>
+        <p class="cta-card-role">{t(locale, 'hero.role')}</p>
+        {social.email && <p class="cta-card-mail">{social.email}</p>}
+      </div>
+    </div>
     <div class="cta-actions">
       {
         social.email && (
@@ -54,3 +66,120 @@ const links = [
     </div>
   </div>
 </section>
+
+<script>
+  /**
+   * Contact backdrop: a slow twinkling starfield over a soft nebula (canvas, only while the section
+   * is on screen, ~30 fps, static under reduced motion), and a card that tilts toward the pointer
+   * (fine pointers only).
+   */
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-contact-stars]');
+  const ctx = canvas?.getContext('2d');
+  if (canvas && ctx) {
+    type Star = { x: number; y: number; r: number; a: number; p: number; s: number };
+    let stars: Star[] = [];
+    let w = 0;
+    let h = 0;
+    let raf = 0;
+    let last = 0;
+    let visible = false;
+    const size = () => {
+      const dpr = Math.min(devicePixelRatio || 1, 1.5);
+      w = canvas.clientWidth;
+      h = canvas.clientHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.round(Math.min(280, (w * h) / 5200));
+      stars = Array.from({ length: n }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 0.4 + Math.random() * 1.1,
+        a: 0.25 + Math.random() * 0.6,
+        p: Math.random() * Math.PI * 2,
+        s: (Math.PI * 2) / (2000 + Math.random() * 2000),
+      }));
+    };
+    const draw = (t: number) => {
+      const light = document.documentElement.dataset.theme === 'light';
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = light ? '#1b2333' : '#eef3ff';
+      const drift = (t / 1000) * 3;
+      for (const st of stars) {
+        const tw = reduce ? 1 : 0.55 + 0.45 * Math.sin(st.p + t * st.s);
+        ctx.globalAlpha = st.a * tw * (light ? 0.5 : 1);
+        const x = (st.x + drift * st.r) % w;
+        ctx.beginPath();
+        ctx.arc(x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    };
+    const loop = (t: number) => {
+      raf = requestAnimationFrame(loop);
+      if (t - last < 33) return;
+      last = t;
+      draw(t);
+    };
+    const start = () => {
+      if (reduce || raf || !visible || document.hidden) return;
+      raf = requestAnimationFrame(loop);
+    };
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+    size();
+    draw(0);
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible) start();
+      else stop();
+    }).observe(canvas);
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+    let rt = 0;
+    addEventListener('resize', () => {
+      clearTimeout(rt);
+      rt = window.setTimeout(() => {
+        if (canvas.clientWidth !== w || canvas.clientHeight > h) {
+          size();
+          draw(performance.now());
+        }
+      }, 200);
+    });
+    addEventListener('themechange', () => draw(performance.now()));
+  }
+
+  const card = document.querySelector<HTMLElement>('[data-tilt-card]');
+  const area = card?.closest<HTMLElement>('.cta');
+  if (card && area && !reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    let tx = 0;
+    let ty = 0;
+    let x = 0;
+    let y = 0;
+    let raf = 0;
+    const step = () => {
+      x += (tx - x) * 0.1;
+      y += (ty - y) * 0.1;
+      card.style.transform = `rotateX(${(10 + y).toFixed(2)}deg) rotateY(${(-12 + x).toFixed(2)}deg)`;
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.02 ? requestAnimationFrame(step) : 0;
+    };
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(step);
+    };
+    area.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect();
+      const nx = (e.clientX - (r.left + r.width / 2)) / (innerWidth / 2);
+      const ny = (e.clientY - (r.top + r.height / 2)) / (innerHeight / 2);
+      tx = Math.max(-1, Math.min(1, nx)) * 8 + 12;
+      ty = -Math.max(-1, Math.min(1, ny)) * 8 - 10;
+      kick();
+    });
+    area.addEventListener('pointerleave', () => {
+      tx = 0;
+      ty = 0;
+      kick();
+    });
+  }
+</script>

@@ -118,3 +118,107 @@
 .cta-links a:focus-visible {
   border-color: var(--accent);
 }
+
+/* Starfield + nebula backdrop (full bleed, behind the section's content). */
+.contact {
+  isolation: isolate;
+}
+.contact-sky {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 38% 30% at 50% 62%, rgba(120, 140, 185, 0.22), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 45% 55%, rgba(70, 85, 120, 0.18), transparent 75%),
+    linear-gradient(180deg, var(--bg), rgba(10, 13, 22, 0.92) 18%, rgba(10, 13, 22, 0.92) 82%, var(--bg));
+}
+[data-theme='light'] .contact-sky {
+  background:
+    radial-gradient(ellipse 38% 30% at 50% 62%, rgba(120, 140, 185, 0.18), transparent 70%),
+    linear-gradient(180deg, var(--bg), #e7e9ef 18%, #e7e9ef 82%, var(--bg));
+}
+.contact-stars {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Tilting card (3D, pointer-driven on desktop; a fixed tilt elsewhere). */
+.cta-card-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 0 auto 2.25rem;
+  perspective: 900px;
+}
+.cta-card {
+  width: min(22rem, 86vw);
+  padding: 1.1rem 1.25rem 1.2rem;
+  border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
+  border-radius: 1rem;
+  background:
+    linear-gradient(140deg, color-mix(in srgb, var(--fg) 10%, transparent), transparent 55%),
+    color-mix(in srgb, var(--bg) 82%, #1a2133);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.45),
+    0 0 40px rgba(120, 140, 200, 0.12);
+  text-align: left;
+  transform: rotateX(10deg) rotateY(-12deg);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.cta-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.6rem;
+}
+.cta-card-logo {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--fg) 30%, transparent);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+}
+.cta-card-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+.cta-card-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 8px #4ade80;
+}
+.cta-card-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+.cta-card-role,
+.cta-card-mail {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cta-card {
+    transform: none;
+  }
+}
