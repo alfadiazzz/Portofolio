@@ -61,7 +61,15 @@ export default defineConfig({
     }),
   ],
   trailingSlash: 'always',
-  build: { format: 'directory' },
+  // Stylesheets under the inline limit below go into the page (no render-blocking request).
+  build: { format: 'directory', inlineStylesheets: 'auto' },
+  vite: {
+    build: {
+      // CSS up to 40 KB is inlined (the whole site's CSS is ~50 KB raw, ~11 KB gzipped, split
+      // into a few chunks); other assets keep Vite's default 4 KB limit.
+      assetsInlineLimit: (file, content) => (file.endsWith('.css') ? content.length <= 40_000 : undefined),
+    },
+  },
   i18n: {
     defaultLocale: 'id',
     locales: ['id', 'en'],

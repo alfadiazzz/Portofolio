@@ -35,7 +35,7 @@ const eyebrowText = eyebrow(index, t(locale, 'nav.work'));
   </h2>
   <WorkFilter client:visible labels={labels} label={t(locale, 'filter.label')} kinds={[...kinds]} countTemplate={t(locale, 'filter.count')} total={projects.length} />
   <div id="work-grid" class="work-grid">
-    {projects.map((p, i) => <ProjectCard project={p} locale={locale} featured={i === 0} priority={i === 0} />)}
+    {projects.map((p, i) => <ProjectCard project={p} locale={locale} featured={i === 0} />)}
   </div>
   <div class="work-cursor" aria-hidden="true" data-work-cursor>{t(locale, 'project.view')} →</div>
 </section>

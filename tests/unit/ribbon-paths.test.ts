@@ -12,7 +12,7 @@ import {
   taper,
   twist,
 } from '../../src/components/hero/ribbon-paths';
-import { burnField, burnFrame } from '../../src/components/hero/burn';
+import { burnField, burnFrame, parseRgb } from '../../src/components/hero/burn';
 
 const SETS = { RIBBON_DESKTOP, RIBBON_INVERSE, RIBBON_MOBILE };
 
@@ -241,5 +241,19 @@ describe('hero parallax', async () => {
     expect(parallaxAt(400, 800).opacity).toBeCloseTo(0.65);
     expect(parallaxAt(5000, 800).y).toBeCloseTo(-0.15);
     expect(parallaxAt(5000, 800).opacity).toBeCloseTo(0.3);
+  });
+});
+
+describe('parseRgb', () => {
+  const fb = [1, 2, 3] as const;
+  it('reads hex and rgb() forms', () => {
+    expect(parseRgb('#ffe100', fb)).toEqual([255, 225, 0]);
+    expect(parseRgb(' #FA0 ', fb)).toEqual([255, 170, 0]);
+    expect(parseRgb('rgb(10 20 30)', fb)).toEqual([10, 20, 30]);
+    expect(parseRgb('rgb(10, 20, 30)', fb)).toEqual([10, 20, 30]);
+  });
+  it('falls back on anything else', () => {
+    expect(parseRgb('', fb)).toEqual([1, 2, 3]);
+    expect(parseRgb('yellow', fb)).toEqual([1, 2, 3]);
   });
 });

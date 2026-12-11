@@ -13,6 +13,7 @@ import CodeRain from '../components/shell/CodeRain';
 import BottomBar from '../components/shell/BottomBar';
 import Footer from '../components/sections/Footer.astro';
 import IntroGate from '../components/intro/IntroGate';
+import { heroImage, type HeroImage } from '../components/hero/assets';
 
 export interface Props {
   locale: 'id' | 'en';
@@ -41,6 +42,23 @@ const idPath = locale === 'id' ? selfPath : alternatePath;
 const ogImage = abs(image);
 const ogLocale = locale === 'id' ? 'id_ID' : 'en_US';
 const ogLocaleAlt = locale === 'id' ? 'en_US' : 'id_ID';
+
+// Home pages: preload whichever hero image is on screen first. With motion allowed the head
+// script opens on the alt (`hero-alt`, then burnt away); under reduced motion it is the photo.
+// The media queries mirror that check, so only one of the two is fetched early; the other image
+// loads after it (both <img>s are fetchpriority=low).
+const heroPreload = (img: HeroImage, media: string) => {
+  const s = img.sources[0];
+  return s
+    ? { media, type: s.type, imagesrcset: s.srcset, imagesizes: img.sizes }
+    : { media, href: img.src };
+};
+const heroPreloads = intro
+  ? [
+      heroPreload(heroImage('alt'), '(prefers-reduced-motion: no-preference)'),
+      heroPreload(heroImage('photo'), '(prefers-reduced-motion: reduce)'),
+    ]
+  : [];
 ---
 
 <!doctype html>
@@ -58,6 +76,7 @@ const ogLocaleAlt = locale === 'id' ? 'en_US' : 'id_ID';
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="sitemap" href="/sitemap-index.xml" />
+    {heroPreloads.map((p) => <link rel="preload" as="image" fetchpriority="high" {...p} />)}
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={t(locale, 'meta.siteName')} />
     <meta property="og:title" content={title} />

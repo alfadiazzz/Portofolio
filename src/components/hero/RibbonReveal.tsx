@@ -13,13 +13,14 @@ import {
   type RibbonPath,
   type Spine,
 } from './ribbon-paths';
-import { burnField, burnFrame, flameSprite } from './burn';
+import { burnField, burnFrame, flameSprite, parseRgb } from './burn';
+import type { HeroImage } from './assets';
 
 export interface RibbonRevealProps {
-  /** Main photo (transparent PNG). Shown on its own without JS and under reduced motion. */
-  photo: string;
+  /** Main photo (transparent cut-out). Shown on its own without JS and under reduced motion. */
+  photo: HeroImage;
   /** Alternate version with the same pose, seen through the ribbon and in the full-alt phase. */
-  alt: string;
+  alt: HeroImage;
   /** Accessible description of the photo. */
   label?: string;
 }
@@ -45,6 +46,7 @@ const T = {
   restAfter: 1.2,
 } as const;
 const HOVER_DEBOUNCE_MS = 400;
+const MOBILE_MQ = '(max-width: 767px)';
 /** Face point in the 400x500 frame: the burns start here. */
 const FACE: readonly [number, number] = [195, 105];
 
@@ -60,13 +62,18 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hoverRef = useRef<() => void>(() => {});
   const [state, setState] = useState<RibbonState>('idle');
-  const [mobile, setMobile] = useState(false);
+  // Read on the client from the start: a false → true flip would rerun the main effect, and the
+  // rerun no longer sees the head script's `hero-alt` (no load burn). Only effects use it, so the
+  // server value (false) cannot cause a hydration mismatch.
+  const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia(MOBILE_MQ).matches);
+  /** The load burn, decided once at hydration (null: not yet); later reruns never burn. */
+  const loadBurnRef = useRef<boolean | null>(null);
   /** Bumped when prefers-reduced-motion changes, so the loop stops or restarts. */
   const [motionKey, setMotionKey] = useState(0);
 
   // Track the 768 px breakpoint (the ribbon is simplified below it) and the motion preference.
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)');
+    const mq = window.matchMedia(MOBILE_MQ);
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => setMobile(mq.matches);
     const bump = () => setMotionKey((k) => k + 1);
@@ -87,11 +94,14 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
     const html = document.documentElement;
     if (!el || !canvas || !pImg || !aImg) return;
     // The head script shows the alt from the first paint (Rin opens on it); from here on the
-    // island owns that, through data-face.
-    const loadBurn = html.classList.contains('hero-alt');
+    // island owns that, through data-face. Decided once: only when the alt is already decoded
+    // (never burn away an image that was not on screen); otherwise straight to the photo.
+    if (loadBurnRef.current === null)
+      loadBurnRef.current = html.classList.contains('hero-alt') && aImg.complete && aImg.naturalWidth > 0;
+    const loadBurn = loadBurnRef.current;
     const setFace = (f: Face) => el.setAttribute('data-face', f);
     const setPhase = (p: Phase) => el.setAttribute('data-phase', p);
-    if (loadBurn) setFace('alt');
+    setFace(loadBurn ? 'alt' : 'photo');
     html.classList.remove('hero-alt');
 
     const ctx = canvas.getContext('2d');
@@ -137,10 +147,44 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
     ro.observe(el);
     size();
 
-    const drawImg = (g: CanvasRenderingContext2D, img: HTMLImageElement) => {
-      if (!img.naturalWidth) return;
-      const r = containRect(img.naturalWidth, img.naturalHeight, cw, ch);
-      g.drawImage(img, r.x, r.y, r.w, r.h);
+    /**
+     * Decoded copies of both images for the canvas: drawing an <img> can decode it again on the
+     * main thread (a long task per burn frame on a slow phone); an ImageBitmap is decoded once,
+     * off the main thread.
+     */
+    const bitmaps = new Map<HTMLImageElement, ImageBitmap>();
+    const drawImg = (g: CanvasRenderingContext2D, img: HTMLImageElement, W = cw, H = ch) => {
+      const bm = bitmaps.get(img);
+      const w = bm ? bm.width : img.naturalWidth;
+      const h = bm ? bm.height : img.naturalHeight;
+      if (!w) return;
+      const r = containRect(w, h, W, H);
+      g.drawImage(bm ?? img, r.x, r.y, r.w, r.h);
+    };
+    /**
+     * Each image scaled to the canvas once (until the canvas is resized): the band and burn
+     * frames then copy pixels 1:1 instead of rescaling the full image on every frame.
+     */
+    const layers = new Map<HTMLImageElement, HTMLCanvasElement>();
+    const dropLayers = () => {
+      for (const c of layers.values()) c.width = c.height = 0;
+      layers.clear();
+    };
+    const layer = (img: HTMLImageElement): CanvasImageSource => {
+      let c = layers.get(img);
+      if (c && c.width === cw && c.height === ch) return c;
+      if (!img.naturalWidth) return img; // not loaded (drawImg skips it); never cache an empty layer
+      c ??= document.createElement('canvas');
+      c.width = cw;
+      c.height = ch;
+      drawImg(c.getContext('2d')!, img);
+      layers.set(img, c);
+      return c;
+    };
+    const drawFull = (g: CanvasRenderingContext2D, img: HTMLImageElement) => {
+      const src = layer(img);
+      if (src === img) drawImg(g, img);
+      else g.drawImage(src, 0, 0);
     };
 
     let colours = { edge: '#fff3b0', glow: '#ffd60a', burn: [255, 225, 0] as [number, number, number] };
@@ -148,7 +192,8 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
       const cs = getComputedStyle(el);
       const edge = cs.getPropertyValue('--ribbon-edge').trim() || colours.edge;
       const glow = cs.getPropertyValue('--ribbon-glow').trim() || colours.glow;
-      colours = { ...colours, edge, glow };
+      const burn = parseRgb(cs.getPropertyValue('--ribbon-burn'), colours.burn);
+      colours = { edge, glow, burn };
     };
     readColours();
 
@@ -228,7 +273,7 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
         ctx.save();
         tracePieces(front);
         ctx.clip();
-        drawImg(ctx, other);
+        drawFull(ctx, other);
         ctx.restore();
         // the tail end burns away
         drawFlame(w, head - w.path.segment, t);
@@ -250,7 +295,7 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
         ctx.restore();
         // only where the other image has pixels (Rin: outside the figure, nothing but background)
         ctx.globalCompositeOperation = 'destination-in';
-        drawImg(ctx, other);
+        drawFull(ctx, other);
       }
       if (back.length) {
         // behind the figure: the base image covers the band wherever it has pixels
@@ -258,8 +303,8 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
         ctx.globalCompositeOperation = 'destination-over';
         tracePieces(back);
         ctx.clip();
-        drawImg(ctx, base);
-        drawImg(ctx, other);
+        drawFull(ctx, base);
+        drawFull(ctx, other);
         ctx.restore();
       }
       ctx.restore();
@@ -281,10 +326,21 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
       rim: HTMLCanvasElement;
       glow: HTMLCanvasElement;
       fx: HTMLCanvasElement;
+      /** `from` at fx size, drawn once per burn (not scaled every frame). */
+      fromMask: HTMLCanvasElement;
+      /** The image `fromMask` was drawn from. */
+      maskOf: HTMLImageElement | null;
       holeData: ImageData;
       rimData: ImageData;
     } | null = null;
     let burnSeed = 11;
+    /** Frees the burn buffers at once (a zero-size canvas drops its backing store, Safari too). */
+    const releaseKit = () => {
+      if (burnKit)
+        for (const c of [burnKit.hole, burnKit.rim, burnKit.glow, burnKit.fx, burnKit.fromMask])
+          c.width = c.height = 0;
+      burnKit = null;
+    };
     const kit = () => {
       if (!burnKit) {
         const hole = mk(BW, BH);
@@ -295,6 +351,8 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
           rim,
           glow: mk(Math.round(BW / 4), Math.round(BH / 4)),
           fx: mk(1, 1),
+          fromMask: mk(1, 1),
+          maskOf: null,
           holeData: new ImageData(BW, BH),
           rimData: new ImageData(BW, BH),
         };
@@ -307,34 +365,39 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
       burnFrame(b.field, p, b.holeData.data, b.rimData.data, colours.burn);
       b.hole.getContext('2d')!.putImageData(b.holeData, 0, 0);
       b.rim.getContext('2d')!.putImageData(b.rimData, 0, 0);
+      // The glowing rim (a blurred glow plus the sharp edge) is upscaled from the small burn
+      // grid, so its layer is built at half the canvas size (a quarter of the pixels: the burn
+      // frames stay short on a phone) and scaled up once.
+      const fw = Math.max(1, Math.round(cw / 2));
+      const fh = Math.max(1, Math.round(ch / 2));
+      if (b.fx.width !== fw || b.fx.height !== fh || b.maskOf !== from) {
+        b.fromMask.width = b.fx.width = fw;
+        b.fromMask.height = b.fx.height = fh;
+        drawImg(b.fromMask.getContext('2d')!, from, fw, fh);
+        b.maskOf = from;
+      }
       ctx.globalCompositeOperation = 'source-over';
       ctx.imageSmoothingEnabled = true;
       ctx.clearRect(0, 0, cw, ch);
       dirty = null;
       // the new image inside the holes
-      drawImg(ctx, to);
-      ctx.globalCompositeOperation = 'destination-in';
       ctx.drawImage(b.hole, 0, 0, cw, ch);
-      // the glowing rim (a blurred glow plus the sharp edge), only over the figure
-      if (b.fx.width !== cw || b.fx.height !== ch) {
-        b.fx.width = cw;
-        b.fx.height = ch;
-      }
+      ctx.globalCompositeOperation = 'source-in';
+      drawFull(ctx, to);
       const fx = b.fx.getContext('2d')!;
       fx.globalCompositeOperation = 'source-over';
-      fx.clearRect(0, 0, cw, ch);
+      fx.clearRect(0, 0, fw, fh);
+      // the glow, doubled up on its small canvas (one upscale instead of two)
       const gg = b.glow.getContext('2d')!;
       gg.clearRect(0, 0, b.glow.width, b.glow.height);
       gg.drawImage(b.rim, 0, 0, b.glow.width, b.glow.height);
-      fx.globalAlpha = 1;
-      fx.drawImage(b.glow, 0, 0, cw, ch);
-      fx.drawImage(b.glow, 0, 0, cw, ch);
-      fx.globalAlpha = 1;
-      fx.drawImage(b.rim, 0, 0, cw, ch);
+      gg.drawImage(b.glow, 0, 0);
+      fx.drawImage(b.glow, 0, 0, fw, fh);
+      fx.drawImage(b.rim, 0, 0, fw, fh);
       fx.globalCompositeOperation = 'destination-in';
-      drawImg(fx, from);
+      fx.drawImage(b.fromMask, 0, 0);
       ctx.globalCompositeOperation = 'source-over';
-      ctx.drawImage(b.fx, 0, 0);
+      ctx.drawImage(b.fx, 0, 0, cw, ch);
     };
     const clear = () => {
       lastDraw = null;
@@ -365,6 +428,7 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
       tl.call(clear);
     };
     const addBurn = (tl: gsap.core.Timeline, from: HTMLImageElement, to: HTMLImageElement, toFace: Face, dur: number) => {
+      tl.call(readColours);
       tl.fromTo(
         prog,
         { t: 0 },
@@ -385,7 +449,7 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
             el.removeAttribute('data-burning');
             // a new pattern each time, like the reference
             burnSeed += 1;
-            burnKit = null;
+            releaseKit();
           },
         },
       );
@@ -485,7 +549,14 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
 
     const ready = () =>
       Promise.all(
-        [pImg, aImg].map((img) => (img.complete && img.naturalWidth ? Promise.resolve() : img.decode().catch(() => undefined))),
+        [pImg, aImg].map(async (img) => {
+          await img.decode().catch(() => undefined);
+          if (!img.naturalWidth || typeof createImageBitmap !== 'function') return;
+          const bm = await createImageBitmap(img).catch(() => null);
+          if (!bm) return;
+          if (cancelled) bm.close();
+          else bitmaps.set(img, bm);
+        }),
       );
     let cancelled = false;
     const start = (delay: number) => {
@@ -498,6 +569,9 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
         if (loadBurn && aImg.naturalWidth && pImg.naturalWidth) {
           first.call(enter('load'), [], delay);
           addBurn(first, aImg, pImg, 'photo', T.loadBurn);
+          first.call(() => {
+            loadBurnRef.current = false;
+          });
           first.call(enter('gap'));
           first.to({}, { duration: T.firstGap });
         } else {
@@ -542,6 +616,11 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
       tl?.kill();
       boost?.kill();
       clear();
+      releaseKit();
+      for (const f of flames) f.width = f.height = 0;
+      for (const bm of bitmaps.values()) bm.close();
+      bitmaps.clear();
+      dropLayers();
       el.removeAttribute('data-face');
       el.removeAttribute('data-phase');
       el.removeAttribute('data-burning');
@@ -551,16 +630,35 @@ export default function RibbonReveal({ photo, alt, label = '' }: RibbonRevealPro
 
   return (
     <div ref={root} className="ribbon" data-ribbon={state} onPointerEnter={() => hoverRef.current()}>
-      <img ref={photoImg} className="ribbon-img" data-hero-photo src={photo} alt={label} decoding="async" fetchPriority="high" />
-      <img
-        ref={altImg}
-        className="ribbon-img ribbon-alt-full"
-        data-hero-alt
-        src={alt}
-        alt=""
-        aria-hidden="true"
-        decoding="async"
-      />
+      <picture>
+        {photo.sources.map((s) => (
+          <source key={s.type} type={s.type} srcSet={s.srcset} sizes={photo.sizes} />
+        ))}
+        <img
+          ref={photoImg}
+          className="ribbon-img"
+          data-hero-photo
+          src={photo.src}
+          alt={label}
+          decoding="async"
+          fetchPriority="low"
+        />
+      </picture>
+      <picture>
+        {alt.sources.map((s) => (
+          <source key={s.type} type={s.type} srcSet={s.srcset} sizes={alt.sizes} />
+        ))}
+        <img
+          ref={altImg}
+          className="ribbon-img ribbon-alt-full"
+          data-hero-alt
+          src={alt.src}
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          fetchPriority="low"
+        />
+      </picture>
       <canvas ref={canvasRef} className="ribbon-canvas" aria-hidden="true" />
     </div>
   );

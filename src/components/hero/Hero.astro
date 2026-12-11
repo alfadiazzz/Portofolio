@@ -1,6 +1,6 @@
 ---
 import { t, type Locale } from '../../lib/i18n';
-import { HERO_PHOTO, HERO_ALT } from './assets';
+import { heroImage } from './assets';
 import RibbonReveal from './RibbonReveal';
 import './hero.css';
 
@@ -11,8 +11,9 @@ export interface Props {
 }
 const { locale, hasWork = true } = Astro.props;
 
-const PHOTO = HERO_PHOTO;
-const ALT = HERO_ALT;
+// The preload for whichever image shows first is in BaseLayout (home pages).
+const PHOTO = heroImage('photo');
+const ALT = heroImage('alt');
 
 const bullets = [
   { key: 'hero.role', icon: 'M4 18V9m6 9V5m6 13v-6m4 6H2' },
@@ -60,5 +61,11 @@ const bullets = [
   import { initHeroEntrance } from './entrance';
   import { initHeroParallax } from './parallax';
   initHeroEntrance();
-  initHeroParallax();
+  let disposeParallax = initHeroParallax();
+  // Release the scroll/resize listeners when the page is left; set them up again if it comes
+  // back from the back/forward cache.
+  addEventListener('pagehide', () => disposeParallax());
+  addEventListener('pageshow', (e) => {
+    if (e.persisted) disposeParallax = initHeroParallax();
+  });
 </script>

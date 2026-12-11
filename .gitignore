@@ -11,3 +11,5 @@ playwright-report/
 dist-fixtures/
 lighthouse-report*
 *.report.html
+# responsive hero images, generated from public/hero/*.png on every build/dev run
+public/hero/generated/

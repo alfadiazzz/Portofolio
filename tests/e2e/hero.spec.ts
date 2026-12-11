@@ -88,6 +88,64 @@ const waitPhase = (page: Page, phase: string, timeout: number) =>
     polling: 20,
   });
 
+test.describe('ribbon reveal on a phone (390x844)', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('opens on the alt image and burns to the photo (load burn kept on mobile)', async ({ page }) => {
+    await page.goto('/');
+    const ribbon = page.locator('[data-ribbon]');
+    await waitPhase(page, 'load', 5000);
+    expect(await ribbon.getAttribute('data-face')).toBe('alt');
+    await page.waitForFunction(() => document.querySelector('[data-ribbon]')?.hasAttribute('data-burning'), null, {
+      timeout: 2000,
+      polling: 10,
+    });
+    await page.waitForFunction(() => document.querySelector('[data-ribbon]')?.getAttribute('data-face') === 'photo', null, {
+      timeout: 2000,
+      polling: 20,
+    });
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-hero-photo]')!).opacity)).toBe('1');
+  });
+
+  test('serves the generated responsive images, preloading the alt', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForFunction(() => (document.querySelector('[data-hero-photo]') as HTMLImageElement)?.complete);
+    const src = await page.evaluate(() =>
+      ['[data-hero-photo]', '[data-hero-alt]'].map((s) => (document.querySelector(s) as HTMLImageElement).currentSrc),
+    );
+    for (const u of src) expect(u).toMatch(/\/hero\/generated\/(photo|alt)-(480|800)\.(avif|webp)$/);
+    const preload = page.locator('link[rel="preload"][as="image"][media="(prefers-reduced-motion: no-preference)"]');
+    await expect(preload).toHaveAttribute('imagesrcset', /alt-480/);
+  });
+
+  test('no load burn when the alt is not decoded by hydration', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __phases: string[] };
+      w.__phases = [];
+      new MutationObserver((ms) => {
+        for (const m of ms) {
+          const v = (m.target as Element).getAttribute('data-phase');
+          if (v) w.__phases.push(v);
+        }
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-phase'] });
+    });
+    // hold the alt back until well after the island has started
+    await page.route(/\/hero\/(generated\/)?alt[-.]/, async (route) => {
+      await new Promise((r) => setTimeout(r, 2500));
+      await route.continue();
+    });
+    await page.goto('/');
+    await page.waitForFunction(() => document.querySelector('[data-ribbon]')?.getAttribute('data-ribbon') !== 'idle', null, {
+      timeout: 5000,
+    });
+    expect(await page.locator('[data-ribbon]').getAttribute('data-face')).toBe('photo');
+    await expect(page.locator('html')).not.toHaveClass(/hero-alt/);
+    // the loop still starts once the alt arrives, without a load burn
+    await waitPhase(page, 'wander', 8000);
+    expect(await page.evaluate(() => (window as unknown as { __phases?: string[] }).__phases ?? [])).not.toContain('load');
+  });
+});
+
 test.describe('ribbon reveal (1440x900)', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 

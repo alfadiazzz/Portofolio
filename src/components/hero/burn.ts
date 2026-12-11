@@ -130,3 +130,18 @@ export function flameSprite(size: number, seed: number): Uint8ClampedArray {
     }
   return out;
 }
+
+/**
+ * Parses a CSS colour as written in a custom property (`#rgb`, `#rrggbb`, `rgb(r g b)` or
+ * `rgb(r, g, b)`) into [r, g, b]; anything else gives `fallback`.
+ */
+export function parseRgb(value: string, fallback: readonly [number, number, number]): [number, number, number] {
+  const v = value.trim().toLowerCase();
+  let m = /^#([0-9a-f]{3})$/.exec(v);
+  if (m) return [0, 1, 2].map((i) => parseInt(m![1][i] + m![1][i], 16)) as [number, number, number];
+  m = /^#([0-9a-f]{6})$/.exec(v);
+  if (m) return [0, 2, 4].map((i) => parseInt(m![1].slice(i, i + 2), 16)) as [number, number, number];
+  m = /^rgba?\(\s*(\d+(?:\.\d+)?)[\s,]+(\d+(?:\.\d+)?)[\s,]+(\d+(?:\.\d+)?)/.exec(v);
+  if (m) return [m[1], m[2], m[3]].map((n) => Math.min(255, Math.round(Number(n)))) as [number, number, number];
+  return [...fallback] as [number, number, number];
+}

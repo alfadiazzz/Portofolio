@@ -1,9 +1,11 @@
 /* Hero (Rin-style): big stacked name left, cut-out photo with ribbon reveal right.
    Everything is visible without JS; the ribbon only draws once the island runs. */
 .hero {
-  /* Ribbon rim (thin bright line on both borders) and its soft glow; override to tint it. */
+  /* Ribbon rim (thin bright line on both borders) and its soft glow, and the burn's rim colour
+     (hex or rgb()); override to tint them. */
   --ribbon-edge: #fff4b8;
   --ribbon-glow: #ffd60a;
+  --ribbon-burn: #ffe100;
   position: relative;
   max-width: 80rem;
   margin: 0.5rem auto 0;
@@ -126,8 +128,10 @@ html.hero-alt .ribbon-alt-full {
 .ribbon[data-face='alt'] [data-hero-photo] {
   opacity: 0;
 }
-/* While the photo still sits underneath, one shadow is enough. */
-html.hero-alt .ribbon-alt-full {
+/* While the photo still sits underneath, one shadow is enough: the alt (on top) casts it. The
+   photo then paints no larger than the alt, so a photo arriving after the alt is not a later,
+   larger LCP candidate (the shadow widens an image's painted area). */
+html.hero-alt [data-hero-photo] {
   filter: none;
 }
 /* The ribbon and the burns are drawn here (a window onto the other image). */
