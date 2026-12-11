@@ -99,10 +99,10 @@ test('slow script load: the first frame shows at once and the page is uncovered 
   await expect(page.locator('html')).toHaveClass(/intro-pending/);
   // before any script has run, the CSS letter build already shows the slab (not a blank white page)
   await expect
-    .poll(() => page.locator('[data-intro-band]').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).d), {
+    .poll(() => page.locator('.intro-cover-top').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).d), {
       timeout: 1400,
     })
-    .toBeGreaterThan(0.1);
+    .toBeLessThan(0.9);
   await expect(page.locator(overlay)).toBeHidden({ timeout: 4000 - (Date.now() - start) });
   await expect(page.locator('html')).not.toHaveClass(/intro-pending/);
 });

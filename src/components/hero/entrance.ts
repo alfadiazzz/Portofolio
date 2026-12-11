@@ -12,6 +12,8 @@ const PENDING = 'intro-pending';
 /** Delay of the first element after the intro ends, and on a load without the intro. */
 const AFTER_INTRO = 0.5;
 const NO_INTRO = 0.1;
+/** After Skip/Escape the page is already waiting: only a short beat. */
+const AFTER_SKIP = 0.1;
 /** Long enough for the last element to finish (see hero.css). */
 const CLEANUP_MS = 2000;
 
@@ -38,7 +40,7 @@ export function initHeroEntrance(): void {
   const mo = new MutationObserver(() => {
     if (html.classList.contains(PENDING)) return;
     mo.disconnect();
-    go(AFTER_INTRO);
+    go('introSkipped' in html.dataset ? AFTER_SKIP : AFTER_INTRO);
   });
   mo.observe(html, { attributes: true, attributeFilter: ['class'] });
 }

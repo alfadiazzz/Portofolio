@@ -34,6 +34,10 @@ function heroTarget(svg: SVGSVGElement): { x: number; y: number } {
   const p = new DOMPoint(r.left + r.width * HERO_POINT.x, r.top + r.height * HERO_POINT.y).matrixTransform(
     ctm.inverse(),
   );
+  const px = r.left + r.width * HERO_POINT.x;
+  const py = r.top + r.height * HERO_POINT.y;
+  // Off-screen photo point (tiny or scrolled viewport): zoom on the letter itself instead.
+  if (px < 0 || py < 0 || px > window.innerWidth || py > window.innerHeight) return { ...ORIGIN_AT_REST };
   return { x: p.x, y: p.y };
 }
 

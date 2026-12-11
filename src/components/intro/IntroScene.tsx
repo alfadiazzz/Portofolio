@@ -25,7 +25,7 @@ export interface IntroSceneProps {
 
 /**
  * Static markup of the intro overlay, without GSAP. Rendered on the server so the letter build
- * (a thin slab hard-cut in, then opening into the full A, done in CSS) runs while JavaScript
+ * (a thin slab hard-cut in, then opening into the full A, done in CSS with two white covers) runs while JavaScript
  * loads; IntroA then grows the letter.
  *
  * The overlay's white is an SVG rect with the letter cut out of it by a mask, so the live page
@@ -49,18 +49,17 @@ export default function IntroScene({ skipLabel, label, onSkip }: IntroSceneProps
               </g>
             </g>
           </mask>
-          <clipPath id="intro-band" clipPathUnits="userSpaceOnUse">
-            <rect className="intro-band" data-intro-band x="-10" y="-6" width="120" height="112" />
-          </clipPath>
         </defs>
         <rect data-intro-white {...BIG} fill="#fff" mask="url(#intro-hole)" />
         <g data-intro-letter transform={rest}>
           <g className="intro-grow">
-            <g clipPath="url(#intro-band)">
-              {A_SHARDS.map((points, i) => (
-                <polygon key={i} data-shard={i} points={points} fill="#000" fillOpacity="1" />
-              ))}
-            </g>
+            {A_SHARDS.map((points, i) => (
+              <polygon key={i} data-shard={i} points={points} fill="#000" fillOpacity="1" />
+            ))}
+            {/* Two white covers hide the letter and retract to open the slab: plain rendered
+                shapes (no animated clipPath, which Safari does not repaint). */}
+            <rect className="intro-cover intro-cover-top" x="-10" y="-6" width="120" height="57" fill="#fff" />
+            <rect className="intro-cover intro-cover-bottom" x="-10" y="49" width="120" height="57" fill="#fff" />
           </g>
         </g>
       </svg>

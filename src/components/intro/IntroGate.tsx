@@ -7,12 +7,12 @@ import { introElapsed, markIntroSeen } from '../../lib/intro';
 const PENDING = 'intro-pending';
 
 /** Marks the intro as seen for this browser session and gives the page back. */
-export function finishIntro() {
+export function finishIntro(skipped = false) {
   const html = document.documentElement;
+  if (skipped) html.dataset.introSkipped = '';
   html.classList.remove(PENDING, 'intro-reduced');
   markIntroSeen();
   restoreFocus();
-  window.dispatchEvent(new Event('intro:done'));
 }
 
 /**
@@ -22,7 +22,7 @@ export function finishIntro() {
  */
 function syncLetterBuild(root: HTMLElement) {
   const ms = introElapsed() * 1000;
-  for (const el of root.querySelectorAll('.intro-band, .intro-grow')) {
+  for (const el of root.querySelectorAll('.intro-cover, .intro-grow')) {
     for (const a of el.getAnimations?.() ?? []) {
       try {
         a.currentTime = ms;
@@ -57,10 +57,10 @@ export default function IntroGate({ locale }: { locale: Locale }) {
   );
   const done = useRef(false);
 
-  const finish = useCallback(() => {
+  const finish = useCallback((skipped = false) => {
     if (done.current) return;
     done.current = true;
-    finishIntro();
+    finishIntro(skipped);
     setShow(false);
   }, []);
 
@@ -75,7 +75,7 @@ export default function IntroGate({ locale }: { locale: Locale }) {
     if (root) syncLetterBuild(root);
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') finish();
+      if (e.key === 'Escape') finish(true);
     };
     window.addEventListener('keydown', onKey);
 
@@ -114,9 +114,9 @@ export default function IntroGate({ locale }: { locale: Locale }) {
       <IntroScene
         skipLabel={t(locale, 'intro.skip')}
         label={t(locale, 'intro.label')}
-        onSkip={finish}
+        onSkip={() => finish(true)}
       />
-      {Intro && <Intro.C root={Intro.root} elapsed={Intro.elapsed} onDone={finish} />}
+      {Intro && <Intro.C root={Intro.root} elapsed={Intro.elapsed} onDone={() => finish()} />}
     </>
   );
 }

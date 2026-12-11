@@ -36,27 +36,33 @@ html.intro-pending .intro-overlay.intro-see-through {
    overlay's first paint. 0–0.65 s blank white; at 0.65 s a thin slab (14 % of the letter's height,
    at mid-height) is hard-cut in; it grows slowly to 20 % by 1.25 s, then opens up and down to
    the full letter by 1.65 s with an accelerating ease while the letter swells 0.97 → 1. */
-.intro-band {
+.intro-cover {
   transform-box: fill-box;
-  transform-origin: 50% 50%;
-  transform: scaleY(0);
-  animation: intro-band 1.65s linear both;
+  transform: scaleY(0.98246);
+  animation: intro-cover 1.65s linear both;
 }
-@keyframes intro-band {
+.intro-cover-top {
+  transform-origin: 50% 0;
+}
+.intro-cover-bottom {
+  transform-origin: 50% 100%;
+}
+/* scaleY = 0.98246 * (1 - slab), the slab being the visible fraction of the letter's height. */
+@keyframes intro-cover {
   0%,
   39.3% {
-    transform: scaleY(0);
+    transform: scaleY(0.98246);
   }
   39.4% {
-    transform: scaleY(0.115);
+    transform: scaleY(0.8695);
     animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); /* sine.inOut */
   }
   75.76% {
-    transform: scaleY(0.164);
+    transform: scaleY(0.8213);
     animation-timing-function: cubic-bezier(0.55, 0.085, 0.68, 0.53); /* power2.in */
   }
   100% {
-    transform: scaleY(1);
+    transform: scaleY(0);
   }
 }
 .intro-grow {
