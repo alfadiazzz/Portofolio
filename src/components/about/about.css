@@ -149,11 +149,10 @@
   justify-content: center;
 }
 .lanyard-photo img {
+  width: 100%;
   height: 100%;
-  width: auto;
-  max-width: 100%;
-  object-fit: contain;
-  object-position: bottom;
+  object-fit: cover;
+  object-position: 50% 25%;
   pointer-events: none;
   -webkit-user-drag: none;
 }

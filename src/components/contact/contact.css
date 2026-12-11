@@ -114,6 +114,14 @@
   border-bottom: 1px solid var(--line);
   padding-bottom: 0.15rem;
 }
+.cta-link-kind {
+  margin-right: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.7em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
 .cta-links a:hover,
 .cta-links a:focus-visible {
   border-color: var(--accent);

@@ -11,14 +11,16 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test.describe('real build (no key, no email)', () => {
+test.describe('real build (no key, owner email)', () => {
   test.skip(fixtures, 'real build only');
   for (const path of ['/', '/en/']) {
-    test(`no form, GitHub link present, marquee and footer at ${path}`, async ({ page }) => {
+    test(`no form, mailto and social links, marquee and footer at ${path}`, async ({ page }) => {
       await page.goto(path);
       await expect(page.locator('#contact form')).toHaveCount(0);
       await expect(page.locator('#contact a[href="https://github.com/alfadiazzz"]')).toHaveCount(1);
-      await expect(page.locator('#contact a[href^="mailto:"]')).toHaveCount(0);
+      await expect(page.locator('#contact a[href="mailto:alfadiazzz27@gmail.com"]')).toHaveCount(1);
+      await expect(page.locator('#contact a[href="https://www.linkedin.com/in/syahrialalfadiaz/"]')).toContainText('Syahrial Alfadiaz');
+      await expect(page.locator('#contact a[href="https://www.instagram.com/alfadiass/"]')).toContainText('alfadiass');
       await expect(page.locator('.marquee')).toHaveCount(1);
       await expect(page.locator('footer a[href="#top"]')).toHaveCount(1);
     });

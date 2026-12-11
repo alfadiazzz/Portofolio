@@ -14,6 +14,8 @@ const year = new Date().getFullYear();
   <p class="footer-copy">© {year} {t(locale, 'hero.fullname')}</p>
   <nav class="footer-links" aria-label={t(locale, 'contact.social')}>
     <a href={social.github} rel="noopener noreferrer" target="_blank">{t(locale, 'contact.github')}</a>
+    {social.linkedin && <a href={social.linkedin} rel="noopener noreferrer" target="_blank">{t(locale, 'contact.linkedin')}</a>}
+    {social.instagram && <a href={social.instagram} rel="noopener noreferrer" target="_blank">{t(locale, 'contact.instagram')}</a>}
     <a href="#top">{t(locale, 'footer.top')} ↑</a>
   </nav>
   <p class="footer-built">{t(locale, 'footer.built')}</p>

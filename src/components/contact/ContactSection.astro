@@ -18,10 +18,10 @@ const mode = getContactMode(key, social.email);
 const redirectUrl = new URL(`${Astro.url.pathname}#contact`, Astro.site ?? Astro.url).href;
 const eyebrowText = eyebrow(index, t(locale, 'nav.contact'));
 const links = [
-  { label: t(locale, 'contact.github'), href: social.github },
-  social.linkedin && { label: t(locale, 'contact.linkedin'), href: social.linkedin },
-  social.instagram && { label: t(locale, 'contact.instagram'), href: social.instagram },
-].filter(Boolean) as { label: string; href: string }[];
+  { kind: t(locale, 'contact.github'), text: social.githubName, href: social.github },
+  social.linkedin && { kind: t(locale, 'contact.linkedin'), text: social.linkedinName, href: social.linkedin },
+  social.instagram && { kind: t(locale, 'contact.instagram'), text: social.instagramName, href: social.instagram },
+].filter(Boolean) as { kind: string; text?: string; href: string }[];
 ---
 
 <section id="contact" class="sec contact" aria-labelledby="contact-heading">
@@ -57,7 +57,14 @@ const links = [
           links.map((l) => (
             <li>
               <a href={l.href} rel="noopener noreferrer" target="_blank">
-                {l.label} ↗
+                {l.text ? (
+                  <>
+                    <span class="cta-link-kind">{l.kind}</span> {l.text}
+                  </>
+                ) : (
+                  l.kind
+                )}{' '}
+                ↗
               </a>
             </li>
           ))

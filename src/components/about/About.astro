@@ -3,7 +3,6 @@ import { eyebrow } from '../../lib/eyebrow';
 import { getCollection } from 'astro:content';
 import { byLocale } from '../../lib/content';
 import { t, splitEmphasis, type Locale } from '../../lib/i18n';
-import { heroThumb } from '../hero/assets';
 import Lanyard from './Lanyard';
 import './about.css';
 
@@ -30,7 +29,7 @@ const label = (k: 'about.cardFront' | 'about.cardBack') =>
     </div>
     <Lanyard
       client:visible
-      photo={heroThumb('photo')}
+      photo="/about/card.jpg"
       name={t(locale, 'hero.fullname')}
       role={t(locale, 'hero.role')}
       labelFront={label('about.cardFront')}
