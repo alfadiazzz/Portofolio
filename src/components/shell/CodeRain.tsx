@@ -1,7 +1,15 @@
 import { useEffect, useRef } from 'react';
 
-const GLYPHS = '{}[]()<>=;:/\\|&*+-_#$%01abcdefxyz'.split('');
-const FPS = 20;
+/**
+ * Background glyph grid (Jervin style): a static grid of grey mono characters over the whole
+ * page. Each tick a few cells (and short runs in a row) scramble to new glyphs and a handful flash
+ * brighter, then fade back. It does not fall.
+ *
+ * Cheap: only changed and fading cells are redrawn, ~16 fps (10 on phones, with larger cells),
+ * paused while the tab is hidden, drawn once and left static under reduced motion.
+ */
+const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789{}[]()<>=;:/\\|&*+-_#$%@!?'.split('');
+const HI_MS = 400;
 
 export default function CodeRain() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -11,71 +19,105 @@ export default function CodeRain() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const cell = 18;
+    let cw = 20;
+    let ch = 24;
     let cols = 0;
-    let drops: number[] = [];
-    let color = '#d6ff3f';
+    let rows = 0;
+    let chars = new Uint8Array(0);
+    let hi = new Float32Array(0);
+    const active = new Set<number>();
+    let base = 'rgba(255,255,255,0.12)';
+    let rgb = '255,255,255';
+    let baseA = 0.12;
+    let fps = 16;
     let raf = 0;
     let last = 0;
-
-    const readColors = () => {
-      const cs = getComputedStyle(document.documentElement);
-      color = cs.getPropertyValue('--accent').trim() || color;
-    };
-    let step = cell * 1.4;
     let curW = 0;
     let curH = 0;
     let dpr = 1;
     let timer = 0;
+
+    const readColors = () => {
+      const light = document.documentElement.dataset.theme === 'light';
+      rgb = light ? '0,0,0' : '255,255,255';
+      baseA = light ? 0.09 : 0.11;
+      base = `rgba(${rgb},${baseA})`;
+    };
+    const rnd = () => (Math.random() * GLYPHS.length) | 0;
+
+    const drawCell = (i: number) => {
+      const x = (i % cols) * cw;
+      const y = ((i / cols) | 0) * ch;
+      ctx.clearRect(x, y, cw, ch);
+      const h = hi[i];
+      ctx.fillStyle = h > 0 ? `rgba(${rgb},${baseA + (0.6 - baseA) * (h / HI_MS)})` : base;
+      ctx.fillText(GLYPHS[chars[i]], x + cw / 2, y + ch / 2);
+    };
+    const drawAll = () => {
+      ctx.clearRect(0, 0, curW, curH);
+      ctx.fillStyle = base;
+      for (let i = 0; i < chars.length; i++) {
+        if (hi[i] > 0) drawCell(i);
+        else ctx.fillText(GLYPHS[chars[i]], (i % cols) * cw + cw / 2, ((i / cols) | 0) * ch + ch / 2);
+      }
+    };
+
     const init = () => {
       dpr = Math.min(devicePixelRatio || 1, 2);
       curW = innerWidth;
       curH = innerHeight;
+      const small = curW < 768;
+      cw = small ? 24 : 20;
+      ch = small ? 30 : 24;
+      fps = small ? 10 : 16;
       canvas.width = curW * dpr;
       canvas.height = curH * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      step = curW < 768 ? cell * 2.2 : cell * 1.4; // fewer columns on small screens
-      cols = Math.ceil(curW / step);
-      drops = Array.from({ length: cols }, () => Math.random() * (curH / cell));
-      draw(true);
+      ctx.font = `${small ? 12 : 13}px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      cols = Math.ceil(curW / cw);
+      rows = Math.ceil(curH / ch);
+      chars = Uint8Array.from({ length: cols * rows }, rnd);
+      hi = new Float32Array(cols * rows);
+      active.clear();
+      drawAll();
     };
-    const resize = () => {
-      if (innerWidth !== curW) {
-        init();
-      } else if (innerHeight !== curH) {
-        // height-only change (e.g. mobile URL bar): keep drops, just resize the bitmap
-        curH = innerHeight;
-        canvas.height = curH * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        if (reduced) draw(true);
-      }
-    };
-    const onResize = () => {
-      clearTimeout(timer);
-      timer = window.setTimeout(resize, 150);
-    };
-    const draw = (full = false) => {
-      ctx.clearRect(0, 0, innerWidth, innerHeight);
-      ctx.fillStyle = color;
-      ctx.font = `${cell - 4}px "JetBrains Mono", monospace`;
-      for (let i = 0; i < cols; i++) {
-        const trail = full ? 8 : 6;
-        for (let j = 0; j < trail; j++) {
-          const y = (drops[i] - j) * cell;
-          if (y < 0) continue;
-          ctx.globalAlpha = 1 - j / trail;
-          ctx.fillText(GLYPHS[(i * 7 + Math.floor(y / cell) * 13) % GLYPHS.length], i * step, y);
+    const tick = (dt: number) => {
+      const n = chars.length;
+      const dirty = new Set<number>(active);
+      // ~1.5 % of cells per tick, a quarter of them as short runs along a row.
+      const swaps = Math.max(1, (n * 0.015) | 0);
+      for (let k = 0; k < swaps; k++) {
+        const i = (Math.random() * n) | 0;
+        const run = Math.random() < 0.25 ? 2 + ((Math.random() * 3) | 0) : 1;
+        for (let r = 0; r < run && i + r < n; r++) {
+          chars[i + r] = rnd();
+          dirty.add(i + r);
         }
-        if (!full && drops[i] * cell > innerHeight && Math.random() > 0.96) drops[i] = 0;
-        if (!full) drops[i] += 1;
       }
-      ctx.globalAlpha = 1;
+      const flashes = Math.max(1, (n * 0.002) | 0);
+      for (let k = 0; k < flashes; k++) {
+        const i = (Math.random() * n) | 0;
+        hi[i] = HI_MS;
+        active.add(i);
+        dirty.add(i);
+      }
+      for (const i of dirty) drawCell(i);
+      for (const i of active) {
+        hi[i] = Math.max(0, hi[i] - dt);
+        if (hi[i] === 0) {
+          active.delete(i);
+          drawCell(i);
+        }
+      }
     };
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      if (now - last < 1000 / FPS) return;
+      const dt = now - last;
+      if (dt < 1000 / fps) return;
       last = now;
-      draw();
+      tick(Math.min(dt, 200));
     };
     const start = () => {
       if (reduced || raf || document.hidden) return;
@@ -85,15 +127,24 @@ export default function CodeRain() {
       cancelAnimationFrame(raf);
       raf = 0;
     };
+    const resize = () => {
+      if (innerWidth !== curW || innerHeight > curH) init();
+    };
+    const onResize = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(resize, 150);
+    };
     const onVis = () => (document.hidden ? stop() : start());
     const onTheme = () => {
       readColors();
-      if (reduced) draw(true);
+      drawAll();
     };
 
     readColors();
     init();
     start();
+    // The mono web font may arrive after the first paint: redraw once it is ready.
+    document.fonts?.ready.then(() => drawAll()).catch(() => {});
     window.addEventListener('resize', onResize);
     window.addEventListener('themechange', onTheme);
     document.addEventListener('visibilitychange', onVis);
