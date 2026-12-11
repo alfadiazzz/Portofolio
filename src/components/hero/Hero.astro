@@ -23,6 +23,30 @@ const bullets = [
 ---
 
 <section id="home" class="hero" aria-label={t(locale, 'hero.label')}>
+  <button
+    type="button"
+    class="ribbon-toggle"
+    data-hero-toggle
+    aria-pressed="false"
+    aria-label={`${t(locale, 'hero.showAlt')} — ${t(locale, 'hero.switchSub')}`}
+  >
+    <span class="ribbon-toggle-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="14" height="14" focusable="false">
+        <path
+          d="M7 9h10l-3-3M17 15H7l3 3"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </span>
+    <span class="ribbon-toggle-text">
+      <span class="ribbon-toggle-title" data-hero-toggle-title>{t(locale, 'hero.showAlt')}</span>
+      <span class="ribbon-toggle-sub">{t(locale, 'hero.switchSub')}</span>
+    </span>
+  </button>
   <div class="hero-copy">
     <h1 class="hero-name" aria-label="Syahrial Alfadiaz">
       <span class="hero-line"><span class="hero-line-in" style="--i: 0">SYAHRIAL</span></span>

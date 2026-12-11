@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { RIBBON_MOBILE, buildSpine, containRect, headTimeline, pointAt } from './ribbon-paths';
 import { burnField, burnFrame, parseRgb } from './burn';
 import {
@@ -71,8 +71,6 @@ export default function RibbonReveal({
   const toggleRef = useRef<() => void>(() => {});
 
   const [state, setState] = useState<RibbonState>('idle');
-  const [uiFace, setUiFace] = useState<Face>('photo');
-  const [hasAlt, setHasAlt] = useState(true);
   const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia(MOBILE_MQ).matches);
   const loadBurnRef = useRef<boolean | null>(null);
   const [motionKey, setMotionKey] = useState(0);
@@ -108,17 +106,31 @@ export default function RibbonReveal({
 
     const setFaceAttr = (f: Face) => el.setAttribute('data-face', f);
     const setPhaseAttr = (p: Phase) => el.setAttribute('data-phase', p);
+    const toggleBtn = document.querySelector<HTMLButtonElement>('[data-hero-toggle]');
+    const toggleTitleEl = toggleBtn?.querySelector<HTMLElement>('[data-hero-toggle-title]');
+    const syncToggleUi = (f: Face, visible = true) => {
+      if (!toggleBtn) return;
+      toggleBtn.hidden = !visible;
+      const isAlt = f === 'alt';
+      const nextTitle = isAlt ? switchLabels.showPhoto : switchLabels.showAlt;
+      toggleBtn.setAttribute('aria-pressed', isAlt ? 'true' : 'false');
+      toggleBtn.setAttribute('aria-label', `${nextTitle} — ${switchLabels.sub}`);
+      if (toggleTitleEl) toggleTitleEl.textContent = nextTitle;
+    };
 
     let currentFace: Face = loadBurn ? 'alt' : 'photo';
     setFaceAttr(currentFace);
-    setUiFace('photo');
+    syncToggleUi('photo');
     html.classList.remove('hero-alt');
+
+    const onExternalToggle = () => toggleRef.current();
+    toggleBtn?.addEventListener('click', onExternalToggle);
 
     // Reduced motion: no load burn, no trail, no mobile ribbon loop; button/click swaps cleanly.
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       currentFace = 'photo';
       setFaceAttr('photo');
-      setUiFace('photo');
+      syncToggleUi('photo');
       el.removeAttribute('data-active');
       el.removeAttribute('data-burning');
       el.removeAttribute('data-phase');
@@ -127,11 +139,12 @@ export default function RibbonReveal({
         if (!aImg.naturalWidth) return;
         currentFace = currentFace === 'photo' ? 'alt' : 'photo';
         setFaceAttr(currentFace);
-        setUiFace(currentFace);
+        syncToggleUi(currentFace);
       };
       pointerMoveRef.current = () => {};
       pointerLeaveRef.current = () => {};
       return () => {
+        toggleBtn?.removeEventListener('click', onExternalToggle);
         el.removeAttribute('data-face');
         toggleRef.current = () => {};
       };
@@ -144,6 +157,7 @@ export default function RibbonReveal({
       setFaceAttr('photo');
       setState('static');
       return () => {
+        toggleBtn?.removeEventListener('click', onExternalToggle);
         el.removeAttribute('data-face');
       };
     }
@@ -452,7 +466,7 @@ export default function RibbonReveal({
       lastPointer = null;
       prevMobilePt = null;
       if (mobile) mobilePhase = 'rest';
-      setUiFace(nextFace);
+      syncToggleUi(nextFace);
       el.setAttribute('data-burning', '');
       setPhaseAttr('burn');
       if (!el.hasAttribute('data-active')) {
@@ -521,14 +535,13 @@ export default function RibbonReveal({
       ready().then(() => {
         if (cancelled) return;
         if (!aImg.naturalWidth || !pImg.naturalWidth) {
-          setHasAlt(false);
+          syncToggleUi('photo', false);
           setFaceAttr('photo');
-          setUiFace('photo');
           setState('static');
           started = false;
           return;
         }
-        setHasAlt(true);
+        syncToggleUi('photo', true);
         size();
         readColours();
         glRenderer?.setImages(
@@ -546,7 +559,7 @@ export default function RibbonReveal({
           target = 1;
           currentFace = 'alt';
           setFaceAttr('alt');
-          setUiFace('photo');
+          syncToggleUi('photo');
           startTimer = window.setTimeout(() => {
             startTimer = 0;
             if (cancelled) return;
@@ -563,7 +576,7 @@ export default function RibbonReveal({
           target = 1;
           currentFace = 'photo';
           setFaceAttr('photo');
-          setUiFace('photo');
+          syncToggleUi('photo');
           setPhaseAttr(mobile ? 'rest' : 'idle');
           if (isPaused()) {
             pause();
@@ -598,6 +611,7 @@ export default function RibbonReveal({
       window.clearTimeout(startTimer);
       window.clearTimeout(mobileRestTimer);
       document.removeEventListener('visibilitychange', onVis);
+      toggleBtn?.removeEventListener('click', onExternalToggle);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       clearTrail();
       trailCanvas.width = trailCanvas.height = 0;
@@ -626,14 +640,6 @@ export default function RibbonReveal({
   const onPortraitClick = () => {
     toggleRef.current();
   };
-
-  const onToggleClick = (e: MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    toggleRef.current();
-  };
-
-  const isAlt = uiFace === 'alt';
-  const toggleTitle = isAlt ? switchLabels.showPhoto : switchLabels.showAlt;
 
   return (
     <div
@@ -674,34 +680,6 @@ export default function RibbonReveal({
         />
       </picture>
       <canvas ref={canvasRef} className="ribbon-canvas" aria-hidden="true" />
-      {hasAlt && (
-        <button
-          type="button"
-          className="ribbon-toggle"
-          data-hero-toggle
-          aria-pressed={isAlt}
-          aria-label={`${toggleTitle} — ${switchLabels.sub}`}
-          onClick={onToggleClick}
-          onPointerMove={(e) => e.stopPropagation()}
-        >
-          <span className="ribbon-toggle-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="14" height="14" focusable="false">
-              <path
-                d="M7 9h10l-3-3M17 15H7l3 3"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
-          <span className="ribbon-toggle-text">
-            <span className="ribbon-toggle-title">{toggleTitle}</span>
-            <span className="ribbon-toggle-sub">{switchLabels.sub}</span>
-          </span>
-        </button>
-      )}
     </div>
   );
 }

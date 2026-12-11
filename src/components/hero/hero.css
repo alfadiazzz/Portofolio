@@ -5,13 +5,11 @@
   --ribbon-edge: #fff4b8;
   --ribbon-glow: #ffd43b;
   --ribbon-burn: #ffd43b;
-  position: relative;
   max-width: 80rem;
-  margin: 0.5rem auto 0;
+  margin: 1.15rem auto 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
-  overflow-x: clip;
 }
 
 .hero-copy {
@@ -92,11 +90,11 @@
   min-width: 0;
 }
 
-/* Fixed 4:5 frame; images are contained and bottom-centred, so any photo aspect works. */
+/* 23:25 frame accommodating the full winged aura span while keeping the 4:5 photo bottom-centred at its original height. */
 .ribbon {
   position: relative;
-  width: min(92vw, 26rem);
-  aspect-ratio: 4 / 5;
+  width: min(94vw, 29rem);
+  aspect-ratio: 23 / 25;
 }
 html.js .ribbon {
   cursor: pointer;
@@ -153,27 +151,31 @@ html.hero-alt [data-hero-photo] {
   visibility: hidden;
 }
 
-/* Portrait switch pill (Rin-style rotating swap icon + two-line label).
-   On phones (<768px) it sits at the upper-right of the portrait frame so it is visible above the
-   fold at scrollY=0 and never collides with the fixed BottomBar; on desktop it sits at bottom-left. */
+/* Portrait switch pill (Rin-style rotating swap icon + two-line label), anchored to #top.page's
+   top-right corner so on desktop (>=1120px) it aligns horizontally with PillNav / Say Hi, and on
+   narrower screens sits cleanly at top-right right below PillNav. */
 .ribbon-toggle {
   position: absolute;
-  top: 0.15rem;
-  right: 0.25rem;
-  z-index: 4;
+  top: 3.95rem;
+  right: 1.25rem;
+  z-index: 45;
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.32rem 0.85rem 0.32rem 0.32rem;
-  border: 1px solid color-mix(in srgb, var(--fg) 24%, var(--line));
+  gap: 0.5rem;
+  height: 2.35rem;
+  padding: 0.25rem 0.8rem 0.25rem 0.28rem;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   color: var(--fg);
   cursor: pointer;
   text-align: left;
   transition: border-color 0.2s, background 0.2s;
+}
+.ribbon-toggle[hidden] {
+  display: none;
 }
 html:not(.js) .ribbon-toggle {
   display: none;
@@ -228,11 +230,11 @@ html:not(.js) .ribbon-toggle {
 
 @media (min-width: 768px) {
   .hero {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.18fr);
     align-items: center;
     min-height: calc(100svh - 6rem);
     margin-top: -1rem;
-    gap: 2rem;
+    gap: 1.5rem;
   }
   .hero-name {
     font-size: clamp(3.5rem, 8.6vw, 9.5rem);
@@ -246,13 +248,21 @@ html:not(.js) .ribbon-toggle {
     align-self: end;
   }
   .ribbon {
-    width: min(100%, calc(min(94svh, 58rem) * 0.8));
+    width: min(100%, calc(min(94svh, 58rem) * 0.92));
   }
   .ribbon-toggle {
-    top: auto;
-    right: auto;
-    left: 0.25rem;
-    bottom: 1.25rem;
+    top: 4.15rem;
+    right: 2.5rem;
+    height: 2.75rem;
+    padding: 0.32rem 0.9rem 0.32rem 0.36rem;
+    gap: 0.55rem;
+  }
+}
+
+@media (min-width: 1120px) {
+  .ribbon-toggle {
+    top: 0.9rem;
+    right: 2.5rem;
   }
 }
 
@@ -275,6 +285,7 @@ html:not(.js) .ribbon-toggle {
   display: inline-block;
 }
 html.hero-enter .pill-wrap,
+html.hero-enter .ribbon-toggle,
 html.hero-enter .hero [data-enter],
 html.hero-enter .hero-line-in {
   opacity: 0;
@@ -284,7 +295,8 @@ html.hero-enter .hero-line,
 html.hero-entering .hero-line {
   clip-path: inset(-0.3em -0.2em 0 -0.2em);
 }
-html.hero-entering .pill-wrap {
+html.hero-entering .pill-wrap,
+html.hero-entering .ribbon-toggle {
   animation: hero-drop 0.3s cubic-bezier(0.33, 1, 0.68, 1) var(--enter-base, 0s) backwards;
 }
 html.hero-entering .hero-line-in {
