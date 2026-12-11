@@ -1,0 +1,83 @@
+/* Tools band under the hero: flush with the photo's bottom edge, full bleed. */
+.tools-strip {
+  --strip-speed: 40s;
+  position: relative;
+  z-index: 2;
+  /* Bleed through .page's side padding (global.css) to the viewport edges. */
+  margin-inline: -1.25rem;
+  overflow: hidden;
+  padding: 1.1rem 0;
+  color: var(--muted);
+}
+/* Both border lines carry a soft highlight that drifts right to left with the icons. */
+.tools-strip::before,
+.tools-strip::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: var(--line);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0,
+    color-mix(in srgb, var(--fg) 55%, transparent) 50%,
+    transparent 100%
+  );
+  background-size: 24rem 1px;
+  background-repeat: repeat-x;
+  animation: tools-strip-line 6s linear infinite;
+}
+.tools-strip::before {
+  top: 0;
+}
+.tools-strip::after {
+  bottom: 0;
+}
+.tools-strip-track {
+  display: flex;
+  width: max-content;
+  animation: tools-strip-scroll var(--strip-speed) linear infinite;
+}
+.tools-strip-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: clamp(1.75rem, 3.5vw, 3rem);
+  list-style: none;
+  margin: 0;
+  padding: 0 clamp(0.875rem, 1.75vw, 1.5rem);
+}
+.tools-strip-group li {
+  flex: none;
+  display: flex;
+}
+.tools-strip .tech-icon {
+  width: clamp(1.75rem, 3vw, 2.5rem);
+  height: clamp(1.75rem, 3vw, 2.5rem);
+}
+.tools-strip .tech-icon--mono {
+  font-size: clamp(0.6rem, 0.9vw, 0.8rem);
+}
+@media (min-width: 768px) {
+  .tools-strip {
+    margin-inline: -2.5rem;
+  }
+}
+@keyframes tools-strip-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes tools-strip-line {
+  to {
+    background-position: -24rem 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tools-strip-track,
+  .tools-strip::before,
+  .tools-strip::after {
+    animation-play-state: paused;
+  }
+}

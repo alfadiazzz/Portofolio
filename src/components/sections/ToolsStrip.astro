@@ -1,0 +1,37 @@
+---
+// Full-width band of the tools I use, right under the hero photo: two border lines and a row
+// of icons, all drifting right to left in a seamless loop.
+import { getCollection } from 'astro:content';
+import { byLocale } from '../../lib/content';
+import type { Locale } from '../../lib/i18n';
+import TechIcon from './TechIcon.astro';
+import './sections.css';
+import './tools-strip.css';
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const tech = byLocale(await getCollection('tech'), locale)
+  .map((e) => e.data)
+  .sort((a, b) => a.name.localeCompare(b.name));
+const copies = [0, 1];
+---
+
+{
+  tech.length > 0 && (
+    <div class="tools-strip" aria-hidden="true">
+      <div class="tools-strip-track">
+        {copies.map(() => (
+          <ul class="tools-strip-group">
+            {tech.map((x) => (
+              <li title={x.name}>
+                <TechIcon icon={x.icon} name={x.name} />
+              </li>
+            ))}
+          </ul>
+        ))}
+      </div>
+    </div>
+  )
+}
