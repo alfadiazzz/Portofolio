@@ -61,7 +61,7 @@ test('highlights: computed numbers are in the HTML without JS', async ({ browser
   await expect(val('dashboards')).toHaveText('02');
   const year = new Date().getFullYear() - 2025 + (new Date().getMonth() >= 7 ? 1 : 0);
   await expect(val('year')).toHaveText(String(year).padStart(2, '0'));
-  await expect(page.locator('#highlights [data-highlight="certificates"]')).toHaveCount(0);
+  await expect(val('certificates')).toHaveText('08');
   await ctx.close();
 });
 

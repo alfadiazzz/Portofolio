@@ -11,17 +11,34 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test.describe('real build (empty collections)', () => {
+const EMPTY_IN_REAL = IDS.filter((id) => id !== 'certificates');
+
+test.describe('real build', () => {
   test.skip(fixtures, 'real build only');
   for (const path of ['/', '/en/']) {
-    test(`gated sections absent from DOM and nav at ${path}`, async ({ page }) => {
+    test(`empty gated sections absent from DOM and nav at ${path}`, async ({ page }) => {
       await page.goto(path);
-      for (const id of IDS) {
+      for (const id of EMPTY_IN_REAL) {
         await expect(page.locator(`#${id}`)).toHaveCount(0);
         await expect(page.locator(`nav a[href="#${id}"]`)).toHaveCount(0);
       }
     });
   }
+
+  test('certificates: real entries, featured data & AI first, scans linked', async ({ page }) => {
+    await page.goto('/en/');
+    const cards = page.locator('#certificates [data-cert-card]');
+    await expect(cards).toHaveCount(8);
+    await expect(page.locator('nav a[href="#certificates"]').first()).toHaveCount(1);
+    await expect(cards.first()).toHaveAttribute('data-category', 'Data & AI');
+    await expect(cards.first()).toContainText('Dicoding Academy');
+    await expect(page.locator('#certificates a[href="https://www.dicoding.com/certificates/GRX5J6VGKX0M"]')).toHaveCount(1);
+    await expect(page.locator('#certificates a.cert-thumb')).toHaveCount(8);
+    const res = await page.request.get('/certificates/dicoding-dasar-data-science.webp');
+    expect(res.ok()).toBe(true);
+    await page.goto('/');
+    await expect(page.locator('#certificates [data-filter="Karier"]')).toHaveCount(1);
+  });
 });
 
 test.describe('fixtures build', () => {

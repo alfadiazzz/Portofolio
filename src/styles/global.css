@@ -258,6 +258,16 @@ html.lenis {
   }
 }
 
+/* Tablet: tighter items so the full nav (incl. Sertifikat) fits from 768px. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .pill {
+    gap: 0.5rem;
+  }
+  .pill-items a {
+    padding-inline: 0.5rem;
+  }
+}
+
 a:focus-visible,
 button:focus-visible,
 summary:focus-visible {

@@ -147,3 +147,24 @@ describe('content files', () => {
     }
   });
 });
+
+describe('certificates', () => {
+  const certs = load('certificates');
+  it('every certificate has id and en entries with matching slug/locale and shared facts', () => {
+    expect(certs.length).toBeGreaterThan(0);
+    expect(slugsOf(certs, 'id')).toEqual(slugsOf(certs, 'en'));
+    for (const c of certs) {
+      expect(c.data.slug, c.file).toBe(c.slug);
+      expect(c.data.locale, c.file).toBe(c.locale);
+      const other = certs.find((o) => o.slug === c.slug && o.locale !== c.locale)!;
+      for (const k of ['date', 'image', 'full', 'url', 'featured', 'issuer']) expect(c.data[k], `${c.file} ${k}`).toEqual(other.data[k]);
+    }
+  });
+  it('certificate images exist in public/', () => {
+    for (const c of certs) {
+      for (const k of ['image', 'full']) {
+        if (c.data[k]) expect(fs.existsSync(path.join(root, 'public', c.data[k])), `${c.file} ${k}`).toBe(true);
+      }
+    }
+  });
+});

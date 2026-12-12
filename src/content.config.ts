@@ -102,6 +102,10 @@ const certificates = defineCollection({
     date: z.string().regex(MONTH_RE),
     category: z.string(),
     image: z.string(),
+    /** Full-size scan of the certificate, opened from the card image. */
+    full: z.string().optional(),
+    /** Featured certificates (data & AI) are listed first. */
+    featured: z.boolean().default(false),
     url: z.string().optional(),
   }),
 });

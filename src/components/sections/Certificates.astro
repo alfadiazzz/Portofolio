@@ -15,7 +15,7 @@ const { locale, index } = Astro.props;
 import WorkFilter from '../work/WorkFilter';
 const items = byLocale(await getCollection('certificates'), locale)
   .map((e) => e.data)
-  .sort((a, b) => b.date.localeCompare(a.date));
+  .sort((a, b) => Number(b.featured) - Number(a.featured) || b.date.localeCompare(a.date));
 const categories = [...new Set(items.map((c) => c.category))];
 const labels = { all: t(locale, 'filter.all'), ...Object.fromEntries(categories.map((c) => [c, c])) };
 const eyebrowText = eyebrow(index, t(locale, 'nav.certificates'));
@@ -44,11 +44,17 @@ const eyebrowText = eyebrow(index, t(locale, 'nav.certificates'));
       <ul id="cert-grid" class="cert-grid">
         {items.map((c) => (
           <li class="cert-card" data-cert-card data-category={c.category}>
-            <img src={c.image} alt="" width="320" height="200" loading="lazy" decoding="async" />
+            {c.full ? (
+              <a class="cert-thumb" href={c.full} target="_blank" rel="noopener" aria-label={`${t(locale, 'certificates.openImage')}: ${c.title}`}>
+                <img src={c.image} alt="" width="720" height="509" loading="lazy" decoding="async" />
+              </a>
+            ) : (
+              <img src={c.image} alt="" width="720" height="509" loading="lazy" decoding="async" />
+            )}
             <div class="cert-body">
               <p class="cert-cat">{c.category}</p>
               <h3 class="cert-title">{c.title}</h3>
-              <p class="cert-meta">{t(locale, 'certificates.issuedBy')} {c.issuer} · {formatMonth(c.date, locale)}</p>
+              <p class="cert-meta">{`${t(locale, 'certificates.issuedBy')} ${c.issuer} · ${formatMonth(c.date, locale)}`}</p>
               {c.url && (
                 <a class="cert-link" href={c.url} target="_blank" rel="noopener noreferrer">
                   {t(locale, 'certificates.view')} <span aria-hidden="true">↗</span>
