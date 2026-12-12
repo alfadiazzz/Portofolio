@@ -74,7 +74,7 @@ const { locale, index, state } = Astro.props;
       const drift = (t / 1000) * 3;
       for (const st of stars) {
         const tw = reduce ? 1 : 0.55 + 0.45 * Math.sin(st.p + t * st.s);
-        ctx.globalAlpha = st.a * tw * (light ? 0.5 : 1);
+        ctx.globalAlpha = st.a * tw;
         const x = (st.x + drift * st.r) % w;
         ctx.beginPath();
         ctx.arc(x, st.y, st.r, 0, Math.PI * 2);

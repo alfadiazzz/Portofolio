@@ -428,7 +428,8 @@
 .letter .field textarea {
   color: var(--paper-fg);
   background: rgba(8, 10, 15, 0.55);
-  border-color: var(--paper-line);
+  /* 0.42 keeps the field edge at >= 3:1 on the dark paper (WCAG 1.4.11) */
+  border-color: rgba(242, 240, 234, 0.42);
   border-radius: 0.55em;
 }
 .letter .field textarea {
@@ -605,6 +606,27 @@ html.js [data-envelope]:not([data-envelope-state='letter-out']) .letter-close {
 [data-theme='light'] .hand-sparkles-svg path,
 [data-theme='light'] .hand-sparkles-svg circle {
   filter: drop-shadow(0 0 4px rgba(63, 90, 0, 0.35));
+}
+/* Light theme: lime and cream sparkles vanish on the pale sky (~1:1), so they take the
+   accent green and an ink blue instead (>= 3:1 on #e7e9ef). */
+[data-theme='light'] .hand-sparkles-svg [fill='#d6ff3f'],
+[data-theme='light'] .hand-backdrop-svg [fill='#d6ff3f'] {
+  fill: #3f5a00;
+}
+[data-theme='light'] .hand-sparkles-svg [fill='#f2f0ea'],
+[data-theme='light'] .hand-backdrop-svg [fill='#f2f0ea'] {
+  fill: #1b2333;
+}
+[data-theme='light'] .hand-sparkles-svg [stroke='#d6ff3f'],
+[data-theme='light'] .hand-backdrop-svg [stroke='#d6ff3f'] {
+  stroke: #3f5a00;
+}
+[data-theme='light'] .hand-backdrop-svg [stroke='#f2f0ea'] {
+  stroke: #1b2333;
+}
+/* Light theme: muted text sits on the darker sky band here (#d8dde8), where --muted is 3.9:1 */
+[data-theme='light'] .contact .cta-ready {
+  color: #55554f;
 }
 
 /* ==========================================================================
