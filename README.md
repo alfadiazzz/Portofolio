@@ -13,6 +13,7 @@ struktur proyeknya. Silakan pelajari kodenya, tapi ganti isi, foto, dan nama den
 - [Menjalankan di komputer sendiri](#menjalankan-di-komputer-sendiri)
 - [Peta folder](#peta-folder)
 - [Cara menambah proyek](#cara-menambah-proyek)
+- [Fitur interaktif](#fitur-interaktif)
 - [Mengganti foto hero](#mengganti-foto-hero)
 - [Bagian yang muncul otomatis saat datanya ada](#bagian-yang-muncul-otomatis-saat-datanya-ada)
 - [Draf yang perlu ditinjau](#draf-yang-perlu-ditinjau)
@@ -26,7 +27,8 @@ struktur proyeknya. Silakan pelajari kodenya, tapi ganti isi, foto, dan nama den
 |---|---|
 | Framework | [Astro 5](https://astro.build) (situs statis, tanpa server) |
 | Komponen interaktif | React 19 sebagai "pulau" (island) Astro |
-| Animasi | GSAP |
+| Animasi | GSAP, CSS, dan WebGL1 tanpa pustaka tambahan (potret hero) |
+| Gulir halus | [Lenis](https://github.com/darkroomengineering/lenis) |
 | Isi | Astro content collections (file `.md` / `.json` per item, divalidasi skema Zod) |
 | Font | Anton, Instrument Serif, JetBrains Mono (via `@fontsource`, `font-display: swap`) |
 | SEO | meta description, Open Graph, hreflang, `@astrojs/sitemap`, `robots.txt` |
@@ -72,6 +74,9 @@ lalu `npm run lighthouse` di terminal lain. Laporannya ditulis ke `lighthouse-re
 ```
 public/
   hero/photo.png, hero/alt.png   foto hero (lokasi tetap, lihat "Mengganti foto hero")
+  hero/photo-light.png           foto utama hero untuk tema terang
+  hero/generated/                salinan AVIF/WebP hasil scripts/hero-images.mjs (tidak di-commit)
+  about/card.jpg                 foto depan kartu lanyard
   projects/*.png                 gambar proyek
   audio/ambient.mp3              suara ambien (mati secara bawaan)
   favicon.svg, og.png            ikon situs dan gambar pratinjau tautan (1200x630)
@@ -79,7 +84,8 @@ src/
   pages/                         rute: index.astro (ID), en/index.astro (EN), projects/[slug].astro
   layouts/BaseLayout.astro       <head> (SEO), nav, intro, footer
   components/
-    hero/                        nama besar + foto dengan pita (RibbonReveal, ribbon-paths.ts)
+    hero/                        nama besar + potret WebGL (RibbonReveal.tsx, portrait-gl.ts,
+                                 burn.ts untuk cadangan 2D, ribbon-paths.ts untuk pita di HP)
     intro/                       animasi pembuka huruf A
     shell/                       pill nav, tema, bahasa, hujan kode, bar bawah
     work/                        kartu proyek, filter, halaman studi kasus
@@ -91,6 +97,7 @@ src/
   i18n/strings.ts                semua teks antarmuka (ID dan EN)
   config.ts                      tautan sosial dan email
   lib/                           logika kecil yang dites (tanggal, i18n, bagian yang tampil, dsb.)
+  lib/smooth-scroll.ts           gulir halus Lenis dan marquee yang ikut kecepatan gulir
   styles/                        token warna (tokens.css) dan gaya global
 tests/
   unit/                          tes Vitest
@@ -130,28 +137,103 @@ ID dan EN dengan field yang sama (`kind`, `featured`, `order`, `image`, `stack`,
 minimal ada satu proyek `featured`, gambarnya ada di `public/`, dan badan tidak mengulang
 pertanyaan, tautan, atau gambar utama.
 
+## Fitur interaktif
+
+Fitur di bawah hanya tambahan di atas halaman yang sudah lengkap: tanpa JavaScript isinya
+tetap terlihat, dan dengan `prefers-reduced-motion: reduce` gerakannya dimatikan.
+
+### Gulir halus (Lenis)
+
+Kodenya di `src/lib/smooth-scroll.ts`, dipasang untuk semua halaman dari
+`src/layouts/BaseLayout.astro` (`initSmoothScroll()`).
+
+- **Kapan aktif**: Lenis baru dipasang setelah animasi pembuka selesai (menunggu kelas
+  `intro-pending` di `<html>` hilang). Halaman yang dibuka lagi dari cache tombol Back
+  (`pageshow`) memasang ulang Lenis; `pagehide` melepasnya.
+- **Rasa gulir**: roda mouse dan touchpad dihaluskan (`lerp: 0.095`), sedangkan gulir sentuh di HP
+  tetap bawaan browser (`syncTouch: false`). Area yang punya gulir sendiri tetap bisa digulir
+  (`allowNestedScroll`), dan elemen bertanda `data-lenis-prevent` dikecualikan.
+- **Tautan ke bagian**: klik tautan `#bagian` di halaman yang sama meluncur selama 1,05 detik dengan
+  kurva ease-out eksponensial, berhenti 76 px di atas judul supaya tidak tertutup nav melayang,
+  dan menulis `#bagian` ke alamat. Skip link dan tombol bahasa tidak ikut ditangani. Bar bawah
+  memakai fungsi yang sama (`scrollToSection`).
+- **Marquee ikut kecepatan**: saat digulir cepat, marquee berjalan sampai 4,2x lebih cepat, strip
+  tools di bawah hero sampai 3,2x, dan marquee sedikit miring (paling banyak 3,5°). Semuanya
+  kembali normal 140 ms setelah gulir berhenti.
+- **Hero** ikut tergulir 1:1, tanpa efek parallax.
+- **Ganti tema**: saat transisi tema dimulai, luncuran Lenis dihentikan di tempat supaya halaman
+  tidak bergeser di bawah gambar transisi.
+- **Gerakan dikurangi**: Lenis tidak dipasang, dan dilepas kalau setelan itu dinyalakan saat halaman
+  terbuka. Tanpa JavaScript, gulir memakai CSS bawaan (`scroll-behavior: smooth`,
+  `scroll-padding-top`).
+
+Kelas CSS yang dibutuhkan Lenis ada di `src/styles/global.css`. Tes: `tests/unit/smooth-scroll.test.ts`
+(kurva dan angka kecepatan) dan `tests/e2e/shell.spec.ts`.
+
+### Potret hero (WebGL)
+
+Potret di kanan hero adalah pulau React `src/components/hero/RibbonReveal.tsx` (dimuat saat
+terlihat). Ada dua foto yang ditumpuk, `photo.png` dan `alt.png` (lihat "Mengganti foto hero"),
+plus satu `<canvas>`. Shader-nya ada di `src/components/hero/portrait-gl.ts`: WebGL1 biasa, tanpa
+pustaka 3D.
+
+- **Efek bakar**: perpindahan antar foto memakai noise FBM (4 oktaf). Foto lama "terbakar" dalam
+  bercak tak beraturan selama 1,3 detik, dan tepi bakarnya menyala kuning.
+- **Saat halaman dibuka** (gerakan diizinkan): halaman mulai dari `alt.png`, lalu setelah animasi
+  pembuka selesai potret terbakar menjadi `photo.png`. Bakar ini hanya terjadi kalau `alt.png`
+  sudah siap saat pulau dimuat; kalau belum, potret langsung menampilkan `photo.png`. Karena itu
+  `BaseLayout` mem-preload `alt.png`; dengan gerakan dikurangi yang di-preload `photo.png`.
+- **Jejak kursor** (desktop, mouse atau pen): gerakan kursor di atas potret melubangi foto utama
+  dan memperlihatkan `alt.png`, dengan tepi tipis yang menyala. Jejaknya digambar di kanvas 2D kecil
+  (192 x 240) dengan kuas sekitar 10% lebar potret, lalu memudar dan hilang sekitar 2,2 detik
+  setelah kursor berhenti. Pudarnya dihitung per waktu, jadi sama di layar 60 Hz maupun 120 Hz.
+- **Tombol "Mode aura / Foto asli"** di kanan atas hero, atau klik langsung di potret, membakar
+  seluruh potret ke foto yang lain. Labelnya dari `src/i18n/strings.ts` (`hero.showAlt`,
+  `hero.showPhoto`, `hero.switchSub`), dan tombolnya memakai `aria-pressed`.
+- **HP (< 768 px)**: tidak ada jejak kursor. Sebagai gantinya pita bergerak sendiri mengikuti path
+  `RIBBON_MOBILE` di `src/components/hero/ribbon-paths.ts`, pertama 0,5 detik setelah siap lalu
+  setiap 2 detik istirahat. Resolusi kanvas dibatasi 1,5x (desktop 2x).
+- **Hemat baterai**: animasi hanya berjalan selama ada yang bergerak. Setelah selesai, kanvas
+  dikosongkan dan yang tampil lagi gambar `<img>` biasa. Animasi berhenti saat hero di luar layar
+  atau tab tersembunyi, dan aman kalau konteks WebGL hilang.
+- **Cadangan**: kalau browser tidak punya WebGL, efek bakar digambar dengan kanvas 2D
+  (`src/components/hero/burn.ts`), tanpa jejak kursor. Kalau kanvas juga tidak ada, potret diam di
+  `photo.png`.
+- **Gerakan dikurangi**: tanpa bakar pembuka, jejak, dan pita; tombol menukar foto seketika.
+  **Tanpa JavaScript**: `photo.png` tampil sebagai gambar biasa dan tombolnya disembunyikan.
+- **Warna tepi bakar**: variabel `--ribbon-glow` / `--ribbon-burn` (bawaan `#ffd43b`) di
+  `src/components/hero/hero.css`, dibaca saat animasi berjalan.
+
+Tes: `tests/unit/portrait-gl.test.ts` (salinan matematika shader di CPU),
+`tests/unit/ribbon-paths.test.ts`, dan `tests/e2e/hero.spec.ts`.
+
 ## Mengganti foto hero
 
-Foto hero sekarang masih **siluet pengganti**. Foto yang sama dipakai di hero, animasi pembuka
-(terlihat lewat lubang huruf A), dan depan kartu lanyard. Untuk menggantinya, timpa dua file ini,
-tanpa mengubah kode:
+Foto hero hanya dipakai di hero (kartu lanyard memakai `public/about/card.jpg`). Untuk
+menggantinya, timpa file berikut, tanpa mengubah kode:
 
-- `public/hero/photo.png`: foto utama.
-- `public/hero/alt.png`: versi lain dari foto yang sama (misalnya efek krom/warna lain), yang
-  terlihat di tempat pita melintas.
+- `public/hero/photo.png`: foto utama (tema gelap).
+- `public/hero/photo-light.png`: foto utama untuk tema terang. Saat tema diganti, sumber foto
+  ditukar (`src/lib/hero-photo.ts`) dan teksturnya diunggah ulang ke WebGL.
+- `public/hero/alt.png`: versi lain dari foto yang sama (misalnya versi "aura"/krom), yang muncul
+  lewat efek bakar, jejak kursor, pita di HP, dan tombol "Mode aura".
 
 Syarat:
 
 - **PNG transparan** (latar dihapus), rasio **4:5** (contoh 1000 x 1250 px), badan menempel di
   tepi bawah.
-- `alt.png` harus **pose dan posisi yang sama persis** dengan `photo.png` (ukuran kanvas sama),
-  supaya pergantian di dalam pita tidak bergeser.
+- `alt.png` dan `photo-light.png` harus **pose dan posisi yang sama persis** dengan `photo.png`
+  (ukuran kanvas sama), supaya pergantian dan jejak kursor tidak bergeser.
 - Usahakan ukuran file di bawah ±300 KB (kompres dengan TinyPNG/Squoosh).
 
-Setelah foto asli dipasang, kurva pita mungkin perlu disetel agar melintas di wajah dan bahu
-dengan pas: ubah path di `src/components/hero/ribbon-paths.ts` (`RIBBON_DESKTOP` dan
-`RIBBON_MOBILE`, koordinat dalam bingkai 400 x 500). Jalankan `npm test` setelahnya; tes
-`ribbon-paths.test.ts` memastikan kedua bentuk path tetap bisa di-morph.
+Setiap `npm run dev` dan `npm run build` menjalankan `scripts/hero-images.mjs`, yang membuat salinan
+AVIF dan WebP selebar 480 dan 800 px (masing-masing paling besar ±70 KB) di
+`public/hero/generated/`. Folder itu tidak di-commit. Kalau salinannya tidak ada, halaman tetap
+memakai PNG.
+
+Pita di HP mengikuti path `RIBBON_MOBILE` di `src/components/hero/ribbon-paths.ts` (koordinat dalam
+bingkai 400 x 500). Kalau foto baru membuat pita tidak melintas di wajah dan bahu, setel path itu
+lalu jalankan `npm test` (`ribbon-paths.test.ts` memeriksa bentuk dan waktunya).
 
 ## Bagian yang muncul otomatis saat datanya ada
 
@@ -202,8 +284,8 @@ keahlian web development yang masih umum.
 
 - **Nama hero dua baris** `SYAHRIAL` / `ALFADIAZ`, dengan nama lengkap kecil di bawahnya
   (`src/components/hero/Hero.astro`).
-- **Warna pita** hero: kuning `#f2d21b`, biru `#1d6ad0`, biru tua `#0b2a5c`, tepi `#f7e34f`
-  (variabel `--ribbon-*` di `src/components/hero/hero.css`).
+- **Warna tepi bakar** potret hero: kuning `#ffd43b` (variabel `--ribbon-glow` dan `--ribbon-burn`
+  di `src/components/hero/hero.css`).
 - **Kata-kata `role`** di setiap proyek (`src/content/projects/*.md`), misalnya "Analisis, SQL,
   dan dasbor" atau "Proyek kelompok": pastikan sesuai peranmu yang sebenarnya.
 - Monogram ikon untuk teknologi tanpa logo di `simple-icons` (Excel, Power BI, SQL, Tableau, VS Code) di bagian Stack.
