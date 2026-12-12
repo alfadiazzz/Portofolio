@@ -230,3 +230,263 @@
     transform: none;
   }
 }
+
+/* ==========================================================================
+   HandReach layout & declarative 3-state visuals (`closed` | `opening` | `open`)
+   No time-based CSS transitions/animations on state changes — driven by logic agent.
+   ========================================================================== */
+
+.hand-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.contact-eyebrow {
+  margin-bottom: 0.35rem;
+}
+
+.contact-heading {
+  margin-top: 0;
+}
+
+.contact-form-slot {
+  min-width: 0;
+}
+
+.contact-form-slot .contact-form {
+  margin-bottom: 2.5rem;
+}
+
+/* Stage container: perspective enabled so mail-logo 3D rotation looks dimensional.
+   On mobile (<768px): compact stage below the heading, hand reaching up from the bottom edge. */
+.hand-stage {
+  position: relative;
+  width: min(100%, 20.5rem);
+  aspect-ratio: 640 / 500;
+  margin: 0.25rem auto 1.75rem;
+  perspective: 900px;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  user-select: none;
+}
+
+.hand-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hand-backdrop-svg,
+.hand-sparkles-svg,
+.hand-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hand-layer-back {
+  z-index: 1;
+}
+
+/* Mobile (<768px): orient the arm (+58deg clockwise) so the forearm reaches upward from the bottom
+   edge of the stage without touching the section heading above. Both closed & open SVGs share the
+   exact same transform-origin & box so switching states never jumps. */
+.hand-layer-arm {
+  z-index: 2;
+  transform-origin: 46% 56%;
+}
+
+.hand-svg {
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+
+/* Mail emblem button: positioned at the palm/grip center. */
+.mail-logo-btn {
+  position: absolute;
+  left: 48%;
+  top: 52%;
+  z-index: 3;
+  width: clamp(4.5rem, 22%, 7.75rem);
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  transform-style: preserve-3d;
+}
+
+.mail-logo-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 1rem;
+}
+
+.mail-logo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  -webkit-user-drag: none;
+}
+
+.hand-layer-front {
+  z-index: 4;
+}
+
+/* ---- State 1: CLOSED (grasping the mail emblem) ---- */
+[data-hand-section][data-state='closed'] .hand-closed,
+[data-hand-section]:not([data-state]) .hand-closed {
+  opacity: 1;
+  visibility: visible;
+}
+[data-hand-section][data-state='closed'] .hand-open,
+[data-hand-section]:not([data-state]) .hand-open,
+[data-hand-section][data-state='closed'] .hand-fingers,
+[data-hand-section]:not([data-state]) .hand-fingers {
+  opacity: 0;
+  visibility: hidden;
+}
+[data-hand-section][data-state='closed'] .hand-layer-arm,
+[data-hand-section]:not([data-state]) .hand-layer-arm {
+  transform: translate3d(0%, 20%, 0) rotate(58deg) scale(0.92);
+}
+[data-hand-section][data-state='closed'] .mail-logo-btn,
+[data-hand-section]:not([data-state]) .mail-logo-btn {
+  opacity: 0.52;
+  transform: translate(-50%, -50%) translate3d(-4%, 24%, -8px) scale(0.52) rotateX(20deg) rotateY(-24deg) rotateZ(-12deg);
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 35%, transparent));
+}
+[data-hand-section][data-state='closed'] .hand-layer-front,
+[data-hand-section]:not([data-state]) .hand-layer-front {
+  opacity: 0.16;
+  transform: scale(0.88);
+}
+[data-hand-section][data-state='closed'] .hand-orbit-inner,
+[data-hand-section]:not([data-state]) .hand-orbit-inner {
+  opacity: 0.25;
+}
+
+/* ---- State 2: OPENING (unclenching, emblem emerging from palm) ---- */
+[data-hand-section][data-state='opening'] .hand-closed {
+  opacity: 0;
+  visibility: hidden;
+}
+[data-hand-section][data-state='opening'] .hand-open {
+  opacity: 1;
+  visibility: visible;
+}
+[data-hand-section][data-state='opening'] .hand-fingers {
+  opacity: 0.82;
+  visibility: visible;
+}
+[data-hand-section][data-state='opening'] .hand-layer-arm {
+  transform: translate3d(0%, 17%, 0) rotate(58deg) scale(0.94);
+}
+[data-hand-section][data-state='opening'] .mail-logo-btn {
+  opacity: 0.86;
+  transform: translate(-50%, -50%) translate3d(-2%, -38%, 16px) scale(0.82) rotateX(14deg) rotateY(-10deg) rotateZ(-4deg);
+  filter: drop-shadow(0 10px 22px color-mix(in srgb, var(--accent) 42%, transparent));
+}
+[data-hand-section][data-state='opening'] .hand-layer-front {
+  opacity: 0.62;
+  transform: scale(0.95);
+}
+[data-hand-section][data-state='opening'] .hand-orbit-inner {
+  opacity: 0.65;
+}
+
+/* ---- State 3: OPEN (open palm offering, mail emblem levitating & rotated 3D above palm) ---- */
+[data-hand-section][data-state='open'] .hand-closed,
+[data-hand-section][data-state='open'] .hand-fingers {
+  opacity: 0;
+  visibility: hidden;
+}
+[data-hand-section][data-state='open'] .hand-open {
+  opacity: 1;
+  visibility: visible;
+}
+[data-hand-section][data-state='open'] .hand-layer-arm {
+  transform: translate3d(0%, 14%, 0) rotate(58deg) scale(0.96);
+}
+[data-hand-section][data-state='open'] .mail-logo-btn {
+  opacity: 1;
+  transform: translate(-50%, -50%) translate3d(0%, -104%, 36px) scale(1.04) rotateX(10deg) rotateY(18deg) rotateZ(3deg);
+  filter:
+    drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55))
+    drop-shadow(0 0 26px color-mix(in srgb, var(--accent) 48%, transparent));
+}
+[data-hand-section][data-state='open'] .hand-layer-front {
+  opacity: 1;
+  transform: scale(1);
+}
+[data-hand-section][data-state='open'] .hand-orbit-inner {
+  opacity: 1;
+}
+
+/* Light-theme subtle contrast adjustment so the obsidian sculptural hand stays crisp on #f1f1ee */
+[data-theme='light'] .hand-layer-arm {
+  filter: drop-shadow(0 18px 32px rgba(17, 17, 16, 0.18));
+}
+[data-theme='light'] .hand-sparkles-svg path,
+[data-theme='light'] .hand-sparkles-svg circle {
+  filter: drop-shadow(0 0 4px rgba(63, 90, 0, 0.35));
+}
+
+/* Desktop (>=768px): 2-column layout — heading + form on left, large reaching hand on right, CTA full-width below */
+@media (min-width: 768px) {
+  .hand-section {
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+    column-gap: clamp(1.5rem, 3.5vw, 3.5rem);
+  }
+  .contact-eyebrow,
+  .contact-heading,
+  .contact-form-slot {
+    grid-column: 1;
+  }
+  .hand-stage {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: center;
+    width: 100%;
+    max-width: 36rem;
+    aspect-ratio: 640 / 520;
+    margin: 0 0 0 auto;
+    overflow: visible;
+  }
+  .hand-section > .cta {
+    grid-column: 1 / -1;
+  }
+  .mail-logo-btn {
+    left: 39.5%;
+    top: 49%;
+    width: clamp(4.75rem, 21%, 7.75rem);
+  }
+
+  /* On desktop, the hand reaches naturally from the right/bottom-right toward the form/visitor */
+  [data-hand-section][data-state='closed'] .hand-layer-arm,
+  [data-hand-section]:not([data-state]) .hand-layer-arm {
+    transform: translate3d(5%, 7%, 0) scale(0.96);
+  }
+  [data-hand-section][data-state='opening'] .hand-layer-arm {
+    transform: translate3d(2%, 3%, 0) scale(0.98);
+  }
+  [data-hand-section][data-state='open'] .hand-layer-arm {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  [data-hand-section][data-state='closed'] .mail-logo-btn,
+  [data-hand-section]:not([data-state]) .mail-logo-btn {
+    transform: translate(-50%, -50%) translate3d(8%, 12%, -8px) scale(0.56) rotateX(20deg) rotateY(-26deg) rotateZ(-15deg);
+  }
+  [data-hand-section][data-state='opening'] .mail-logo-btn {
+    transform: translate(-50%, -50%) translate3d(0%, -48%, 18px) scale(0.84) rotateX(14deg) rotateY(-10deg) rotateZ(-4deg);
+  }
+  [data-hand-section][data-state='open'] .mail-logo-btn {
+    transform: translate(-50%, -50%) translate3d(-4%, -112%, 40px) scale(1.08) rotateX(10deg) rotateY(18deg) rotateZ(2deg);
+  }
+}

@@ -1,0 +1,220 @@
+---
+import { eyebrow } from '../../lib/eyebrow';
+import { t, splitEmphasis, type Locale } from '../../lib/i18n';
+import { social } from '../../config';
+import { getContactMode } from '../../lib/contact';
+import Contact from './Contact';
+import '../sections/sections.css';
+import './contact.css';
+
+export type HandState = 'closed' | 'opening' | 'open';
+
+export interface Props {
+  locale: Locale;
+  index: number;
+  /** Visual state controlled by the logic layer (`closed` | `opening` | `open`). */
+  state?: HandState;
+}
+
+const { locale, index, state = 'closed' } = Astro.props;
+const key = import.meta.env.PUBLIC_WEB3FORMS_KEY as string | undefined;
+const mode = getContactMode(key, social.email);
+// No-JS fallback for Web3Forms' redirect; the island swaps in the live page URL when hydrated.
+const redirectUrl = new URL(`${Astro.url.pathname}#contact`, Astro.site ?? Astro.url).href;
+const eyebrowText = eyebrow(index, t(locale, 'nav.contact'));
+const links = [
+  { kind: t(locale, 'contact.github'), text: social.githubName, href: social.github },
+  social.linkedin && { kind: t(locale, 'contact.linkedin'), text: social.linkedinName, href: social.linkedin },
+  social.instagram && { kind: t(locale, 'contact.instagram'), text: social.instagramName, href: social.instagram },
+].filter(Boolean) as { kind: string; text?: string; href: string }[];
+---
+
+<section
+  id="contact"
+  class="sec contact hand-section"
+  aria-labelledby="contact-heading"
+  data-hand-section
+  data-state={state}
+>
+  <div class="contact-sky" aria-hidden="true"><canvas class="contact-stars" data-contact-stars></canvas></div>
+
+  <p class="eyebrow contact-eyebrow">{eyebrowText}</p>
+  <h2 id="contact-heading" class="sec-heading contact-heading">
+    {splitEmphasis(t(locale, 'heading.contact')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}
+  </h2>
+
+  <div data-hand-stage class="hand-stage">
+    <div data-hand-layer="back" class="hand-layer hand-layer-back" aria-hidden="true">
+      <svg class="hand-backdrop-svg" viewBox="0 0 640 520" fill="none">
+        <defs>
+          <radialGradient id="hb-nebula" cx="252" cy="228" r="210" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#d6ff3f" stop-opacity="0.18" />
+            <stop offset="45%" stop-color="#6e85b7" stop-opacity="0.12" />
+            <stop offset="100%" stop-color="#0a0a0a" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="252" cy="228" r="210" fill="url(#hb-nebula)" />
+        <ellipse
+          class="hand-orbit hand-orbit-outer"
+          cx="248"
+          cy="242"
+          rx="148"
+          ry="52"
+          transform="rotate(-14 248 242)"
+          stroke="#f2f0ea"
+          stroke-opacity="0.12"
+          stroke-width="1"
+          stroke-dasharray="3 7"
+        />
+        <ellipse
+          class="hand-orbit hand-orbit-inner"
+          cx="248"
+          cy="214"
+          rx="96"
+          ry="32"
+          transform="rotate(-14 248 214)"
+          stroke="#d6ff3f"
+          stroke-opacity="0.28"
+          stroke-width="1.1"
+        />
+        <!-- Static constellation points behind the hand -->
+        <circle cx="118" cy="108" r="1.4" fill="#f2f0ea" fill-opacity="0.55" />
+        <circle cx="176" cy="74" r="1.1" fill="#d6ff3f" fill-opacity="0.7" />
+        <circle cx="336" cy="88" r="1.5" fill="#f2f0ea" fill-opacity="0.45" />
+        <circle cx="418" cy="146" r="1.2" fill="#f2f0ea" fill-opacity="0.38" />
+        <circle cx="92" cy="226" r="1.1" fill="#f2f0ea" fill-opacity="0.4" />
+        <circle cx="388" cy="212" r="1.3" fill="#d6ff3f" fill-opacity="0.55" />
+        <circle cx="144" cy="368" r="1.2" fill="#f2f0ea" fill-opacity="0.35" />
+      </svg>
+    </div>
+
+    <div data-hand-layer="arm" class="hand-layer hand-layer-arm" aria-hidden="true">
+      <img
+        class="hand-svg hand-closed"
+        data-hand-closed
+        src="/contact/hand-closed.svg"
+        alt=""
+        width="640"
+        height="520"
+        loading="lazy"
+        decoding="async"
+      />
+      <img
+        class="hand-svg hand-open"
+        data-hand-open
+        src="/contact/hand-open.svg"
+        alt=""
+        width="640"
+        height="520"
+        loading="lazy"
+        decoding="async"
+      />
+      <img
+        class="hand-svg hand-fingers"
+        data-hand-fingers
+        src="/contact/hand-fingers.svg"
+        alt=""
+        width="640"
+        height="520"
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+
+    <button
+      type="button"
+      class="mail-logo-btn"
+      data-mail-logo
+      aria-label={t(locale, 'contact.mailAria')}
+    >
+      <img
+        class="mail-logo-img"
+        src="/contact/mail-logo.svg"
+        alt=""
+        width="160"
+        height="160"
+        loading="lazy"
+        decoding="async"
+      />
+    </button>
+
+    <div data-hand-layer="front" class="hand-layer hand-layer-front" aria-hidden="true">
+      <svg class="hand-sparkles-svg" viewBox="0 0 640 520" fill="none">
+        <!-- Crisp 4-point sparkles & floating lime motes in front of the palm/envelope -->
+        <path
+          d="M172 114 L175 123 L184 126 L175 129 L172 138 L169 129 L160 126 L169 123 Z"
+          fill="#d6ff3f"
+          fill-opacity="0.9"
+        />
+        <path
+          d="M324 102 L326 108 L332 110 L326 112 L324 118 L322 112 L316 110 L322 108 Z"
+          fill="#f2f0ea"
+          fill-opacity="0.82"
+        />
+        <path
+          d="M312 184 L313.8 189.2 L319 191 L313.8 192.8 L312 198 L310.2 192.8 L305 191 L310.2 189.2 Z"
+          fill="#d6ff3f"
+          fill-opacity="0.75"
+        />
+        <circle cx="204" cy="176" r="2.2" fill="#d6ff3f" fill-opacity="0.8" />
+        <circle cx="288" cy="146" r="1.8" fill="#d6ff3f" fill-opacity="0.65" />
+        <circle cx="232" cy="92" r="1.6" fill="#f2f0ea" fill-opacity="0.7" />
+        <path
+          d="M192 222 C226 234 268 232 302 216"
+          stroke="#d6ff3f"
+          stroke-opacity="0.45"
+          stroke-width="1.2"
+          stroke-linecap="round"
+          stroke-dasharray="2 6"
+        />
+      </svg>
+    </div>
+  </div>
+
+  <div data-contact-form-slot class="contact-form-slot">
+    {mode === 'form' && <Contact client:visible locale={locale} accessKey={key!.trim()} redirectUrl={redirectUrl} />}
+  </div>
+
+  <div class="cta">
+    <p class="eyebrow cta-ready">{t(locale, 'contact.ready')}</p>
+    <p class="cta-heading">{splitEmphasis(t(locale, 'contact.cta')).map((p) => (p.em ? <em>{p.text}</em> : p.text))}</p>
+    <div class="cta-card-wrap" aria-hidden="true">
+      <div class="cta-card" data-tilt-card>
+        <div class="cta-card-top">
+          <span class="cta-card-logo">A</span>
+          <span class="cta-card-status"><span class="cta-card-dot"></span>{t(locale, 'contact.ready')}</span>
+        </div>
+        <p class="cta-card-name">{t(locale, 'hero.fullname')}</p>
+        <p class="cta-card-role">{t(locale, 'hero.role')}</p>
+        {social.email && <p class="cta-card-mail">{social.email}</p>}
+      </div>
+    </div>
+    <div class="cta-actions">
+      {
+        social.email && (
+          <a class={mode === 'mailto' ? 'btn-primary' : 'btn-link'} href={`mailto:${social.email}`}>
+            {mode === 'mailto' ? t(locale, 'contact.emailBtn') : social.email}
+          </a>
+        )
+      }
+      <ul class="cta-links" aria-label={t(locale, 'contact.social')}>
+        {
+          links.map((l) => (
+            <li>
+              <a href={l.href} rel="noopener noreferrer" target="_blank">
+                {l.text ? (
+                  <>
+                    <span class="cta-link-kind">{l.kind}</span> {l.text}
+                  </>
+                ) : (
+                  l.kind
+                )}{' '}
+                ↗
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>

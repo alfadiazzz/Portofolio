@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" fill="none">
+  <defs>
+    <linearGradient id="hc-arm" x1="620" y1="480" x2="340" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#090b0f" />
+      <stop offset="55%" stop-color="#131720" />
+      <stop offset="100%" stop-color="#1c212e" />
+    </linearGradient>
+    <linearGradient id="hc-dorsal" x1="215" y1="205" x2="375" y2="385" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#272e3f" />
+      <stop offset="50%" stop-color="#181c27" />
+      <stop offset="100%" stop-color="#0f1219" />
+    </linearGradient>
+    <linearGradient id="hc-phalanx-top" x1="200" y1="195" x2="310" y2="290" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2f374b" />
+      <stop offset="100%" stop-color="#181d28" />
+    </linearGradient>
+    <linearGradient id="hc-phalanx-mid" x1="185" y1="245" x2="295" y2="355" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#252b3b" />
+      <stop offset="100%" stop-color="#12151e" />
+    </linearGradient>
+    <radialGradient id="hc-grip-glow" cx="264" cy="264" r="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d6ff3f" stop-opacity="0.58" />
+      <stop offset="45%" stop-color="#d6ff3f" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#d6ff3f" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="hc-rim" x1="190" y1="190" x2="560" y2="430" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f2f0ea" stop-opacity="0.65" />
+      <stop offset="55%" stop-color="#f2f0ea" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#f2f0ea" stop-opacity="0.05" />
+    </linearGradient>
+  </defs>
+
+  <!-- Shared forearm & wrist anchor: upper wrist (386,304), lower wrist (354,386) -->
+  <g id="forearm">
+    <path
+      d="M640 406 C562 372 468 334 386 304 L354 386 C444 426 544 474 640 516 Z"
+      fill="url(#hc-arm)"
+    />
+    <!-- Subtle forearm tendon & facet shading -->
+    <path
+      d="M640 452 C552 414 462 374 374 340 L354 386 C444 426 544 474 640 516 Z"
+      fill="#090b10"
+      fill-opacity="0.55"
+    />
+    <path
+      d="M640 406 C562 372 468 334 386 304"
+      stroke="url(#hc-rim)"
+      stroke-width="1.6"
+      stroke-linecap="round"
+    />
+    <path
+      d="M354 386 C444 426 544 474 640 516"
+      stroke="#f2f0ea"
+      stroke-opacity="0.14"
+      stroke-width="1.4"
+      stroke-linecap="round"
+    />
+    <!-- Architectural wrist cuff & lime telemetry line -->
+    <path d="M402 310 L370 393" stroke="#f2f0ea" stroke-opacity="0.16" stroke-width="1.15" />
+    <path d="M466 334 C454 362 442 392 432 422" stroke="#f2f0ea" stroke-opacity="0.22" stroke-width="1.25" />
+    <path
+      d="M622 440 C556 411 494 384 446 364"
+      stroke="#d6ff3f"
+      stroke-opacity="0.55"
+      stroke-width="1.4"
+      stroke-linecap="round"
+      stroke-dasharray="4 6"
+    />
+    <circle cx="446" cy="364" r="2.8" fill="#d6ff3f" />
+  </g>
+
+  <!-- Closed fist palm & heel anchored seamlessly to (386,304) and (354,386) -->
+  <g id="closed-palm">
+    <path
+      d="M386 304 C366 294 348 266 326 232 C310 208 286 198 258 202 L206 324 C216 358 250 378 294 383 C320 386 338 384 354 386 Z"
+      fill="url(#hc-dorsal)"
+    />
+    <!-- Lower hypothenar shadow facet -->
+    <path
+      d="M206 324 C228 344 266 356 312 358 C334 359 348 368 354 386 C338 384 320 386 294 383 C250 378 216 358 206 324 Z"
+      fill="#0a0c12"
+      fill-opacity="0.6"
+    />
+    <path
+      d="M386 304 C366 294 348 266 326 232 C310 208 286 198 258 202"
+      stroke="url(#hc-rim)"
+      stroke-width="1.55"
+      stroke-linecap="round"
+    />
+    <path
+      d="M206 324 C216 358 250 378 294 383 C320 386 338 384 354 386"
+      stroke="#f2f0ea"
+      stroke-opacity="0.24"
+      stroke-width="1.45"
+      stroke-linecap="round"
+    />
+
+    <!-- Escaping lime core light from inside the closed grip -->
+    <ellipse cx="264" cy="268" rx="74" ry="66" fill="url(#hc-grip-glow)" />
+  </g>
+
+  <!-- Sculpted articulated curled fingers (4 bent phalanx chains + thumb lock) -->
+  <g id="curled-phalanges">
+    <!-- Pinky finger (lowest tucked phalanx) -->
+    <path
+      d="M210 306 L190 316 C182 321 181 332 188 339 L208 352 C220 359 238 356 250 344 L258 332 C246 316 228 308 210 306 Z"
+      fill="url(#hc-phalanx-mid)"
+      stroke="#f2f0ea"
+      stroke-opacity="0.34"
+      stroke-width="1.3"
+      stroke-linejoin="round"
+    />
+    <!-- Ring finger (bent PIP & DIP knuckles) -->
+    <path
+      d="M220 274 L190 286 C181 291 180 303 188 311 L212 325 C226 333 246 329 260 315 L270 298 C256 282 238 275 220 274 Z"
+      fill="url(#hc-phalanx-mid)"
+      stroke="#f2f0ea"
+      stroke-opacity="0.42"
+      stroke-width="1.38"
+      stroke-linejoin="round"
+    />
+    <!-- Middle finger -->
+    <path
+      d="M236 240 L198 254 C188 259 187 272 196 281 L222 296 C238 304 260 299 274 283 L284 264 C270 247 254 240 236 240 Z"
+      fill="url(#hc-phalanx-top)"
+      stroke="#f2f0ea"
+      stroke-opacity="0.5"
+      stroke-width="1.45"
+      stroke-linejoin="round"
+    />
+    <!-- Index finger (top curved arch enclosing the grip) -->
+    <path
+      d="M286 202 L238 206 C222 208 208 219 206 233 C204 247 215 259 232 264 L268 268 C286 268 302 255 306 238 C310 220 300 205 286 202 Z"
+      fill="url(#hc-phalanx-top)"
+      stroke="url(#hc-rim)"
+      stroke-width="1.55"
+      stroke-linejoin="round"
+    />
+    <!-- Knuckle joint crease lines -->
+    <path d="M234 212 L228 248" stroke="#f2f0ea" stroke-opacity="0.22" stroke-width="1.15" stroke-linecap="round" />
+    <path d="M214 256 L210 282" stroke="#f2f0ea" stroke-opacity="0.18" stroke-width="1.1" stroke-linecap="round" />
+    <path d="M204 288 L201 312" stroke="#f2f0ea" stroke-opacity="0.16" stroke-width="1.05" stroke-linecap="round" />
+
+    <!-- Thumb locking diagonally across the curled fingers (thenar base -> IP joint -> thumb pad) -->
+    <path
+      d="M352 332 C346 302 330 274 304 260 L264 252 C246 250 234 261 236 275 C238 289 253 298 274 302 L304 308 C318 318 330 334 342 350 Z"
+      fill="url(#hc-dorsal)"
+      stroke="#f2f0ea"
+      stroke-opacity="0.62"
+      stroke-width="1.55"
+      stroke-linejoin="round"
+    />
+    <!-- Thumb nail & IP joint detail -->
+    <path
+      d="M244 264 C252 261 260 264 262 272 C263 279 256 284 247 282"
+      stroke="#f2f0ea"
+      stroke-opacity="0.32"
+      stroke-width="1.1"
+      stroke-linecap="round"
+    />
+    <path d="M298 264 L292 296" stroke="#f2f0ea" stroke-opacity="0.18" stroke-width="1.1" stroke-linecap="round" />
+
+    <!-- Glowing lime light seams escaping between fingers -->
+    <path
+      d="M236 258 C256 250 280 252 298 262"
+      stroke="#d6ff3f"
+      stroke-opacity="0.88"
+      stroke-width="1.7"
+      stroke-linecap="round"
+    />
+    <path
+      d="M218 292 C236 298 256 298 274 290"
+      stroke="#d6ff3f"
+      stroke-opacity="0.55"
+      stroke-width="1.35"
+      stroke-linecap="round"
+    />
+    <path
+      d="M206 324 C224 330 242 329 256 322"
+      stroke="#d6ff3f"
+      stroke-opacity="0.35"
+      stroke-width="1.2"
+      stroke-linecap="round"
+    />
+  </g>
+</svg>

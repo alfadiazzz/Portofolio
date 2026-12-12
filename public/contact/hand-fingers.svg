@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" fill="none">
+  <defs>
+    <linearGradient id="hf-shade" x1="140" y1="170" x2="320" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2c3448" />
+      <stop offset="100%" stop-color="#141822" />
+    </linearGradient>
+  </defs>
+  <!-- Articulated intermediate half-unfurled fingers aligned to the 640x520 hand frame -->
+  <g id="finger-pinky">
+    <path
+      d="M232 334 C202 326 176 312 156 292 C149 285 156 275 165 280 C186 292 210 306 240 316 Z"
+      fill="url(#hf-shade)"
+      stroke="#f2f0ea"
+      stroke-opacity="0.36"
+      stroke-width="1.28"
+      stroke-linejoin="round"
+    />
+  </g>
+  <g id="finger-ring">
+    <path
+      d="M234 306 C198 292 168 272 146 246 C139 238 147 227 157 234 C180 250 210 270 244 286 Z"
+      fill="url(#hf-shade)"
+      stroke="#f2f0ea"
+      stroke-opacity="0.44"
+      stroke-width="1.35"
+      stroke-linejoin="round"
+    />
+  </g>
+  <g id="finger-middle">
+    <path
+      d="M244 280 C210 260 180 234 158 204 C151 195 160 184 170 192 C194 210 222 236 256 258 Z"
+      fill="url(#hf-shade)"
+      stroke="#f2f0ea"
+      stroke-opacity="0.52"
+      stroke-width="1.4"
+      stroke-linejoin="round"
+    />
+  </g>
+  <g id="finger-index">
+    <path
+      d="M262 256 C232 232 206 204 188 174 C182 164 193 155 203 164 C224 184 250 210 278 238 Z"
+      fill="url(#hf-shade)"
+      stroke="#d6ff3f"
+      stroke-opacity="0.68"
+      stroke-width="1.48"
+      stroke-linejoin="round"
+    />
+  </g>
+  <g id="finger-thumb">
+    <path
+      d="M352 332 C342 300 326 268 310 240 C304 230 316 222 324 232 C342 252 356 282 370 308"
+      fill="url(#hf-shade)"
+      stroke="#f2f0ea"
+      stroke-opacity="0.58"
+      stroke-width="1.52"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </g>
+</svg>
