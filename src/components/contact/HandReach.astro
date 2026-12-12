@@ -7,20 +7,24 @@ import Contact from './Contact';
 import '../sections/sections.css';
 import './contact.css';
 
-export type HandState = 'closed' | 'opening' | 'open';
+export type HandState = 'closed' | 'open';
+export type EnvelopeState = 'closed' | 'flap-open' | 'letter-out';
 
 export interface Props {
   locale: Locale;
   index: number;
-  /** Visual state controlled by the logic layer (`closed` | `opening` | `open`). */
+  /** Hand pose, set by the logic layer: `closed` (envelope in the grip) | `open` (envelope floats over the palm). */
   state?: HandState;
+  /** Envelope pose, set by the logic layer: `closed` | `flap-open` | `letter-out` (the letter is the form, centred on screen). */
+  envelopeState?: EnvelopeState;
 }
 
-const { locale, index, state = 'closed' } = Astro.props;
+const { locale, index, state = 'closed', envelopeState = 'closed' } = Astro.props;
 const key = import.meta.env.PUBLIC_WEB3FORMS_KEY as string | undefined;
 const mode = getContactMode(key, social.email);
 // No-JS fallback for Web3Forms' redirect; the island swaps in the live page URL when hydrated.
 const redirectUrl = new URL(`${Astro.url.pathname}#contact`, Astro.site ?? Astro.url).href;
+const sendingText = JSON.stringify(t(locale, 'form.sending'));
 const eyebrowText = eyebrow(index, t(locale, 'nav.contact'));
 const links = [
   { kind: t(locale, 'contact.github'), text: social.githubName, href: social.github },
@@ -47,20 +51,20 @@ const links = [
     <div data-hand-layer="back" class="hand-layer hand-layer-back" aria-hidden="true">
       <svg class="hand-backdrop-svg" viewBox="0 0 640 520" fill="none">
         <defs>
-          <radialGradient id="hb-nebula" cx="252" cy="228" r="210" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#d6ff3f" stop-opacity="0.18" />
+          <radialGradient id="hb-nebula" cx="324" cy="214" r="220" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#d6ff3f" stop-opacity="0.16" />
             <stop offset="45%" stop-color="#6e85b7" stop-opacity="0.12" />
             <stop offset="100%" stop-color="#0a0a0a" stop-opacity="0" />
           </radialGradient>
         </defs>
-        <circle cx="252" cy="228" r="210" fill="url(#hb-nebula)" />
+        <circle cx="324" cy="214" r="220" fill="url(#hb-nebula)" />
         <ellipse
           class="hand-orbit hand-orbit-outer"
-          cx="248"
-          cy="242"
-          rx="148"
-          ry="52"
-          transform="rotate(-14 248 242)"
+          cx="326"
+          cy="176"
+          rx="176"
+          ry="58"
+          transform="rotate(-10 326 176)"
           stroke="#f2f0ea"
           stroke-opacity="0.12"
           stroke-width="1"
@@ -68,112 +72,77 @@ const links = [
         />
         <ellipse
           class="hand-orbit hand-orbit-inner"
-          cx="248"
-          cy="214"
-          rx="96"
-          ry="32"
-          transform="rotate(-14 248 214)"
+          cx="326"
+          cy="168"
+          rx="128"
+          ry="38"
+          transform="rotate(-10 326 168)"
           stroke="#d6ff3f"
           stroke-opacity="0.28"
           stroke-width="1.1"
         />
-        <!-- Static constellation points behind the hand -->
+        <!-- Static constellation points around the hand -->
         <circle cx="118" cy="108" r="1.4" fill="#f2f0ea" fill-opacity="0.55" />
-        <circle cx="176" cy="74" r="1.1" fill="#d6ff3f" fill-opacity="0.7" />
-        <circle cx="336" cy="88" r="1.5" fill="#f2f0ea" fill-opacity="0.45" />
-        <circle cx="418" cy="146" r="1.2" fill="#f2f0ea" fill-opacity="0.38" />
-        <circle cx="92" cy="226" r="1.1" fill="#f2f0ea" fill-opacity="0.4" />
-        <circle cx="388" cy="212" r="1.3" fill="#d6ff3f" fill-opacity="0.55" />
-        <circle cx="144" cy="368" r="1.2" fill="#f2f0ea" fill-opacity="0.35" />
+        <circle cx="176" cy="62" r="1.1" fill="#d6ff3f" fill-opacity="0.7" />
+        <circle cx="462" cy="70" r="1.5" fill="#f2f0ea" fill-opacity="0.45" />
+        <circle cx="548" cy="160" r="1.2" fill="#f2f0ea" fill-opacity="0.38" />
+        <circle cx="76" cy="300" r="1.1" fill="#f2f0ea" fill-opacity="0.4" />
+        <circle cx="560" cy="268" r="1.3" fill="#d6ff3f" fill-opacity="0.55" />
+        <circle cx="132" cy="430" r="1.2" fill="#f2f0ea" fill-opacity="0.35" />
+        <circle cx="520" cy="430" r="1.1" fill="#f2f0ea" fill-opacity="0.35" />
       </svg>
     </div>
 
     <div data-hand-layer="arm" class="hand-layer hand-layer-arm" aria-hidden="true">
-      <img
-        class="hand-svg hand-closed"
-        data-hand-closed
-        src="/contact/hand-closed.svg"
-        alt=""
-        width="640"
-        height="520"
-        loading="lazy"
-        decoding="async"
-      />
-      <img
-        class="hand-svg hand-open"
-        data-hand-open
-        src="/contact/hand-open.svg"
-        alt=""
-        width="640"
-        height="520"
-        loading="lazy"
-        decoding="async"
-      />
-      <img
-        class="hand-svg hand-fingers"
-        data-hand-fingers
-        src="/contact/hand-fingers.svg"
-        alt=""
-        width="640"
-        height="520"
-        loading="lazy"
-        decoding="async"
-      />
+      <img class="hand-svg hand-closed" data-hand-closed src="/contact/hand-closed.svg" alt="" width="640" height="520" loading="lazy" decoding="async" />
+      <img class="hand-svg hand-open" data-hand-open src="/contact/hand-open.svg" alt="" width="640" height="520" loading="lazy" decoding="async" />
+      <img class="hand-svg hand-fingers" data-hand-fingers src="/contact/hand-fingers.svg" alt="" width="640" height="520" loading="lazy" decoding="async" />
     </div>
 
-    <button
-      type="button"
-      class="mail-logo-btn"
-      data-mail-logo
-      aria-label={t(locale, 'contact.mailAria')}
-    >
-      <img
-        class="mail-logo-img"
-        src="/contact/mail-logo.svg"
-        alt=""
-        width="160"
-        height="160"
-        loading="lazy"
-        decoding="async"
-      />
-    </button>
+    <div class="envelope" data-envelope data-envelope-state={envelopeState}>
+      <img class="env-img env-back" data-envelope-back src="/contact/envelope-back.svg" alt="" width="240" height="160" aria-hidden="true" loading="lazy" decoding="async" />
+      <div class="letter" id="contact-letter" data-letter style={`--letter-sending: ${sendingText}`}>
+        <div class="letter-head">
+          <span class="letter-to"><span class="letter-dot" aria-hidden="true"></span>{t(locale, 'contact.letterTo')}</span>
+          <button type="button" class="letter-close" data-letter-close aria-label={t(locale, 'contact.letterClose')}>
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+        <div class="letter-body" data-contact-form-slot>
+          {
+            mode === 'form' ? (
+              <Contact client:visible locale={locale} accessKey={key!.trim()} redirectUrl={redirectUrl} />
+            ) : (
+              social.email && (
+                <p class="letter-mail">
+                  {t(locale, 'contact.letterEmail')} <span class="letter-mail-address">{social.email}</span>
+                </p>
+              )
+            )
+          }
+        </div>
+      </div>
+      <img class="env-img env-front" data-envelope-front src="/contact/envelope-front.svg" alt="" width="240" height="160" aria-hidden="true" loading="lazy" decoding="async" />
+      <img class="env-img env-flap" data-envelope-flap src="/contact/envelope-flap.svg" alt="" width="240" height="100" aria-hidden="true" loading="lazy" decoding="async" />
+    </div>
 
     <div data-hand-layer="front" class="hand-layer hand-layer-front" aria-hidden="true">
       <svg class="hand-sparkles-svg" viewBox="0 0 640 520" fill="none">
-        <!-- Crisp 4-point sparkles & floating lime motes in front of the palm/envelope -->
-        <path
-          d="M172 114 L175 123 L184 126 L175 129 L172 138 L169 129 L160 126 L169 123 Z"
-          fill="#d6ff3f"
-          fill-opacity="0.9"
-        />
-        <path
-          d="M324 102 L326 108 L332 110 L326 112 L324 118 L322 112 L316 110 L322 108 Z"
-          fill="#f2f0ea"
-          fill-opacity="0.82"
-        />
-        <path
-          d="M312 184 L313.8 189.2 L319 191 L313.8 192.8 L312 198 L310.2 192.8 L305 191 L310.2 189.2 Z"
-          fill="#d6ff3f"
-          fill-opacity="0.75"
-        />
-        <circle cx="204" cy="176" r="2.2" fill="#d6ff3f" fill-opacity="0.8" />
-        <circle cx="288" cy="146" r="1.8" fill="#d6ff3f" fill-opacity="0.65" />
-        <circle cx="232" cy="92" r="1.6" fill="#f2f0ea" fill-opacity="0.7" />
-        <path
-          d="M192 222 C226 234 268 232 302 216"
-          stroke="#d6ff3f"
-          stroke-opacity="0.45"
-          stroke-width="1.2"
-          stroke-linecap="round"
-          stroke-dasharray="2 6"
-        />
+        <!-- Crisp 4-point sparkles & floating lime motes around the envelope -->
+        <path d="M166 104 L169 113 L178 116 L169 119 L166 128 L163 119 L154 116 L163 113 Z" fill="#d6ff3f" fill-opacity="0.9" />
+        <path d="M486 92 L488 98 L494 100 L488 102 L486 108 L484 102 L478 100 L484 98 Z" fill="#f2f0ea" fill-opacity="0.82" />
+        <path d="M452 214 L453.8 219.2 L459 221 L453.8 222.8 L452 228 L450.2 222.8 L445 221 L450.2 219.2 Z" fill="#d6ff3f" fill-opacity="0.75" />
+        <circle cx="196" cy="196" r="2.2" fill="#d6ff3f" fill-opacity="0.8" />
+        <circle cx="440" cy="146" r="1.8" fill="#d6ff3f" fill-opacity="0.65" />
+        <circle cx="236" cy="70" r="1.6" fill="#f2f0ea" fill-opacity="0.7" />
+        <path d="M206 232 C250 248 400 248 442 230" stroke="#d6ff3f" stroke-opacity="0.4" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="2 6" />
       </svg>
     </div>
   </div>
 
-  <div data-contact-form-slot class="contact-form-slot">
-    {mode === 'form' && <Contact client:visible locale={locale} accessKey={key!.trim()} redirectUrl={redirectUrl} />}
-  </div>
+  <button type="button" class="btn-primary btn-send" data-send-message aria-controls="contact-letter">
+    {t(locale, 'form.send')}
+  </button>
 
   <div class="cta">
     <p class="eyebrow cta-ready">{t(locale, 'contact.ready')}</p>

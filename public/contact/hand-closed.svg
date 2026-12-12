@@ -1,186 +1,71 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" fill="none">
+  <!-- HandReach closed (grip): palm up, reaching toward the visitor (foreshortened), thumb to the left,
+       fingers curling toward the camera. Shared wrist: forearm enters at bottom centre (x 266-374 at y 520). -->
   <defs>
-    <linearGradient id="hc-arm" x1="620" y1="480" x2="340" y2="310" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#090b0f" />
-      <stop offset="55%" stop-color="#131720" />
-      <stop offset="100%" stop-color="#1c212e" />
+    <linearGradient id="hc-arm" x1="320" y1="520" x2="320" y2="350" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#090b0f" /><stop offset="60%" stop-color="#121620" /><stop offset="100%" stop-color="#1a1f2b" />
     </linearGradient>
-    <linearGradient id="hc-dorsal" x1="215" y1="205" x2="375" y2="385" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#272e3f" />
-      <stop offset="50%" stop-color="#181c27" />
-      <stop offset="100%" stop-color="#0f1219" />
+    <linearGradient id="hc-palm" x1="250" y1="236" x2="430" y2="336" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2a3243" /><stop offset="55%" stop-color="#191d29" /><stop offset="100%" stop-color="#10131b" />
     </linearGradient>
-    <linearGradient id="hc-phalanx-top" x1="200" y1="195" x2="310" y2="290" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2f374b" />
-      <stop offset="100%" stop-color="#181d28" />
+    <linearGradient id="hc-digit" x1="0" y1="310" x2="0" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#151925" /><stop offset="45%" stop-color="#1f2432" /><stop offset="100%" stop-color="#11141c" />
     </linearGradient>
-    <linearGradient id="hc-phalanx-mid" x1="185" y1="245" x2="295" y2="355" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#252b3b" />
-      <stop offset="100%" stop-color="#12151e" />
+    <linearGradient id="hc-thumb" x1="250" y1="270" x2="100" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1c2130" /><stop offset="100%" stop-color="#2b3346" />
     </linearGradient>
-    <radialGradient id="hc-grip-glow" cx="264" cy="264" r="88" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#d6ff3f" stop-opacity="0.58" />
-      <stop offset="45%" stop-color="#d6ff3f" stop-opacity="0.16" />
-      <stop offset="100%" stop-color="#d6ff3f" stop-opacity="0" />
+    <linearGradient id="hc-rim" x1="100" y1="200" x2="520" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f2f0ea" stop-opacity="0.7" /><stop offset="55%" stop-color="#f2f0ea" stop-opacity="0.34" /><stop offset="100%" stop-color="#f2f0ea" stop-opacity="0.1" />
+    </linearGradient>
+    <radialGradient id="hc-glow" cx="318" cy="290" r="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d6ff3f" stop-opacity="0.5" /><stop offset="45%" stop-color="#d6ff3f" stop-opacity="0.15" /><stop offset="100%" stop-color="#d6ff3f" stop-opacity="0" />
     </radialGradient>
-    <linearGradient id="hc-rim" x1="190" y1="190" x2="560" y2="430" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#f2f0ea" stop-opacity="0.65" />
-      <stop offset="55%" stop-color="#f2f0ea" stop-opacity="0.24" />
-      <stop offset="100%" stop-color="#f2f0ea" stop-opacity="0.05" />
-    </linearGradient>
   </defs>
 
-  <!-- Shared forearm & wrist anchor: upper wrist (386,304), lower wrist (354,386) -->
+  <g opacity="0.95">
   <g id="forearm">
-    <path
-      d="M640 406 C562 372 468 334 386 304 L354 386 C444 426 544 474 640 516 Z"
-      fill="url(#hc-arm)"
-    />
-    <!-- Subtle forearm tendon & facet shading -->
-    <path
-      d="M640 452 C552 414 462 374 374 340 L354 386 C444 426 544 474 640 516 Z"
-      fill="#090b10"
-      fill-opacity="0.55"
-    />
-    <path
-      d="M640 406 C562 372 468 334 386 304"
-      stroke="url(#hc-rim)"
-      stroke-width="1.6"
-      stroke-linecap="round"
-    />
-    <path
-      d="M354 386 C444 426 544 474 640 516"
-      stroke="#f2f0ea"
-      stroke-opacity="0.14"
-      stroke-width="1.4"
-      stroke-linecap="round"
-    />
-    <!-- Architectural wrist cuff & lime telemetry line -->
-    <path d="M402 310 L370 393" stroke="#f2f0ea" stroke-opacity="0.16" stroke-width="1.15" />
-    <path d="M466 334 C454 362 442 392 432 422" stroke="#f2f0ea" stroke-opacity="0.22" stroke-width="1.25" />
-    <path
-      d="M622 440 C556 411 494 384 446 364"
-      stroke="#d6ff3f"
-      stroke-opacity="0.55"
-      stroke-width="1.4"
-      stroke-linecap="round"
-      stroke-dasharray="4 6"
-    />
-    <circle cx="446" cy="364" r="2.8" fill="#d6ff3f" />
+    <path d="M272 352 C270 410 262 470 252 520 L392 520 C382 470 376 410 374 352 Z" fill="url(#hc-arm)" />
+    <path d="M272 352 C270 410 262 470 252 520 M374 352 C376 410 382 470 392 520" stroke="url(#hc-rim)" stroke-width="1.4" stroke-linecap="round" />
+    <path d="M300 515 C302 488 306 462 310 440" stroke="#d6ff3f" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="4 6" />
+    <circle cx="310" cy="440" r="2.6" fill="#d6ff3f" />
   </g>
 
-  <!-- Closed fist palm & heel anchored seamlessly to (386,304) and (354,386) -->
-  <g id="closed-palm">
-    <path
-      d="M386 304 C366 294 348 266 326 232 C310 208 286 198 258 202 L206 324 C216 358 250 378 294 383 C320 386 338 384 354 386 Z"
-      fill="url(#hc-dorsal)"
-    />
-    <!-- Lower hypothenar shadow facet -->
-    <path
-      d="M206 324 C228 344 266 356 312 358 C334 359 348 368 354 386 C338 384 320 386 294 383 C250 378 216 358 206 324 Z"
-      fill="#0a0c12"
-      fill-opacity="0.6"
-    />
-    <path
-      d="M386 304 C366 294 348 266 326 232 C310 208 286 198 258 202"
-      stroke="url(#hc-rim)"
-      stroke-width="1.55"
-      stroke-linecap="round"
-    />
-    <path
-      d="M206 324 C216 358 250 378 294 383 C320 386 338 384 354 386"
-      stroke="#f2f0ea"
-      stroke-opacity="0.24"
-      stroke-width="1.45"
-      stroke-linecap="round"
-    />
-
-    <!-- Escaping lime core light from inside the closed grip -->
-    <ellipse cx="264" cy="268" rx="74" ry="66" fill="url(#hc-grip-glow)" />
+  
+  <g id="palm">
+    <path d="M262 244 C296 228 362 224 402 234 C440 246 466 280 470 308 C430 326 306 336 222 326 C214 300 230 262 262 244 Z" fill="url(#hc-palm)" />
+    <path d="M262 244 C296 228 362 224 402 234 C440 246 466 280 470 308 C430 326 306 336 222 326" stroke="url(#hc-rim)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M262 262 C300 252 352 250 398 256" stroke="#f2f0ea" stroke-opacity="0.12" stroke-width="1" stroke-linecap="round" />
+    <path d="M250 300 C288 286 330 284 372 292 M300 268 C312 284 330 300 360 312" stroke="#f2f0ea" stroke-opacity="0.18" stroke-width="1.1" stroke-linecap="round" />
+    <path d="M262 244 C296 228 362 224 402 234" stroke="#f2f0ea" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round" />
   </g>
-
-  <!-- Sculpted articulated curled fingers (4 bent phalanx chains + thumb lock) -->
-  <g id="curled-phalanges">
-    <!-- Pinky finger (lowest tucked phalanx) -->
-    <path
-      d="M210 306 L190 316 C182 321 181 332 188 339 L208 352 C220 359 238 356 250 344 L258 332 C246 316 228 308 210 306 Z"
-      fill="url(#hc-phalanx-mid)"
-      stroke="#f2f0ea"
-      stroke-opacity="0.34"
-      stroke-width="1.3"
-      stroke-linejoin="round"
-    />
-    <!-- Ring finger (bent PIP & DIP knuckles) -->
-    <path
-      d="M220 274 L190 286 C181 291 180 303 188 311 L212 325 C226 333 246 329 260 315 L270 298 C256 282 238 275 220 274 Z"
-      fill="url(#hc-phalanx-mid)"
-      stroke="#f2f0ea"
-      stroke-opacity="0.42"
-      stroke-width="1.38"
-      stroke-linejoin="round"
-    />
-    <!-- Middle finger -->
-    <path
-      d="M236 240 L198 254 C188 259 187 272 196 281 L222 296 C238 304 260 299 274 283 L284 264 C270 247 254 240 236 240 Z"
-      fill="url(#hc-phalanx-top)"
-      stroke="#f2f0ea"
-      stroke-opacity="0.5"
-      stroke-width="1.45"
-      stroke-linejoin="round"
-    />
-    <!-- Index finger (top curved arch enclosing the grip) -->
-    <path
-      d="M286 202 L238 206 C222 208 208 219 206 233 C204 247 215 259 232 264 L268 268 C286 268 302 255 306 238 C310 220 300 205 286 202 Z"
-      fill="url(#hc-phalanx-top)"
-      stroke="url(#hc-rim)"
-      stroke-width="1.55"
-      stroke-linejoin="round"
-    />
-    <!-- Knuckle joint crease lines -->
-    <path d="M234 212 L228 248" stroke="#f2f0ea" stroke-opacity="0.22" stroke-width="1.15" stroke-linecap="round" />
-    <path d="M214 256 L210 282" stroke="#f2f0ea" stroke-opacity="0.18" stroke-width="1.1" stroke-linecap="round" />
-    <path d="M204 288 L201 312" stroke="#f2f0ea" stroke-opacity="0.16" stroke-width="1.05" stroke-linecap="round" />
-
-    <!-- Thumb locking diagonally across the curled fingers (thenar base -> IP joint -> thumb pad) -->
-    <path
-      d="M352 332 C346 302 330 274 304 260 L264 252 C246 250 234 261 236 275 C238 289 253 298 274 302 L304 308 C318 318 330 334 342 350 Z"
-      fill="url(#hc-dorsal)"
-      stroke="#f2f0ea"
-      stroke-opacity="0.62"
-      stroke-width="1.55"
-      stroke-linejoin="round"
-    />
-    <!-- Thumb nail & IP joint detail -->
-    <path
-      d="M244 264 C252 261 260 264 262 272 C263 279 256 284 247 282"
-      stroke="#f2f0ea"
-      stroke-opacity="0.32"
-      stroke-width="1.1"
-      stroke-linecap="round"
-    />
-    <path d="M298 264 L292 296" stroke="#f2f0ea" stroke-opacity="0.18" stroke-width="1.1" stroke-linecap="round" />
-
-    <!-- Glowing lime light seams escaping between fingers -->
-    <path
-      d="M236 258 C256 250 280 252 298 262"
-      stroke="#d6ff3f"
-      stroke-opacity="0.88"
-      stroke-width="1.7"
-      stroke-linecap="round"
-    />
-    <path
-      d="M218 292 C236 298 256 298 274 290"
-      stroke="#d6ff3f"
-      stroke-opacity="0.55"
-      stroke-width="1.35"
-      stroke-linecap="round"
-    />
-    <path
-      d="M206 324 C224 330 242 329 256 322"
-      stroke="#d6ff3f"
-      stroke-opacity="0.35"
-      stroke-width="1.2"
-      stroke-linecap="round"
-    />
+  <ellipse cx="318" cy="290" rx="86" ry="53.32" fill="url(#hc-glow)" />
+  <g id="finger-pinky">
+    <path d="M430.4 294.8 L431 297.2 L431.5 299.6 L432 301.9 L432.6 304.3 L433.1 306.6 L433.7 309 L434.2 311.4 L434.8 313.7 L435.3 316.1 L435.9 318.5 L436.4 320.8 L437 323.2 L437.5 325.6 L438 327.9 L438.6 330.3 L439.1 332.6 L439.7 335 L440.2 337.4 L440.8 339.7 L441.3 342.1 L441.9 344.5 L442.4 346.8 L442.7 355.8 L439.5 364.2 L433.4 370.7 L425.2 374.4 L416.2 374.7 L407.8 371.5 L401.3 365.4 L397.6 357.2 L397 354.8 L396.5 352.4 L396 350.1 L395.4 347.7 L394.9 345.4 L394.3 343 L393.8 340.6 L393.2 338.3 L392.7 335.9 L392.1 333.5 L391.6 331.2 L391 328.8 L390.5 326.4 L390 324.1 L389.4 321.7 L388.9 319.4 L388.3 317 L387.8 314.6 L387.2 312.3 L386.7 309.9 L386.1 307.5 L385.6 305.2 Z" fill="url(#hc-digit)" />
+    <path d="M430.4 294.8 L431 297.2 L431.5 299.6 L432 301.9 L432.6 304.3 L433.1 306.6 L433.7 309 L434.2 311.4 L434.8 313.7 L435.3 316.1 L435.9 318.5 L436.4 320.8 L437 323.2 L437.5 325.6 L438 327.9 L438.6 330.3 L439.1 332.6 L439.7 335 L440.2 337.4 L440.8 339.7 L441.3 342.1 L441.9 344.5 L442.4 346.8 L442.7 355.8 L439.5 364.2 L433.4 370.7 L425.2 374.4 L416.2 374.7 L407.8 371.5 L401.3 365.4 L397.6 357.2 L397 354.8 L396.5 352.4 L396 350.1 L395.4 347.7 L394.9 345.4 L394.3 343 L393.8 340.6 L393.2 338.3 L392.7 335.9 L392.1 333.5 L391.6 331.2 L391 328.8 L390.5 326.4 L390 324.1 L389.4 321.7 L388.9 319.4 L388.3 317 L387.8 314.6 L387.2 312.3 L386.7 309.9 L386.1 307.5 L385.6 305.2" stroke="url(#hc-rim)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M399.1 325 Q413.9 325.7 426.9 318.6 M404.1 339.2 Q417.3 340.3 428.7 333.6" stroke="#f2f0ea" stroke-opacity="0.2" stroke-width="1.1" stroke-linecap="round" />
+    <rect x="397.5" y="296.3" width="23" height="15.6" rx="7.8" transform="rotate(-13 409 304.2)" fill="#0c0e14" fill-opacity="0.6" stroke="#f2f0ea" stroke-opacity="0.42" stroke-width="1.1" />
+  </g>
+  <g id="finger-index">
+    <path d="M274.8 309.3 L274.4 312.2 L274.1 315 L273.8 317.8 L273.4 320.7 L273.1 323.5 L272.8 326.3 L272.5 329 L272.2 331.8 L271.9 334.6 L271.6 337.3 L271.4 340.1 L271.1 342.8 L270.9 345.6 L270.6 348.3 L270.4 351 L270.1 353.7 L269.9 356.4 L269.7 359.1 L269.5 361.8 L269.3 364.5 L269.1 367.1 L268.9 369.8 L266.2 380 L259.8 388.3 L250.7 393.6 L240.2 394.9 L230 392.2 L221.7 385.8 L216.4 376.7 L215.1 366.2 L215.3 363.4 L215.5 360.6 L215.7 357.8 L215.9 354.9 L216.1 352.1 L216.3 349.2 L216.6 346.4 L216.8 343.5 L217.1 340.7 L217.4 337.8 L217.6 334.9 L217.9 332 L218.2 329.1 L218.5 326.2 L218.8 323.3 L219.1 320.4 L219.5 317.4 L219.8 314.5 L220.1 311.5 L220.5 308.6 L220.8 305.6 L221.2 302.7 Z" fill="url(#hc-digit)" />
+    <path d="M274.8 309.3 L274.4 312.2 L274.1 315 L273.8 317.8 L273.4 320.7 L273.1 323.5 L272.8 326.3 L272.5 329 L272.2 331.8 L271.9 334.6 L271.6 337.3 L271.4 340.1 L271.1 342.8 L270.9 345.6 L270.6 348.3 L270.4 351 L270.1 353.7 L269.9 356.4 L269.7 359.1 L269.5 361.8 L269.3 364.5 L269.1 367.1 L268.9 369.8 L266.2 380 L259.8 388.3 L250.7 393.6 L240.2 394.9 L230 392.2 L221.7 385.8 L216.4 376.7 L215.1 366.2 L215.3 363.4 L215.5 360.6 L215.7 357.8 L215.9 354.9 L216.1 352.1 L216.3 349.2 L216.6 346.4 L216.8 343.5 L217.1 340.7 L217.4 337.8 L217.6 334.9 L217.9 332 L218.2 329.1 L218.5 326.2 L218.8 323.3 L219.1 320.4 L219.5 317.4 L219.8 314.5 L220.1 311.5 L220.5 308.6 L220.8 305.6 L221.2 302.7" stroke="url(#hc-rim)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M228.3 330.8 Q244.6 336.5 261.6 334.2 M228.6 348.6 Q243 353.8 258.2 351.1" stroke="#f2f0ea" stroke-opacity="0.2" stroke-width="1.1" stroke-linecap="round" />
+    <rect x="233.9" y="301.9" width="27" height="18.4" rx="9.2" transform="rotate(6.9 247.4 311.1)" fill="#0c0e14" fill-opacity="0.6" stroke="#f2f0ea" stroke-opacity="0.42" stroke-width="1.1" />
+  </g>
+  <g id="finger-ring">
+    <path d="M383.9 305.5 L384.2 308.6 L384.4 311.7 L384.7 314.8 L385 317.8 L385.3 320.9 L385.5 323.9 L385.8 326.9 L386.1 329.9 L386.3 333 L386.6 336 L386.9 339 L387.2 342 L387.4 344.9 L387.7 347.9 L388 350.9 L388.2 353.8 L388.5 356.8 L388.8 359.7 L389.1 362.6 L389.3 365.6 L389.6 368.5 L389.9 371.4 L388.8 382.3 L383.6 391.9 L375.1 398.8 L364.6 401.9 L353.7 400.8 L344.1 395.6 L337.2 387.1 L334.1 376.6 L333.8 373.7 L333.6 370.8 L333.3 367.8 L333 364.9 L332.8 361.9 L332.5 359 L332.2 356 L331.9 353 L331.7 350 L331.4 347 L331.1 344 L330.8 341 L330.6 338 L330.3 335 L330 331.9 L329.7 328.9 L329.5 325.8 L329.2 322.8 L328.9 319.7 L328.7 316.6 L328.4 313.6 L328.1 310.5 Z" fill="url(#hc-digit)" />
+    <path d="M383.9 305.5 L384.2 308.6 L384.4 311.7 L384.7 314.8 L385 317.8 L385.3 320.9 L385.5 323.9 L385.8 326.9 L386.1 329.9 L386.3 333 L386.6 336 L386.9 339 L387.2 342 L387.4 344.9 L387.7 347.9 L388 350.9 L388.2 353.8 L388.5 356.8 L388.8 359.7 L389.1 362.6 L389.3 365.6 L389.6 368.5 L389.9 371.4 L388.8 382.3 L383.6 391.9 L375.1 398.8 L364.6 401.9 L353.7 400.8 L344.1 395.6 L337.2 387.1 L334.1 376.6 L333.8 373.7 L333.6 370.8 L333.3 367.8 L333 364.9 L332.8 361.9 L332.5 359 L332.2 356 L331.9 353 L331.7 350 L331.4 347 L331.1 344 L330.8 341 L330.6 338 L330.3 335 L330 331.9 L329.7 328.9 L329.5 325.8 L329.2 322.8 L328.9 319.7 L328.7 316.6 L328.4 313.6 L328.1 310.5" stroke="url(#hc-rim)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M341.2 337.8 Q358.9 340.2 375.8 334.6 M344.9 356 Q360.6 358.6 375.5 353.2" stroke="#f2f0ea" stroke-opacity="0.2" stroke-width="1.1" stroke-linecap="round" />
+    <rect x="342.5" y="303.9" width="28" height="19" rx="9.5" transform="rotate(-5.1 356.5 313.4)" fill="#0c0e14" fill-opacity="0.6" stroke="#f2f0ea" stroke-opacity="0.42" stroke-width="1.1" />
+  </g>
+  <g id="finger-middle">
+    <path d="M331 310 L331 313.3 L331 316.5 L331 319.8 L331 323 L331 326.3 L331 329.5 L331 332.7 L331 335.9 L331 339.1 L331 342.3 L331 345.5 L331 348.7 L331 351.8 L331 355 L331 358.2 L331 361.3 L331 364.4 L331 367.6 L331 370.7 L331 373.8 L331 376.9 L331 380 L328.8 391.1 L322.5 400.5 L313.1 406.8 L302 409 L290.9 406.8 L281.5 400.5 L275.2 391.1 L273 380 L273 376.9 L273 373.8 L273 370.7 L273 367.6 L273 364.4 L273 361.3 L273 358.2 L273 355 L273 351.8 L273 348.7 L273 345.5 L273 342.3 L273 339.1 L273 335.9 L273 332.7 L273 329.5 L273 326.3 L273 323 L273 319.8 L273 316.5 L273 313.3 L273 310 Z" fill="url(#hc-digit)" />
+    <path d="M331 310 L331 313.3 L331 316.5 L331 319.8 L331 323 L331 326.3 L331 329.5 L331 332.7 L331 335.9 L331 339.1 L331 342.3 L331 345.5 L331 348.7 L331 351.8 L331 355 L331 358.2 L331 361.3 L331 364.4 L331 367.6 L331 370.7 L331 373.8 L331 376.9 L331 380 L328.8 391.1 L322.5 400.5 L313.1 406.8 L302 409 L290.9 406.8 L281.5 400.5 L275.2 391.1 L273 380 L273 376.9 L273 373.8 L273 370.7 L273 367.6 L273 364.4 L273 361.3 L273 358.2 L273 355 L273 351.8 L273 348.7 L273 345.5 L273 342.3 L273 339.1 L273 335.9 L273 332.7 L273 329.5 L273 326.3 L273 323 L273 319.8 L273 316.5 L273 313.3 L273 310" stroke="url(#hc-rim)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M284 339.9 Q302 343.9 320 339.9 M286.1 359.4 Q302 363.4 317.9 359.4" stroke="#f2f0ea" stroke-opacity="0.2" stroke-width="1.1" stroke-linecap="round" />
+    <rect x="287.5" y="305.9" width="29" height="19.7" rx="9.9" transform="rotate(0 302 315.7)" fill="#0c0e14" fill-opacity="0.6" stroke="#f2f0ea" stroke-opacity="0.42" stroke-width="1.1" />
+  </g>
+  <g id="thumb">
+    <path d="M277.7 262.1 L277.6 262.9 L277.4 263.6 L277.4 264.4 L277.4 265.2 L277.5 266.1 L277.7 267 L278.1 268 L278.6 269 L279.3 270.1 L280.2 271.2 L281.2 272.4 L282.5 273.5 L283.9 274.7 L285.6 275.9 L287.5 277 L289.5 278.2 L291.8 279.3 L294.2 280.3 L296.9 281.4 L299.7 282.3 L302.7 283.2 L305.9 284.1 L313.4 286.3 L319.4 291.3 L323.1 298.1 L323.9 305.9 L321.7 313.4 L316.7 319.4 L309.9 323.1 L302.1 323.9 L297.8 323.9 L293.5 323.9 L289.3 323.7 L285.2 323.4 L281.1 323 L277.1 322.5 L273.2 321.8 L269.2 321 L265.4 320.1 L261.5 318.9 L257.8 317.6 L254 316.2 L250.4 314.5 L246.8 312.6 L243.3 310.5 L239.8 308.2 L236.5 305.7 L233.3 302.9 L230.3 300 L227.4 296.8 L224.8 293.4 L222.3 289.9 Z" fill="url(#hc-palm)" />
+    <path d="M277.7 262.1 L277.6 262.9 L277.4 263.6 L277.4 264.4 L277.4 265.2 L277.5 266.1 L277.7 267 L278.1 268 L278.6 269 L279.3 270.1 L280.2 271.2 L281.2 272.4 L282.5 273.5 L283.9 274.7 L285.6 275.9 L287.5 277 L289.5 278.2 L291.8 279.3 L294.2 280.3 L296.9 281.4 L299.7 282.3 L302.7 283.2 L305.9 284.1 L313.4 286.3 L319.4 291.3 L323.1 298.1 L323.9 305.9 L321.7 313.4 L316.7 319.4 L309.9 323.1 L302.1 323.9 L297.8 323.9 L293.5 323.9 L289.3 323.7 L285.2 323.4 L281.1 323 L277.1 322.5 L273.2 321.8 L269.2 321 L265.4 320.1 L261.5 318.9 L257.8 317.6 L254 316.2 L250.4 314.5 L246.8 312.6 L243.3 310.5 L239.8 308.2 L236.5 305.7 L233.3 302.9 L230.3 300 L227.4 296.8 L224.8 293.4 L222.3 289.9" stroke="url(#hc-rim)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
   </g>
 </svg>

@@ -232,43 +232,45 @@
 }
 
 /* ==========================================================================
-   HandReach layout & declarative 3-state visuals (`closed` | `opening` | `open`)
-   No time-based CSS transitions/animations on state changes — driven by logic agent.
+   HandReach: one centred column (eyebrow + heading → hand → "Send message").
+   The form lives in the letter inside the envelope. Pose rules only: no time-based
+   transitions here; the logic layer moves between these states.
+
+   Section  [data-state]           closed (envelope in the grip) | open (envelope floats over the palm)
+   Envelope [data-envelope-state]  closed | flap-open | letter-out (letter = form, centred, page dimmed)
    ========================================================================== */
 
 .hand-section {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
-
+.hand-section > .cta {
+  align-self: stretch;
+}
 .contact-eyebrow {
   margin-bottom: 0.35rem;
 }
-
 .contact-heading {
   margin-top: 0;
+  margin-bottom: 0.5rem;
 }
 
-.contact-form-slot {
-  min-width: 0;
-}
-
-.contact-form-slot .contact-form {
-  margin-bottom: 2.5rem;
-}
-
-/* Stage container: perspective enabled so mail-logo 3D rotation looks dimensional.
-   On mobile (<768px): compact stage below the heading, hand reaching up from the bottom edge. */
+/* ---- Stage: canvas 640x520 shared by every hand SVG; the wrist enters at bottom centre ---- */
 .hand-stage {
+  --stage-w: min(100%, 34rem);
   position: relative;
-  width: min(100%, 20.5rem);
-  aspect-ratio: 640 / 500;
-  margin: 0.25rem auto 1.75rem;
-  perspective: 900px;
-  overflow: hidden;
-  border-radius: 1.25rem;
+  width: var(--stage-w);
+  aspect-ratio: 640 / 520;
+  margin: 0 auto;
   user-select: none;
+}
+@media (max-width: 767.98px) {
+  .hand-stage {
+    --stage-w: min(100%, 24rem);
+  }
 }
 
 .hand-layer {
@@ -276,7 +278,16 @@
   inset: 0;
   pointer-events: none;
 }
-
+.hand-layer-back {
+  z-index: 1;
+}
+.hand-layer-arm {
+  z-index: 2;
+  transform-origin: 50% 100%;
+}
+.hand-layer-front {
+  z-index: 4;
+}
 .hand-backdrop-svg,
 .hand-sparkles-svg,
 .hand-svg {
@@ -286,149 +297,308 @@
   height: 100%;
   display: block;
 }
-
-.hand-layer-back {
-  z-index: 1;
-}
-
-/* Mobile (<768px): orient the arm (+58deg clockwise) so the forearm reaches upward from the bottom
-   edge of the stage without touching the section heading above. Both closed & open SVGs share the
-   exact same transform-origin & box so switching states never jumps. */
-.hand-layer-arm {
-  z-index: 2;
-  transform-origin: 46% 56%;
-}
-
 .hand-svg {
   object-fit: contain;
   -webkit-user-drag: none;
 }
 
-/* Mail emblem button: positioned at the palm/grip center. */
-.mail-logo-btn {
+/* ---- Envelope (layers: back → letter → front pocket → flap) ----
+   Its box is the open pose: centred over the palm, floating just above it. */
+.envelope {
   position: absolute;
-  left: 48%;
-  top: 52%;
   z-index: 3;
-  width: clamp(4.5rem, 22%, 7.75rem);
-  aspect-ratio: 1 / 1;
-  padding: 0;
-  margin: 0;
-  border: 0;
-  background: transparent;
-  color: var(--fg);
-  cursor: pointer;
-  transform-style: preserve-3d;
+  left: 33%;
+  top: 16%;
+  width: 36%;
+  aspect-ratio: 240 / 160;
+  perspective: 700px;
 }
-
-.mail-logo-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
-  border-radius: 1rem;
-}
-
-.mail-logo-img {
-  display: block;
+.env-img {
+  position: absolute;
+  left: 0;
+  top: 0;
   width: 100%;
-  height: 100%;
+  display: block;
+  pointer-events: none;
   -webkit-user-drag: none;
 }
-
-.hand-layer-front {
+.env-back {
+  z-index: 1;
+  height: 100%;
+}
+.env-front {
+  z-index: 3;
+  height: 100%;
+}
+/* Flap hinge = its top edge, on the body's top edge. */
+.env-flap {
   z-index: 4;
+  height: auto;
+  aspect-ratio: 240 / 100;
+  transform-origin: 50% 0;
+  transform: rotateX(0deg);
 }
 
-/* ---- State 1: CLOSED (grasping the mail emblem) ---- */
+/* ---- Letter = the form, as a sheet of dark ruled paper ---- */
+.letter {
+  --paper-fg: #f2f0ea;
+  --paper-muted: #8f8f8a;
+  --paper-line: rgba(242, 240, 234, 0.16);
+  --paper-lime: #d6ff3f;
+  position: absolute;
+  z-index: 2;
+  left: 6%;
+  right: 6%;
+  top: 7%;
+  height: 86%;
+  overflow: hidden;
+  font-size: 0.42rem;
+  text-align: left;
+  color: var(--paper-fg);
+  border: 1px solid var(--paper-line);
+  border-top: 0.25em solid var(--paper-lime);
+  border-radius: 0.9em;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 2.1em, rgba(242, 240, 234, 0.055) 2.1em calc(2.1em + 1px)),
+    linear-gradient(160deg, #181c27 0%, #10131a 60%, #0c0e14 100%);
+}
+.letter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 1em 1.25em 0.85em;
+  border-bottom: 1px dashed var(--paper-line);
+}
+.letter-to {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  font-family: var(--font-mono);
+  font-size: 0.75em;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--paper-muted);
+}
+.letter-dot {
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: var(--paper-lime);
+  box-shadow: 0 0 0.6em var(--paper-lime);
+}
+.letter-close {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  padding: 0;
+  font: inherit;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: var(--paper-fg);
+  background: transparent;
+  border: 1px solid var(--paper-line);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.letter-close:hover {
+  border-color: var(--paper-lime);
+  color: var(--paper-lime);
+}
+.letter-close:focus-visible {
+  outline: 2px solid var(--paper-lime);
+  outline-offset: 2px;
+}
+.letter-body {
+  padding: 1.25em 1.25em 1.4em;
+}
+
+/* the form, restyled for the paper */
+.letter .contact-form {
+  max-width: none;
+  margin: 0;
+  gap: 1em;
+}
+.letter .field label {
+  color: var(--paper-muted);
+}
+.letter .field input,
+.letter .field textarea {
+  color: var(--paper-fg);
+  background: rgba(8, 10, 15, 0.55);
+  border-color: var(--paper-line);
+  border-radius: 0.55em;
+}
+.letter .field textarea {
+  resize: vertical;
+  min-height: 7.5em;
+}
+.letter .field input:focus-visible,
+.letter .field textarea:focus-visible,
+.letter .btn-primary:focus-visible {
+  outline-color: var(--paper-lime);
+}
+.letter .field-error,
+.letter .form-status[data-state='failure'] {
+  color: #ff8a7f;
+}
+.letter .btn-primary {
+  font-family: var(--font-mono);
+  color: #0a0a0a;
+  background: var(--paper-lime);
+}
+.letter .form-status {
+  min-height: 1.5em;
+  color: var(--paper-muted);
+}
+.letter .form-status[data-state='sending']::before {
+  content: var(--letter-sending);
+}
+.letter .form-status[data-state='success'] {
+  color: var(--paper-lime);
+}
+.letter-mail {
+  margin: 0;
+  color: var(--paper-muted);
+}
+.letter-mail-address {
+  color: var(--paper-fg);
+  word-break: break-all;
+}
+
+/* ---- "Send message" under the hand ---- */
+.btn-send {
+  align-self: center;
+  margin: 0.75rem auto 0.5rem;
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+}
+.btn-send:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   Hand pose (section data-state). No data-state = closed. `opening` (old
+   contract) is drawn like open until the logic layer stops setting it.
+   ========================================================================== */
+.hand-closed,
+.hand-open,
+.hand-fingers {
+  opacity: 0;
+  visibility: hidden;
+}
+[data-hand-section]:not([data-state]) .hand-closed,
 [data-hand-section][data-state='closed'] .hand-closed,
-[data-hand-section]:not([data-state]) .hand-closed {
-  opacity: 1;
-  visibility: visible;
-}
-[data-hand-section][data-state='closed'] .hand-open,
-[data-hand-section]:not([data-state]) .hand-open,
-[data-hand-section][data-state='closed'] .hand-fingers,
-[data-hand-section]:not([data-state]) .hand-fingers {
-  opacity: 0;
-  visibility: hidden;
-}
-[data-hand-section][data-state='closed'] .hand-layer-arm,
-[data-hand-section]:not([data-state]) .hand-layer-arm {
-  transform: translate3d(0%, 20%, 0) rotate(58deg) scale(0.92);
-}
-[data-hand-section][data-state='closed'] .mail-logo-btn,
-[data-hand-section]:not([data-state]) .mail-logo-btn {
-  opacity: 0.52;
-  transform: translate(-50%, -50%) translate3d(-4%, 24%, -8px) scale(0.52) rotateX(20deg) rotateY(-24deg) rotateZ(-12deg);
-  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 35%, transparent));
-}
-[data-hand-section][data-state='closed'] .hand-layer-front,
-[data-hand-section]:not([data-state]) .hand-layer-front {
-  opacity: 0.16;
-  transform: scale(0.88);
-}
-[data-hand-section][data-state='closed'] .hand-orbit-inner,
-[data-hand-section]:not([data-state]) .hand-orbit-inner {
-  opacity: 0.25;
-}
-
-/* ---- State 2: OPENING (unclenching, emblem emerging from palm) ---- */
-[data-hand-section][data-state='opening'] .hand-closed {
-  opacity: 0;
-  visibility: hidden;
-}
+[data-hand-section][data-state='open'] .hand-open,
 [data-hand-section][data-state='opening'] .hand-open {
   opacity: 1;
   visibility: visible;
 }
-[data-hand-section][data-state='opening'] .hand-fingers {
-  opacity: 0.82;
-  visibility: visible;
+
+/* closed: hand a touch lower, envelope smaller and upright, its lower part tucked behind
+   the thumb and the curled fingers (clip follows their outline in the 640x520 frame). */
+[data-hand-section]:not([data-state]) .hand-layer-arm,
+[data-hand-section][data-state='closed'] .hand-layer-arm {
+  transform: translate3d(0, 3%, 0) scale(0.98);
 }
-[data-hand-section][data-state='opening'] .hand-layer-arm {
-  transform: translate3d(0%, 17%, 0) rotate(58deg) scale(0.94);
+[data-hand-section]:not([data-state]) .envelope,
+[data-hand-section][data-state='closed'] .envelope {
+  transform: translate(-4%, 55%) scale(0.78) rotate(-3deg);
+  clip-path: polygon(0 0, 100% 0, 100% 71%, 86% 74%, 70% 71%, 55% 74%, 40% 76%, 26% 66%, 12% 56%, 0 50%);
+  filter: drop-shadow(0 0 14px rgba(214, 255, 63, 0.28));
 }
-[data-hand-section][data-state='opening'] .mail-logo-btn {
-  opacity: 0.86;
-  transform: translate(-50%, -50%) translate3d(-2%, -38%, 16px) scale(0.82) rotateX(14deg) rotateY(-10deg) rotateZ(-4deg);
-  filter: drop-shadow(0 10px 22px color-mix(in srgb, var(--accent) 42%, transparent));
+[data-hand-section]:not([data-state]) .hand-layer-front,
+[data-hand-section][data-state='closed'] .hand-layer-front {
+  opacity: 0.2;
 }
-[data-hand-section][data-state='opening'] .hand-layer-front {
-  opacity: 0.62;
-  transform: scale(0.95);
-}
-[data-hand-section][data-state='opening'] .hand-orbit-inner {
-  opacity: 0.65;
+[data-hand-section]:not([data-state]) .hand-orbit-inner,
+[data-hand-section][data-state='closed'] .hand-orbit-inner {
+  opacity: 0.25;
 }
 
-/* ---- State 3: OPEN (open palm offering, mail emblem levitating & rotated 3D above palm) ---- */
-[data-hand-section][data-state='open'] .hand-closed,
-[data-hand-section][data-state='open'] .hand-fingers {
-  opacity: 0;
+/* open: palm offered, envelope floats above it, tilted, glowing */
+[data-hand-section][data-state='open'] .hand-layer-arm,
+[data-hand-section][data-state='opening'] .hand-layer-arm {
+  transform: translate3d(0, 0, 0) scale(1);
+}
+[data-hand-section][data-state='open'] .envelope,
+[data-hand-section][data-state='opening'] .envelope {
+  transform: translate(0, 0) scale(1) rotate(-5deg);
+  clip-path: none;
+  filter:
+    drop-shadow(0 18px 26px rgba(0, 0, 0, 0.55))
+    drop-shadow(0 0 22px rgba(214, 255, 63, 0.38));
+}
+[data-hand-section][data-state='open'] .hand-layer-front,
+[data-hand-section][data-state='opening'] .hand-layer-front {
+  opacity: 1;
+}
+[data-hand-section][data-state='open'] .hand-orbit-inner,
+[data-hand-section][data-state='opening'] .hand-orbit-inner {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Envelope pose (data-envelope-state)
+   ========================================================================== */
+
+/* flap-open: flap swings up behind the letter, letter rises halfway out */
+[data-envelope][data-envelope-state='flap-open'] .env-flap,
+[data-envelope][data-envelope-state='letter-out'] .env-flap {
+  z-index: 0;
+  transform: rotateX(180deg);
+}
+[data-envelope][data-envelope-state='flap-open'] .letter {
+  transform: translateY(-42%);
+}
+
+/* letter-out: the letter leaves the envelope and becomes the form, centred over everything,
+   page dimmed behind it. Ancestors drop transform/filter/perspective so `fixed` means the viewport. */
+.hand-section:has([data-envelope-state='letter-out']) {
+  z-index: 60;
+}
+/* the page wrapper is its own stacking context (z-index 1, under the fixed nav): lift it while the
+   letter is out so the dimmed backdrop also covers the nav and the bottom bars */
+.page:has([data-envelope-state='letter-out']) {
+  z-index: 60;
+}
+/* outranks the closed/open envelope poses above */
+[data-hand-section] .envelope[data-envelope][data-envelope-state='letter-out'] {
+  z-index: 20;
+  transform: none;
+  filter: none;
+  clip-path: none;
+  perspective: none;
+}
+[data-envelope][data-envelope-state='letter-out'] .letter {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  width: min(32rem, calc(100vw - 2rem));
+  height: fit-content;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-size: 1rem;
+  transform: none;
+  box-shadow:
+    0 0 0 100vmax rgba(4, 6, 10, 0.78),
+    0 30px 80px rgba(0, 0, 0, 0.6),
+    0 0 40px rgba(214, 255, 63, 0.12);
+}
+
+/* With JS, the form is only usable once the letter is out: inside the envelope the sheet shows
+   just its header and ruled lines, and nothing in it can take focus. */
+html.js [data-envelope]:not([data-envelope-state='letter-out']) .letter-body,
+html.js [data-envelope]:not([data-envelope-state='letter-out']) .letter-close {
   visibility: hidden;
 }
-[data-hand-section][data-state='open'] .hand-open {
-  opacity: 1;
-  visibility: visible;
-}
-[data-hand-section][data-state='open'] .hand-layer-arm {
-  transform: translate3d(0%, 14%, 0) rotate(58deg) scale(0.96);
-}
-[data-hand-section][data-state='open'] .mail-logo-btn {
-  opacity: 1;
-  transform: translate(-50%, -50%) translate3d(0%, -104%, 36px) scale(1.04) rotateX(10deg) rotateY(18deg) rotateZ(3deg);
-  filter:
-    drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55))
-    drop-shadow(0 0 26px color-mix(in srgb, var(--accent) 48%, transparent));
-}
-[data-hand-section][data-state='open'] .hand-layer-front {
-  opacity: 1;
-  transform: scale(1);
-}
-[data-hand-section][data-state='open'] .hand-orbit-inner {
-  opacity: 1;
-}
 
-/* Light-theme subtle contrast adjustment so the obsidian sculptural hand stays crisp on #f1f1ee */
+/* Light theme: hand and envelope stay dark (they are drawn dark), with a soft shadow */
 [data-theme='light'] .hand-layer-arm {
   filter: drop-shadow(0 18px 32px rgba(17, 17, 16, 0.18));
 }
@@ -437,56 +607,72 @@
   filter: drop-shadow(0 0 4px rgba(63, 90, 0, 0.35));
 }
 
-/* Desktop (>=768px): 2-column layout — heading + form on left, large reaching hand on right, CTA full-width below */
-@media (min-width: 768px) {
-  .hand-section {
-    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
-    column-gap: clamp(1.5rem, 3.5vw, 3.5rem);
-  }
-  .contact-eyebrow,
-  .contact-heading,
-  .contact-form-slot {
-    grid-column: 1;
-  }
-  .hand-stage {
-    grid-column: 2;
-    grid-row: 1 / 4;
-    align-self: center;
-    width: 100%;
-    max-width: 36rem;
-    aspect-ratio: 640 / 520;
-    margin: 0 0 0 auto;
-    overflow: visible;
-  }
-  .hand-section > .cta {
-    grid-column: 1 / -1;
-  }
-  .mail-logo-btn {
-    left: 39.5%;
-    top: 49%;
-    width: clamp(4.75rem, 21%, 7.75rem);
-  }
-
-  /* On desktop, the hand reaches naturally from the right/bottom-right toward the form/visitor */
-  [data-hand-section][data-state='closed'] .hand-layer-arm,
-  [data-hand-section]:not([data-state]) .hand-layer-arm {
-    transform: translate3d(5%, 7%, 0) scale(0.96);
-  }
-  [data-hand-section][data-state='opening'] .hand-layer-arm {
-    transform: translate3d(2%, 3%, 0) scale(0.98);
-  }
-  [data-hand-section][data-state='open'] .hand-layer-arm {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-
-  [data-hand-section][data-state='closed'] .mail-logo-btn,
-  [data-hand-section]:not([data-state]) .mail-logo-btn {
-    transform: translate(-50%, -50%) translate3d(8%, 12%, -8px) scale(0.56) rotateX(20deg) rotateY(-26deg) rotateZ(-15deg);
-  }
-  [data-hand-section][data-state='opening'] .mail-logo-btn {
-    transform: translate(-50%, -50%) translate3d(0%, -48%, 18px) scale(0.84) rotateX(14deg) rotateY(-10deg) rotateZ(-4deg);
-  }
-  [data-hand-section][data-state='open'] .mail-logo-btn {
-    transform: translate(-50%, -50%) translate3d(-4%, -112%, 40px) scale(1.08) rotateX(10deg) rotateY(18deg) rotateZ(2deg);
-  }
+/* ==========================================================================
+   Without JS (no html.js): nothing can open the envelope, so the letter (the form)
+   sits in the page right under "Send message". The stage is laid out on the section
+   grid: every visual layer shares row 3, the envelope pieces are placed in the grip.
+   ========================================================================== */
+html:not(.js) .hand-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+html:not(.js) .hand-section > .contact-eyebrow {
+  grid-row: 1;
+}
+html:not(.js) .hand-section > .contact-heading {
+  grid-row: 2;
+}
+html:not(.js) .hand-stage,
+html:not(.js) .envelope {
+  display: contents;
+}
+html:not(.js) .hand-layer,
+html:not(.js) .env-img {
+  grid-row: 3;
+  grid-column: 1;
+  position: relative;
+  inset: auto;
+}
+html:not(.js) .hand-layer {
+  width: var(--stage-w);
+  aspect-ratio: 640 / 520;
+}
+/* envelope in the grip: 28% of the stage wide, centred, its top 30% of the stage width down */
+html:not(.js) .env-img {
+  z-index: 3;
+  align-self: start;
+  width: calc(var(--stage-w) * 0.28);
+  margin-top: calc(var(--stage-w) * 0.3);
+  transform: none;
+}
+html:not(.js) .env-back,
+html:not(.js) .env-front {
+  height: auto;
+  aspect-ratio: 240 / 160;
+  clip-path: polygon(0 0, 100% 0, 100% 71%, 86% 74%, 70% 71%, 55% 74%, 40% 76%, 26% 66%, 12% 56%, 0 50%);
+}
+html:not(.js) .hand-layer-front {
+  z-index: 4;
+}
+html:not(.js) .hand-section > .btn-send {
+  grid-row: 4;
+}
+html:not(.js) .letter {
+  grid-row: 5;
+  grid-column: 1;
+  position: relative;
+  inset: auto;
+  width: min(32rem, 100%);
+  height: auto;
+  margin: 0.75rem 0 1rem;
+  font-size: 1rem;
+  transform: none;
+}
+html:not(.js) .letter-close {
+  display: none;
+}
+html:not(.js) .hand-section > .cta {
+  grid-row: 6;
+  justify-self: stretch;
 }

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 100" fill="none">
+  <!-- Envelope flap. Hinge = the top edge (y 0), across the full width of envelope-back.svg.
+       Closed it points down over the body; rotated 180deg on X about the top edge it stands open above. -->
+  <defs>
+    <linearGradient id="efl-card" x1="40" y1="0" x2="200" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#232938" />
+      <stop offset="60%" stop-color="#151925" />
+      <stop offset="100%" stop-color="#0f1219" />
+    </linearGradient>
+    <radialGradient id="efl-seal" cx="120" cy="84" r="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d6ff3f" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#d6ff3f" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <path d="M3 1.5 Q1.5 1.5 3 3.2 L111 81 C116.4 85 123.6 85 129 81 L237 3.2 Q238.5 1.5 237 1.5 Z" fill="url(#efl-card)" />
+  <path d="M5 4 L111 81 C116.4 85 123.6 85 129 81 L235 4" stroke="#d6ff3f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M14 6 L114 76 C118 78.6 122 78.6 126 76 L226 6" stroke="#f2f0ea" stroke-opacity="0.12" stroke-width="1" stroke-linejoin="round" />
+  <circle cx="120" cy="84" r="22" fill="url(#efl-seal)" />
+  <circle cx="120" cy="84" r="6.5" fill="#0b0d12" stroke="#d6ff3f" stroke-width="2" />
+  <circle cx="120" cy="84" r="2.3" fill="#d6ff3f" />
+</svg>
