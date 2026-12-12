@@ -5,7 +5,7 @@ import './intro.css';
 export const LETTER_SCALE = 0.48;
 const LETTER_OFFSET = 26;
 const { x: OX, y: OY } = A_ZOOM_ORIGIN;
-/** Where the zoom origin (a point inside the counter) sits on the overlay before the zoom. */
+/** Where the zoom origin (a point on the crossbar) sits on the overlay before the zoom. */
 export const ORIGIN_AT_REST = { x: LETTER_OFFSET + LETTER_SCALE * OX, y: LETTER_OFFSET + LETTER_SCALE * OY } as const;
 
 /**
@@ -29,8 +29,8 @@ export interface IntroSceneProps {
  * loads; IntroA then grows the letter.
  *
  * The overlay's white is an SVG rect with the letter cut out of it by a mask, so the live page
- * behind (the real hero, at its final position) shows through the A's counter and, faintly,
- * through its legs as the letter grows past the screen.
+ * behind (the real hero, at its final position) shows through the A's legs and crossbar, under a
+ * thin dark veil, as the letter grows past the screen; the counter stays white.
  */
 export default function IntroScene({ skipLabel, label, onSkip }: IntroSceneProps) {
   const rest = placeAt(1);

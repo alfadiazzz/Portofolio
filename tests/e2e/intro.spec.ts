@@ -229,39 +229,63 @@ async function lumaAt(page: Page, x: number, y: number): Promise<number> {
 test.describe('hand-off to the live hero', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('the A starts blank, then its counter reveals the real hero in place (no photo copy)', async ({ page }) => {
+  test('the A starts blank, then its legs open onto the real hero, whose photo rises into place', async ({ page }) => {
     await page.goto('/en/');
     await expect(page.locator(overlay)).toBeVisible();
     // the overlay never carries its own copy of the photo
     await expect(page.locator('[data-intro] img')).toHaveCount(0);
+    // with the intro the hero opens on the photo itself (not the alt), preloaded by the head script
+    await expect(page.locator('html')).not.toHaveClass(/hero-alt/);
+    await expect(page.locator('link[rel="preload"][data-intro-photo]')).toHaveCount(1);
 
     const photo = page.locator('[data-hero-photo]');
+    const visual = page.locator('.hero-visual');
     // while the letter is still small, the corners are the overlay's white
     await page.waitForFunction(() => document.querySelector('[data-intro]')?.getAttribute('data-phase') === 'zoom', null, {
       timeout: 4000,
+      polling: 20,
     });
     expect(await lumaAt(page, 8, 892)).toBeGreaterThan(200);
     expect(await lumaAt(page, 1400, 892)).toBeGreaterThan(200);
 
-    // fully zoomed (overlay not yet faded): the hero shows through the counter in place. Like the
-    // reference, it opens on the alternate image, which then burns away to the photo.
+    // fully zoomed (overlay not yet faded): the page shows through the letter, the photo still a
+    // little low and blurred
     await page.waitForFunction(() => document.querySelector('[data-intro]')?.getAttribute('data-phase') === 'reveal', null, {
       timeout: 4000,
+      polling: 20,
     });
     await expect(page.locator('html')).toHaveClass(/intro-pending/);
-    const box = (await photo.boundingBox())!;
-    const face = { x: box.x + box.width * 0.48, y: box.y + box.height * 0.22 };
-    const corner = await lumaAt(page, 8, 892);
-    const during = await lumaAt(page, face.x, face.y);
-    expect(await page.locator('[data-ribbon]').getAttribute('data-face')).toBe('alt');
-    expect(Math.abs(during - corner)).toBeGreaterThan(20); // a figure pixel, not the overlay's white
+    const during = (await photo.boundingBox())!;
+    expect(await page.locator('[data-ribbon]').getAttribute('data-face')).not.toBe('alt');
+    expect(await visual.evaluate((el) => getComputedStyle(el).filter)).toMatch(/blur/);
+    expect(await lumaAt(page, 8, 892)).toBeLessThan(200); // the corner is the page now, not white
+
     await expect(page.locator(overlay)).toBeHidden({ timeout: 2000 });
+    const after = (await photo.boundingBox())!;
+    // it rose into its own place and sharpened; nothing is left on the element
+    expect(during.y).toBeGreaterThan(after.y + 4);
+    expect(await visual.evaluate((el) => [getComputedStyle(el).transform, getComputedStyle(el).filter])).toEqual([
+      'none',
+      'none',
+    ]);
     await expect(page.locator('[data-ribbon]')).toHaveAttribute('data-face', 'photo', { timeout: 2000 });
-    const after = await lumaAt(page, face.x, face.y);
-    expect(after).toBeGreaterThan(60); // a photo pixel (skin), not the page background...
-    expect(after).toBeLessThan(235); // ...nor white
-    // the photo was never moved or scaled: it is the hero's own element, in its final place
-    expect(await photo.boundingBox()).toEqual(box);
+    const face = { x: after.x + after.width * 0.48, y: after.y + after.height * 0.22 };
+    const lum = await lumaAt(page, face.x, face.y);
+    expect(lum).toBeGreaterThan(60); // a photo pixel (skin), not the page background...
+    expect(lum).toBeLessThan(235); // ...nor white
+  });
+
+  test('skipping mid-zoom leaves the photo in place and sharp', async ({ page }) => {
+    await page.goto('/en/');
+    await page.waitForFunction(() => document.querySelector('[data-intro]')?.getAttribute('data-phase') === 'zoom', null, {
+      timeout: 4000,
+      polling: 20,
+    });
+    await page.keyboard.press('Escape');
+    await expect(page.locator(overlay)).toBeHidden({ timeout: 300 });
+    expect(
+      await page.locator('.hero-visual').evaluate((el) => [getComputedStyle(el).transform, getComputedStyle(el).filter]),
+    ).toEqual(['none', 'none']);
   });
 
   test('the ribbon waits for the intro, then the hero enters within 1.5 s of the intro ending', async ({ page }) => {

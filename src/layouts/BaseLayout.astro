@@ -43,10 +43,11 @@ const ogImage = abs(image);
 const ogLocale = locale === 'id' ? 'id_ID' : 'en_US';
 const ogLocaleAlt = locale === 'id' ? 'en_US' : 'id_ID';
 
-// Home pages: preload whichever hero image is on screen first. With motion allowed the head
-// script opens on the alt (`hero-alt`, then burnt away); under reduced motion it is the photo.
-// The media queries mirror that check, so only one of the two is fetched early; the other image
-// loads after it (both <img>s are fetchpriority=low).
+// Home pages: preload whichever hero image is on screen first. With motion allowed, a visit
+// without the intro opens on the alt (`hero-alt`, then burnt away); under reduced motion it is the
+// photo. The media queries mirror that check. A visit that plays the intro shows the photo through
+// the letter instead: the head script, which knows the session and the theme, preloads that photo
+// itself from `introPhotoPreload` (the alt is still fetched, for the ribbon and cursor trail).
 const heroPreload = (img: HeroImage, media: string) => {
   const s = img.sources[0];
   return s
@@ -59,6 +60,9 @@ const heroPreloads = intro
       heroPreload(heroImage('photo'), '(prefers-reduced-motion: reduce)'),
     ]
   : [];
+const introPhotoPreload = intro
+  ? JSON.stringify({ dark: heroPreload(heroImage('photo'), ''), light: heroPreload(heroImage('photo-light'), '') })
+  : null;
 ---
 
 <!doctype html>
@@ -89,6 +93,7 @@ const heroPreloads = intro
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
+    {introPhotoPreload && <script type="application/json" id="intro-photo-preload" set:html={introPhotoPreload} />}
     <script is:inline>
       (function () {
         var d = document.documentElement;
@@ -115,9 +120,7 @@ const heroPreloads = intro
         // Hero entrance (home pages, motion allowed): the nav, name and bullets start hidden under
         // `hero-enter` and are animated in by the hero's script once the intro is gone. If that
         // script never runs, this timeout shows them anyway.
-        // `hero-alt`: the hero opens on the alternate image, which the ribbon island then burns
-        // away to the photo (it removes the class when it takes over).
-        if (!reduce) d.classList.add('hero-enter', 'hero-alt');
+        if (!reduce) d.classList.add('hero-enter');
         var MARK = '__intro-seen__';
         var seen = null;
         try {
@@ -126,6 +129,27 @@ const heroPreloads = intro
         try {
           if (!seen && String(w.name).indexOf(MARK) !== -1) seen = '1';
         } catch (e) {}
+        // `hero-alt` (visits without the intro): the hero opens on the alternate image, which the
+        // ribbon island then burns away to the photo (it removes the class when it takes over).
+        // With the intro, the photo itself shows through the letter: preload it (light or dark).
+        if (!reduce && seen) d.classList.add('hero-alt');
+        if (!reduce && !seen) {
+          try {
+            var pre = JSON.parse(document.getElementById('intro-photo-preload').textContent);
+            var p = pre[d.getAttribute('data-theme') === 'light' ? 'light' : 'dark'];
+            var l = document.createElement('link');
+            l.rel = 'preload';
+            l.as = 'image';
+            l.setAttribute('fetchpriority', 'high');
+            if (p.type) l.type = p.type;
+            if (p.imagesrcset) {
+              l.setAttribute('imagesrcset', p.imagesrcset);
+              l.setAttribute('imagesizes', p.imagesizes);
+            } else l.href = p.href;
+            l.setAttribute('data-intro-photo', '');
+            document.head.appendChild(l);
+          } catch (e) {}
+        }
         if (!reduce) {
           setTimeout(function () {
             d.classList.remove('hero-enter', 'hero-alt');

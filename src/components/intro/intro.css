@@ -34,12 +34,12 @@ html.intro-pending .intro-overlay.intro-see-through {
 
 /* Letter build, in CSS so it runs while the intro script is still loading. Time 0 is the
    overlay's first paint. 0–0.65 s blank white; at 0.65 s a thin slab (14 % of the letter's height,
-   at mid-height) is hard-cut in; it grows slowly to 20 % by 1.25 s, then opens up and down to
-   the full letter by 1.65 s with an accelerating ease while the letter swells 0.97 → 1. */
+   at mid-height) is hard-cut in; it grows to 32 % by 1.0 s, then snaps open up and down to the
+   full letter by 1.2 s while the letter swells 0.97 → 1 until 1.35 s. */
 .intro-cover {
   transform-box: fill-box;
   transform: scaleY(0.98246);
-  animation: intro-cover 1.65s linear both;
+  animation: intro-cover 1.35s linear both;
 }
 .intro-cover-top {
   transform-origin: 50% 0;
@@ -47,20 +47,23 @@ html.intro-pending .intro-overlay.intro-see-through {
 .intro-cover-bottom {
   transform-origin: 50% 100%;
 }
-/* scaleY = 0.98246 * (1 - slab), the slab being the visible fraction of the letter's height. */
+/* scaleY = (112 − 92 × slab) / 114, the slab being the visible fraction of the letter's height
+   (each cover is 57 units tall and the letter spans 92). Keyframes: 0.65 s = 48.15 %,
+   1.0 s = 74.07 %, 1.2 s = 88.89 % of 1.35 s. */
 @keyframes intro-cover {
   0%,
-  39.3% {
+  48.07% {
     transform: scaleY(0.98246);
   }
-  39.4% {
+  48.15% {
     transform: scaleY(0.8695);
-    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); /* sine.inOut */
+    animation-timing-function: cubic-bezier(0.55, 0.085, 0.68, 0.53); /* power1.in */
   }
-  75.76% {
-    transform: scaleY(0.8213);
-    animation-timing-function: cubic-bezier(0.55, 0.085, 0.68, 0.53); /* power2.in */
+  74.07% {
+    transform: scaleY(0.7242);
+    animation-timing-function: cubic-bezier(0.165, 0.84, 0.44, 1); /* power3.out */
   }
+  88.89%,
   100% {
     transform: scaleY(0);
   }
@@ -68,13 +71,13 @@ html.intro-pending .intro-overlay.intro-see-through {
 .intro-grow {
   transform-box: fill-box;
   transform-origin: 50% 50%;
-  animation: intro-grow 1.65s linear both;
+  animation: intro-grow 1.35s linear both;
 }
 @keyframes intro-grow {
   0%,
-  75.76% {
+  74.07% {
     transform: scale(0.97);
-    animation-timing-function: cubic-bezier(0.55, 0.085, 0.68, 0.53);
+    animation-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94); /* power1.out */
   }
   100% {
     transform: none;
