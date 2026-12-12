@@ -26,6 +26,8 @@ export interface RibbonRevealProps {
   photo: HeroImage;
   /** Alternate version with the same pose, revealed by the cursor trail, mobile ribbon, and toggle burn. */
   alt: HeroImage;
+  /** Light-theme main photo. The page swaps the photo's sources with the theme (src/lib/hero-photo.ts). */
+  photoLight?: HeroImage;
   /** Accessible description of the photo. */
   label?: string;
   /** Localized labels for the portrait switch pill button. */
@@ -58,6 +60,7 @@ type Phase = 'load' | 'idle' | 'trail' | 'burn' | 'wander' | 'rest';
 export default function RibbonReveal({
   photo,
   alt,
+  photoLight,
   label = '',
   switchLabels = DEFAULT_LABELS,
 }: RibbonRevealProps) {
@@ -161,6 +164,13 @@ export default function RibbonReveal({
         el.removeAttribute('data-face');
       };
     }
+    // The theme switch swaps the photo's sources (light/dark portrait): re-upload it to the GL texture.
+    const onPhotoLoad = () => {
+      if (!readyDone || !pImg.naturalWidth || !aImg.naturalWidth) return;
+      glRenderer?.setImages(pImg, pImg.naturalWidth, pImg.naturalHeight, aImg, aImg.naturalWidth, aImg.naturalHeight);
+      if (el.getAttribute('data-active') === '1') renderCurrent();
+    };
+    pImg.addEventListener('load', onPhotoLoad);
     if (glRenderer) el.setAttribute('data-webgl', 'on');
     else el.removeAttribute('data-webgl');
 
@@ -613,6 +623,7 @@ export default function RibbonReveal({
       document.removeEventListener('visibilitychange', onVis);
       toggleBtn?.removeEventListener('click', onExternalToggle);
       canvas.removeEventListener('webglcontextlost', onContextLost);
+      pImg.removeEventListener('load', onPhotoLoad);
       clearTrail();
       trailCanvas.width = trailCanvas.height = 0;
       if (fbHole) fbHole.width = fbHole.height = 0;
@@ -650,7 +661,10 @@ export default function RibbonReveal({
       onPointerLeave={onPointerLeave}
       onClick={onPortraitClick}
     >
-      <picture>
+      <picture
+        data-photo-dark={photoLight ? JSON.stringify({ src: photo.src, sources: photo.sources }) : undefined}
+        data-photo-light={photoLight ? JSON.stringify({ src: photoLight.src, sources: photoLight.sources }) : undefined}
+      >
         {photo.sources.map((s) => (
           <source key={s.type} type={s.type} srcSet={s.srcset} sizes={photo.sizes} />
         ))}

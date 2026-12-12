@@ -403,15 +403,34 @@ html.reveal-on [data-reveal-sec]:not(.is-in)::after {
   }
 }
 
-/* Theme switch: circle reveal from the toggle (src/lib/theme.ts). */
+/* Theme switch: heatmap grid reveal from the toggle (src/lib/theme.ts). The new page is masked
+   per frame by an inline style; the cell flashes are a canvas in their own transition group. */
 html.theme-vt::view-transition-old(root),
 html.theme-vt::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
 html.theme-vt::view-transition-old(root) {
   z-index: 0;
 }
 html.theme-vt::view-transition-new(root) {
   z-index: 1;
+}
+.theme-heat {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 2147483647;
+  view-transition-name: theme-heat;
+}
+html.theme-vt::view-transition-group(theme-heat),
+html.theme-vt::view-transition-old(theme-heat),
+html.theme-vt::view-transition-new(theme-heat) {
+  animation: none;
 }

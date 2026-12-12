@@ -105,6 +105,12 @@ export function initSmoothScroll(): () => void {
     });
   };
 
+  // The theme switch freezes the old page as a picture: stop any inertial glide so the live page
+  // underneath does not slide out of line with it.
+  const onThemeTransition = (e: Event) => {
+    if (lenis && (e as CustomEvent<string>).detail === 'start') lenis.scrollTo(lenis.scroll, { immediate: true, force: true });
+  };
+
   const mount = () => {
     if (disposed || lenis || reduceMq.matches) return;
     lenis = new Lenis({
@@ -132,6 +138,7 @@ export function initSmoothScroll(): () => void {
     });
 
     document.addEventListener('click', onDocClick);
+    window.addEventListener('theme-transition', onThemeTransition);
   };
 
   const teardown = () => {
@@ -139,6 +146,7 @@ export function initSmoothScroll(): () => void {
     introMo = null;
     resetDynamics();
     document.removeEventListener('click', onDocClick);
+    window.removeEventListener('theme-transition', onThemeTransition);
     if (lenis) {
       lenis.destroy();
       if (activeLenis === lenis) activeLenis = null;

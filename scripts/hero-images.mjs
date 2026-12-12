@@ -18,7 +18,7 @@ const OUT_DIR = join(SRC_DIR, 'generated');
 const MANIFEST = join(OUT_DIR, 'manifest.json');
 
 // Keep in sync with src/components/hero/assets.ts.
-const NAMES = ['photo', 'alt'];
+const NAMES = ['photo', 'alt', 'photo-light'];
 const WIDTHS = [480, 800];
 const BUDGET = 70_000; // bytes per file
 /** Quality ladders, best first: the first step that fits the budget wins. */

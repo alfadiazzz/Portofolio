@@ -27,6 +27,33 @@ test('theme toggle sets light and survives reload', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
+test('the hero portrait follows the theme, also after reload', async ({ page }) => {
+  const src = () => page.locator('[data-hero-photo]').evaluate((i: HTMLImageElement) => i.currentSrc || i.src);
+  await page.goto('/');
+  await hydrated(page);
+  expect(await src()).not.toContain('photo-light');
+  await page.locator('[data-theme-toggle]').click();
+  await expect.poll(src).toContain('photo-light');
+  await page.reload();
+  await expect.poll(src).toContain('photo-light');
+  await hydrated(page);
+  await page.keyboard.press('t');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect.poll(src).not.toContain('photo-light');
+});
+
+test('theme switch fills in as a heatmap grid and leaves no transition behind', async ({ page }) => {
+  await page.goto('/');
+  await hydrated(page);
+  await page.locator('[data-theme-toggle]').click();
+  // Mid-switch (where View Transitions run): the cell overlay is up.
+  const vt = await page.evaluate(() => 'startViewTransition' in document);
+  if (vt) await expect(page.locator('html')).toHaveClass(/theme-vt/);
+  await expect(page.locator('html')).not.toHaveClass(/theme-vt/, { timeout: 3000 });
+  await expect(page.locator('.theme-heat')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
 test('T key toggles theme, but not while typing', async ({ page }) => {
   await page.goto('/');
   await hydrated(page);

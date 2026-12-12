@@ -14,6 +14,7 @@ const { locale, hasWork = true } = Astro.props;
 // The preload for whichever image shows first is in BaseLayout (home pages).
 const PHOTO = heroImage('photo');
 const ALT = heroImage('alt');
+const PHOTO_LIGHT = heroImage('photo-light');
 
 const bullets = [
   { key: 'hero.role', icon: 'M4 18V9m6 9V5m6 13v-6m4 6H2' },
@@ -81,6 +82,7 @@ const bullets = [
       client:visible
       photo={PHOTO}
       alt={ALT}
+      photoLight={PHOTO_LIGHT}
       label={t(locale, 'hero.photoAlt')}
       switchLabels={{
         showAlt: t(locale, 'hero.showAlt'),
@@ -90,6 +92,26 @@ const bullets = [
     />
   </div>
 </section>
+
+<script is:inline>
+  // Light theme: swap the portrait to its light version before it loads (same logic as src/lib/hero-photo.ts).
+  (function () {
+    if (document.documentElement.getAttribute('data-theme') !== 'light') return;
+    var img = document.querySelector('img[data-hero-photo]');
+    var pic = img && img.parentElement;
+    var raw = pic && pic.getAttribute('data-photo-light');
+    if (!raw) return;
+    try {
+      var d = JSON.parse(raw);
+      pic.querySelectorAll('source').forEach(function (s) {
+        var m = d.sources.filter(function (x) { return x.type === s.type; })[0];
+        s.srcset = m ? m.srcset : d.src;
+      });
+      img.src = d.src;
+      pic.setAttribute('data-photo-theme', 'light');
+    } catch (e) {}
+  })();
+</script>
 
 <script>
   import { initHeroEntrance } from './entrance';

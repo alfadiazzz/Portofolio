@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { currentTheme, toggleTheme, type Theme } from '../../lib/theme';
+import { currentTheme, toggleTheme, warmThemeAssets, type Theme } from '../../lib/theme';
 
 export default function ThemeToggle({ label }: { label: string }) {
   const [theme, setTheme] = useState<Theme>('dark');
   useEffect(() => {
     setTheme(currentTheme());
+    warmThemeAssets();
     const on = (e: Event) => setTheme((e as CustomEvent<Theme>).detail);
     window.addEventListener('themechange', on);
     return () => window.removeEventListener('themechange', on);
