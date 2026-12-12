@@ -16,8 +16,8 @@ const ANIM = 'is-anim';
 /** Per-element delay step inside one batch, and its cap. */
 const STEP = 0.09;
 const MAX_DELAY = 0.45;
-/** Long enough for the longest animation (0.5 s) plus the capped delay. */
-const CLEANUP_MS = 1200;
+/** Long enough for the longest animation (0.9 s) plus the capped delay. */
+const CLEANUP_MS = 1600;
 
 /** Section blocks revealed as a whole (heading block, copy, CTA). */
 const BLOCKS = [
@@ -93,7 +93,7 @@ export function initReveal(): void {
         }, CLEANUP_MS);
       }
     },
-    { rootMargin: '0px 0px -20% 0px', threshold: 0 },
+    { rootMargin: '0px 0px -14% 0px', threshold: 0 },
   );
   for (const el of targets) if (!el.classList.contains(IN)) io.observe(el);
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SectionId } from '../../lib/content';
 import { t, type Locale } from '../../lib/i18n';
+import { scrollToSection } from '../../lib/smooth-scroll';
 import { toggleTheme } from '../../lib/theme';
 
 interface Props {
@@ -29,9 +30,7 @@ export default function BottomBar({ sections, locale, base = '' }: Props) {
         const target = id && document.getElementById(id);
         if (target) {
           history.replaceState(null, '', `#${id}`);
-          target.scrollIntoView({
-            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-          });
+          scrollToSection(target);
         } else if (id && base) {
           location.href = `${base}#${id}`;
         }

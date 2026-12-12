@@ -163,7 +163,13 @@ const heroPreloads = intro
     <BottomBar client:load sections={sections} locale={locale} base={navBase} />
     <script>
       import { initReveal } from '../lib/reveal';
+      import { initSmoothScroll } from '../lib/smooth-scroll';
       initReveal();
+      let disposeScroll = initSmoothScroll();
+      addEventListener('pagehide', () => disposeScroll());
+      addEventListener('pageshow', (e) => {
+        if (e.persisted) disposeScroll = initSmoothScroll();
+      });
     </script>
   </body>
 </html>

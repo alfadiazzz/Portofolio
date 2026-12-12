@@ -232,18 +232,6 @@ describe('burn', () => {
   });
 });
 
-describe('hero parallax', async () => {
-  const { parallaxAt } = await import('../../src/components/hero/parallax');
-  it('drifts up to -15 % and dims to 0.3 over the hero height', () => {
-    expect(parallaxAt(0, 800).y).toBeCloseTo(0);
-    expect(parallaxAt(0, 800).opacity).toBe(1);
-    expect(parallaxAt(400, 800).y).toBeCloseTo(-0.075);
-    expect(parallaxAt(400, 800).opacity).toBeCloseTo(0.65);
-    expect(parallaxAt(5000, 800).y).toBeCloseTo(-0.15);
-    expect(parallaxAt(5000, 800).opacity).toBeCloseTo(0.3);
-  });
-});
-
 describe('parseRgb', () => {
   const fb = [1, 2, 3] as const;
   it('reads hex and rgb() forms', () => {

@@ -93,13 +93,5 @@ const bullets = [
 
 <script>
   import { initHeroEntrance } from './entrance';
-  import { initHeroParallax } from './parallax';
   initHeroEntrance();
-  let disposeParallax = initHeroParallax();
-  // Release the scroll/resize listeners when the page is left; set them up again if it comes
-  // back from the back/forward cache.
-  addEventListener('pagehide', () => disposeParallax());
-  addEventListener('pageshow', (e) => {
-    if (e.persisted) disposeParallax = initHeroParallax();
-  });
 </script>

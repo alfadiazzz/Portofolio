@@ -111,6 +111,30 @@ test('code rain canvas present, non-interactive', async ({ page }) => {
   await expect(page.locator('canvas[data-code-rain]')).toHaveCount(1);
 });
 
+test('mounts Lenis smooth scroll when motion is allowed and keeps 1:1 crisp hero scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await hydrated(page);
+  await expect(page.locator('html')).toHaveClass(/lenis/);
+  await page.evaluate(() => window.scrollTo(0, 220));
+  await page.waitForTimeout(100);
+  const copyStyle = await page.locator('.hero-copy').evaluate((el) => ({
+    opacity: getComputedStyle(el).opacity,
+    transform: getComputedStyle(el).transform,
+  }));
+  expect(copyStyle.opacity).toBe('1');
+  expect(copyStyle.transform).toBe('none');
+});
+
+test.describe('smooth scroll under reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('does not mount Lenis', async ({ page }) => {
+    await page.goto('/');
+    await hydrated(page);
+    await expect(page.locator('html')).not.toHaveClass(/lenis/);
+  });
+});
+
 test.describe('mobile nav without JavaScript', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 360, height: 740 } });
   test('summary opens the list and links are reachable', async ({ page }) => {
