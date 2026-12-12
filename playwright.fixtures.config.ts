@@ -10,7 +10,7 @@ const chromiumPath =
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  testMatch: ['gated.spec.ts', 'contact.spec.ts'],
+  testMatch: ['gated.spec.ts', 'contact.spec.ts', 'hand.spec.ts'],
   reporter: 'list',
   use: {
     baseURL: 'http://127.0.0.1:4322',

@@ -20,6 +20,26 @@ const { locale, index, state } = Astro.props;
    * (fine pointers only).
    */
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // HandReach motion (GSAP) loads only once the section nears the viewport (like client:visible);
+  // under reduced motion it loads right away so the hand is shown open without any scrolling.
+  const handSection = document.querySelector<HTMLElement>('[data-hand-section]');
+  if (handSection) {
+    const load = () => import('./handReach').then((m) => m.initHandReach(handSection));
+    if (reduce) load();
+    else {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          io.disconnect();
+          load();
+        },
+        { rootMargin: '50% 0px' },
+      );
+      io.observe(handSection);
+    }
+  }
+
   const canvas = document.querySelector<HTMLCanvasElement>('[data-contact-stars]');
   const ctx = canvas?.getContext('2d');
   if (canvas && ctx) {
