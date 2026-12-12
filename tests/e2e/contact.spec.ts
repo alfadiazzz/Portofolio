@@ -1,7 +1,15 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 const fixtures = process.env.CONTENT_FIXTURES === '1';
 const ENDPOINT = 'https://api.web3forms.com/submit';
+
+/** Opens the letter (the form) from the "Send message" button under the hand. */
+async function openLetter(page: Page) {
+  const send = page.locator('#contact [data-send-message]');
+  await send.scrollIntoViewIfNeeded();
+  await send.click();
+  await expect(page.locator('#contact [data-envelope]')).toHaveAttribute('data-envelope-state', 'letter-out');
+}
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -52,10 +60,9 @@ test.describe('fixtures build (key set)', () => {
       return r.fulfill({ status: 200, json: { success: true } });
     });
     await page.goto('/en/');
+    await openLetter(page);
     const form = page.locator('#contact form');
-    await form.scrollIntoViewIfNeeded();
     await expect(form).toHaveAttribute('data-hydrated', 'true');
-    await form.scrollIntoViewIfNeeded();
     await form.getByRole('button', { name: 'Send message' }).click();
     await expect(form.locator('[data-error]')).toHaveCount(3);
     await expect(form.locator('input[name=name]')).toHaveAttribute('aria-invalid', 'true');
@@ -64,8 +71,8 @@ test.describe('fixtures build (key set)', () => {
 
   test('invalid email shows a format error', async ({ page }) => {
     await page.goto('/en/');
+    await openLetter(page);
     const form = page.locator('#contact form');
-    await form.scrollIntoViewIfNeeded();
     await expect(form).toHaveAttribute('data-hydrated', 'true');
     await form.locator('input[name=name]').fill('Ada');
     await form.locator('input[name=email]').fill('nope');
@@ -82,8 +89,8 @@ test.describe('fixtures build (key set)', () => {
       await r.fulfill({ status: 200, json: { success: true } });
     });
     await page.goto('/en/');
+    await openLetter(page);
     const form = page.locator('#contact form');
-    await form.scrollIntoViewIfNeeded();
     await expect(form).toHaveAttribute('data-hydrated', 'true');
     await form.locator('input[name=name]').fill('Ada');
     await form.locator('input[name=email]').fill('ada@example.com');
@@ -98,16 +105,16 @@ test.describe('fixtures build (key set)', () => {
 
   test('no-JS redirect field points back to this page once hydrated', async ({ page }) => {
     await page.goto('/en/');
+    await openLetter(page);
     const form = page.locator('#contact form');
-    await form.scrollIntoViewIfNeeded();
     await expect(form).toHaveAttribute('data-hydrated', 'true');
     await expect(form.locator('input[name=redirect]')).toHaveValue('http://127.0.0.1:4322/en/#contact');
   });
 
   test('typing in a field clears its error', async ({ page }) => {
     await page.goto('/en/');
+    await openLetter(page);
     const form = page.locator('#contact form');
-    await form.scrollIntoViewIfNeeded();
     await expect(form).toHaveAttribute('data-hydrated', 'true');
     await form.getByRole('button', { name: 'Send message' }).click();
     await expect(form.locator('[data-error]')).toHaveCount(3);
@@ -123,8 +130,8 @@ test.describe('fixtures build (key set)', () => {
     test(`${what} shows the failure message`, async ({ page }) => {
       await page.route(ENDPOINT, handler);
       await page.goto('/en/');
+      await openLetter(page);
       const form = page.locator('#contact form');
-      await form.scrollIntoViewIfNeeded();
       await expect(form).toHaveAttribute('data-hydrated', 'true');
       await form.locator('input[name=name]').fill('Ada');
       await form.locator('input[name=email]').fill('ada@example.com');
@@ -138,8 +145,8 @@ test.describe('fixtures build (key set)', () => {
   test('failed request shows failure message (id)', async ({ page }) => {
     await page.route(ENDPOINT, (r) => r.fulfill({ status: 500, json: { success: false } }));
     await page.goto('/');
+    await openLetter(page);
     const form = page.locator('#contact form');
-    await form.scrollIntoViewIfNeeded();
     await expect(form).toHaveAttribute('data-hydrated', 'true');
     await form.locator('input[name=name]').fill('Ada');
     await form.locator('input[name=email]').fill('ada@example.com');

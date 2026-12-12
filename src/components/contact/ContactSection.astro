@@ -25,7 +25,22 @@ const { locale, index, state } = Astro.props;
   // under reduced motion it loads right away so the hand is shown open without any scrolling.
   const handSection = document.querySelector<HTMLElement>('[data-hand-section]');
   if (handSection) {
-    const load = () => import('./handReach').then((m) => m.initHandReach(handSection));
+    const sendBtn = handSection.querySelector<HTMLButtonElement>('[data-send-message]');
+    sendBtn?.setAttribute('aria-expanded', 'false');
+    let loading: Promise<unknown> | null = null;
+    let pending = false;
+    const load = () =>
+      (loading ??= import('./handReach').then((m) => {
+        m.initHandReach(handSection);
+        sendBtn?.removeEventListener('click', early);
+        if (pending) sendBtn?.click();
+      }));
+    // A click that lands before the motion script is ready is replayed once it is.
+    function early() {
+      pending = true;
+      load();
+    }
+    sendBtn?.addEventListener('click', early);
     if (reduce) load();
     else {
       const io = new IntersectionObserver(

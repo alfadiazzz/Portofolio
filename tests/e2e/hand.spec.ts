@@ -1,7 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const fixtures = process.env.CONTENT_FIXTURES === '1';
+const ENDPOINT = 'https://api.web3forms.com/submit';
 const section = '#contact[data-hand-section]';
+const envelope = `${section} [data-envelope]`;
+const send = `${section} [data-send-message]`;
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -36,54 +39,158 @@ test('layers move at different speeds while the section enters', async ({ page }
   expect(a).toBeLessThan(f);
 });
 
-test('the mail logo spins in 3D only while open', async ({ page }) => {
+test('the envelope spins in 3D while the hand is open', async ({ page }) => {
   await page.goto('/en/');
   await toContact(page);
   await expect(page.locator(section)).toHaveAttribute('data-state', 'open');
-  const img = page.locator(`${section} [data-mail-logo] img`);
-  await expect.poll(() => img.evaluate((el) => el.style.transform)).toContain('rotateY');
+  await expect.poll(() => page.locator(envelope).evaluate((el) => el.style.rotate)).toMatch(/^y /);
 });
 
-test('Enter on the mail logo glides to the contact fallback (real build) or form', async ({ page }) => {
+test('Send message opens the hand first, then the letter; Escape puts it back and refocuses the button', async ({ page }) => {
+  await page.goto('/en/');
+  const btn = page.locator(send);
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  // scroll just enough to see the button while the grip is still closed
+  await btn.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+  await btn.click();
+  await expect(page.locator(envelope)).toHaveAttribute('data-envelope-state', 'letter-out');
+  await expect(page.locator(section)).toHaveAttribute('data-state', 'open');
+  const letter = page.locator('#contact-letter');
+  await expect(letter).toHaveAttribute('role', 'dialog');
+  await expect(letter).toHaveAttribute('aria-modal', 'true');
+  await expect(letter).toHaveAttribute('aria-labelledby', /.+/);
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator(':focus')).toBeAttached();
+  expect(await page.evaluate(() => !!document.activeElement?.closest('#contact-letter'))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(page.locator(envelope)).toHaveAttribute('data-envelope-state', 'closed');
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('the close button and the dimmed backdrop both close the letter', async ({ page }) => {
   await page.goto('/en/');
   await toContact(page);
-  await page.locator(`${section} [data-mail-logo]`).focus();
+  await page.locator(send).click();
+  await expect(page.locator(envelope)).toHaveAttribute('data-envelope-state', 'letter-out');
+  await page.locator('[data-letter-close]').click();
+  await expect(page.locator(envelope)).toHaveAttribute('data-envelope-state', 'closed');
+  await expect(page.locator(send)).toBeFocused();
+  await page.locator(send).click();
+  await expect(page.locator(envelope)).toHaveAttribute('data-envelope-state', 'letter-out');
+  await page.waitForTimeout(800);
+  await page.mouse.click(5, 5);
+  await expect(page.locator(envelope)).toHaveAttribute('data-envelope-state', 'closed');
+});
+
+test('Enter on the envelope opens the letter', async ({ page }) => {
+  await page.goto('/en/');
+  await toContact(page);
+  await expect(page.locator(section)).toHaveAttribute('data-state', 'open');
+  await page.locator(envelope).focus();
   await page.keyboard.press('Enter');
-  const focused = await page.evaluate(() => document.activeElement?.closest('#contact') !== null && document.activeElement !== document.querySelector('[data-mail-logo]'));
-  expect(focused).toBe(true);
+  await expect(page.locator(envelope)).toHaveAttribute('data-envelope-state', 'letter-out');
 });
 
 test.describe('form build', () => {
   test.skip(!fixtures, 'fixtures build only (form needs a key)');
-  test('clicking the mail logo focuses the name input', async ({ page }) => {
+
+  test('Send message → letter-out and the Name input is focused; Tab stays inside', async ({ page }) => {
     await page.goto('/en/');
     await toContact(page);
-    await expect(page.locator(section)).toHaveAttribute('data-state', 'open');
-    await page.locator(`${section} [data-mail-logo]`).click();
-    await expect(page.locator('#contact [data-contact-form-slot] input[name=name]')).toBeFocused();
+    await page.locator(send).click();
+    await expect(page.locator(envelope)).toHaveAttribute('data-envelope-state', 'letter-out');
+    const name = page.locator('#contact-letter input[name=name]');
+    await expect(name).toBeFocused();
+    for (let i = 0; i < 8; i++) await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => !!document.activeElement?.closest('#contact-letter'))).toBe(true);
+  });
+
+  test('Escape keeps what was typed for the next open', async ({ page }) => {
+    await page.goto('/en/');
+    await toContact(page);
+    await page.locator(send).click();
+    const name = page.locator('#contact-letter input[name=name]');
+    await expect(name).toBeFocused();
+    await name.fill('Ada');
+    await page.keyboard.press('Escape');
+    await expect(page.locator(envelope)).toHaveAttribute('data-envelope-state', 'closed');
+    await page.locator(send).click();
+    await expect(page.locator(envelope)).toHaveAttribute('data-envelope-state', 'letter-out');
+    await expect(name).toHaveValue('Ada');
+  });
+
+  test('a successful send shows the sent text, puts the letter back and clears the form', async ({ page }) => {
+    await page.route(ENDPOINT, (r) => r.fulfill({ status: 200, json: { success: true } }));
+    await page.goto('/en/');
+    await toContact(page);
+    await page.locator(send).click();
+    const form = page.locator('#contact-letter form');
+    await expect(form).toHaveAttribute('data-hydrated', 'true');
+    await form.locator('input[name=name]').fill('Ada');
+    await form.locator('input[name=email]').fill('ada@example.com');
+    await form.locator('textarea[name=message]').fill('Hello');
+    await form.getByRole('button', { name: 'Send message' }).click();
+    await expect(page.locator('#contact-letter [role=status]')).toContainText('Thanks');
+    await expect(page.locator(envelope)).toHaveAttribute('data-envelope-state', 'closed', { timeout: 6000 });
+    await expect(form.locator('input[name=name]')).toHaveValue('');
+    await expect(page.locator(send)).toBeFocused();
+  });
+
+  test('a failed send keeps the letter open with the error', async ({ page }) => {
+    await page.route(ENDPOINT, (r) => r.fulfill({ status: 500, json: { success: false } }));
+    await page.goto('/en/');
+    await toContact(page);
+    await page.locator(send).click();
+    const form = page.locator('#contact-letter form');
+    await expect(form).toHaveAttribute('data-hydrated', 'true');
+    await form.locator('input[name=name]').fill('Ada');
+    await form.locator('input[name=email]').fill('ada@example.com');
+    await form.locator('textarea[name=message]').fill('Hello');
+    await form.getByRole('button', { name: 'Send message' }).click();
+    await expect(page.locator('#contact-letter [role=status]')).toContainText(/could not/i);
+    await page.waitForTimeout(2000);
+    await expect(page.locator(envelope)).toHaveAttribute('data-envelope-state', 'letter-out');
   });
 });
 
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
-  test('hand is open without scrolling, logo still, no parallax', async ({ page }) => {
+  test('hand is open without scrolling; Send message shows the letter at once; nothing spins', async ({ page }) => {
     await page.goto('/en/');
     await expect(page.locator(section)).toHaveAttribute('data-state', 'open');
     expect(await page.evaluate(() => scrollY)).toBe(0);
     expect(await page.locator(`${section} [data-hand-layer="front"]`).evaluate((el) => el.style.translate)).toBe('');
-    expect(await page.locator(`${section} [data-mail-logo] img`).evaluate((el) => el.style.transform)).toBe('');
+    expect(await page.locator(envelope).evaluate((el) => el.style.rotate)).toBe('');
+    await page.locator(send).click();
+    await expect(page.locator(envelope)).toHaveAttribute('data-envelope-state', 'letter-out', { timeout: 500 });
+    await expect(page.locator('#contact-letter .letter-body')).toBeVisible();
+  });
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('the letter content sits visible under Send message', async ({ page }) => {
+    await page.goto('/en/');
+    const body = page.locator('#contact-letter .letter-body');
+    await expect(body).toBeVisible();
+    const [b, l] = [await page.locator(send).boundingBox(), await page.locator('#contact-letter').boundingBox()];
+    expect(l!.y).toBeGreaterThan(b!.y);
+    if (fixtures) await expect(page.locator('#contact-letter input[name=name]')).toBeVisible();
   });
 });
 
 test.describe('phone', () => {
   test.use({ viewport: { width: 360, height: 740 } });
-  test('no horizontal scroll at 360px; only the arm layer moves', async ({ page }) => {
+  test('no horizontal scroll at 360px, letter open or not; only the arm layer moves', async ({ page }) => {
     await page.goto('/en/');
-    await page.locator('#contact').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight * 0.6));
-    await page.waitForTimeout(600);
     await toContact(page);
     await expect(page.locator(section)).toHaveAttribute('data-state', 'open');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(await overflow()).toBeLessThanOrEqual(0);
     expect(await page.locator(`${section} [data-hand-layer="front"]`).evaluate((el) => el.style.translate)).toBe('');
+    await page.locator(send).click();
+    await expect(page.locator(envelope)).toHaveAttribute('data-envelope-state', 'letter-out');
+    expect(await overflow()).toBeLessThanOrEqual(0);
   });
 });
