@@ -1,0 +1,49 @@
+---
+import { t, type Locale } from '../../lib/i18n';
+import './not-found.css';
+
+export interface Props {
+  locale: Locale;
+  hidden?: boolean;
+}
+const { locale, hidden = false } = Astro.props;
+const home = locale === 'en' ? '/en/' : '/';
+---
+
+<section class="nf" aria-labelledby={`nf-heading-${locale}`} data-not-found={locale} data-title={t(locale, 'notFound.title')} hidden={hidden}>
+  <p class="eyebrow nf-eyebrow">{t(locale, 'notFound.eyebrow')}</p>
+  <p class="nf-code" aria-hidden="true">
+    <span>4</span><span class="nf-zero">0</span><span>4</span>
+  </p>
+  <h1 id={`nf-heading-${locale}`} class="nf-heading">{t(locale, 'notFound.heading')}</h1>
+  <p class="nf-body">{t(locale, 'notFound.body')}</p>
+  <p class="nf-path" aria-hidden="true"><span class="nf-prompt">&gt;</span> <code data-nf-path>{home}</code><span class="nf-caret"></span></p>
+  <a class="nf-home" href={home} data-nf-home>
+    <span aria-hidden="true">←</span>
+    {t(locale, 'notFound.home')}
+  </a>
+</section>
+
+<script>
+  // Show the address that was not found (static page: only known in the browser).
+  let path = location.pathname;
+  try {
+    path = decodeURIComponent(path);
+  } catch {}
+  document.querySelectorAll<HTMLElement>('[data-nf-path]').forEach((el) => (el.textContent = path));
+
+  // Vercel answers every missing address with the root (Indonesian) 404 page. For an address
+  // under /en/, show the English copy that ships hidden on that page instead.
+  const en = document.querySelector<HTMLElement>('[data-not-found="en"][hidden]');
+  const id = document.querySelector<HTMLElement>('[data-not-found="id"]');
+  if (en && id && /^\/en(\/|$)/.test(location.pathname)) {
+    id.hidden = true;
+    en.hidden = false;
+    document.documentElement.lang = 'en';
+    document.title = en.dataset.title ?? document.title;
+    document.querySelectorAll<HTMLElement>('[data-lang-toggle]').forEach((a) => {
+      if (a.dataset.langToggle === 'en') a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+  }
+</script>

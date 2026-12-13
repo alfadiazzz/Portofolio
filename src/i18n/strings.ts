@@ -4,6 +4,13 @@ const id = {
   'meta.description':
     'Portofolio Muhammad Syahrial Alfadiaz, data analyst dari Malang: studi kasus analisis data, dashboard, dan proyek web dengan Python, SQL, dan Streamlit.',
   'meta.siteName': 'Syahrial Alfadiaz',
+  'notFound.title': 'Halaman tidak ditemukan · Syahrial Alfadiaz',
+  'notFound.description':
+    'Halaman yang kamu cari tidak ada atau sudah dipindahkan. Kembali ke beranda portofolio Syahrial Alfadiaz, data analyst dari Malang.',
+  'notFound.eyebrow': 'Error 404 · Halaman tidak ditemukan',
+  'notFound.heading': 'Baris ini kosong.',
+  'notFound.body': 'Tautannya mungkin salah ketik, atau halamannya sudah dipindahkan. Datanya tidak ada, tapi berandanya masih di tempat.',
+  'notFound.home': 'Kembali ke beranda',
   'nav.work': 'Karya',
   'nav.stack': 'Stack',
   'nav.expertise': 'Keahlian',
@@ -142,6 +149,13 @@ const en: Record<StringKey, string> = {
   'meta.description':
     'Portfolio of Muhammad Syahrial Alfadiaz, a data analyst based in Malang: data analysis case studies, dashboards and web projects built with Python, SQL and Streamlit.',
   'meta.siteName': 'Syahrial Alfadiaz',
+  'notFound.title': 'Page not found · Syahrial Alfadiaz',
+  'notFound.description':
+    'The page you are looking for does not exist or has moved. Head back to the portfolio of Syahrial Alfadiaz, a data analyst based in Malang.',
+  'notFound.eyebrow': 'Error 404 · Page not found',
+  'notFound.heading': 'This row is empty.',
+  'notFound.body': 'The link may have a typo, or the page has moved. The data is missing, but the home page is right where it was.',
+  'notFound.home': 'Back to home',
   'nav.work': 'Work',
   'nav.stack': 'Stack',
   'nav.expertise': 'Expertise',

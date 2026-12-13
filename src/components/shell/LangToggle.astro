@@ -3,8 +3,10 @@ import { switchLocalePath, t, type Locale } from '../../lib/i18n';
 
 interface Props {
   locale: Locale;
+  /** Fixed targets per locale (e.g. the 404 page links to each home page). */
+  paths?: Record<Locale, string>;
 }
-const { locale } = Astro.props;
+const { locale, paths } = Astro.props;
 const path = Astro.url.pathname;
 const locales: Locale[] = ['id', 'en'];
 ---
@@ -13,7 +15,7 @@ const locales: Locale[] = ['id', 'en'];
   {
     locales.map((l) => (
       <a
-        href={switchLocalePath(path, l)}
+        href={paths ? paths[l] : switchLocalePath(path, l)}
         hreflang={l}
         lang={l}
         data-lang-toggle={l}

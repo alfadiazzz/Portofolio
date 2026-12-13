@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import NotFound from '../../components/not-found/NotFound.astro';
+import { t } from '../../lib/i18n';
+---
+
+<BaseLayout
+  locale="en"
+  title={t('en', 'notFound.title')}
+  description={t('en', 'notFound.description')}
+  alternatePath="/"
+  navBase="/en/"
+  langPaths={{ id: '/', en: '/en/' }}
+  noindex
+>
+  <main id="main">
+    <NotFound locale="en" />
+  </main>
+</BaseLayout>

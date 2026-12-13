@@ -1,0 +1,110 @@
+.nf[hidden] {
+  display: none;
+}
+.nf {
+  min-height: calc(100svh - 11rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1rem;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 2rem 0 3rem;
+}
+.nf-eyebrow {
+  text-transform: uppercase;
+  margin: 0;
+}
+.nf-code {
+  font-family: var(--font-display);
+  font-size: clamp(8rem, 34vw, 22rem);
+  line-height: 0.82;
+  letter-spacing: -0.01em;
+  margin: 0.25rem 0 0.5rem;
+  color: var(--fg);
+  display: flex;
+  user-select: none;
+}
+.nf-zero {
+  color: transparent;
+  -webkit-text-stroke: 2px var(--accent);
+}
+.nf-heading {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  line-height: 1.05;
+  color: var(--accent);
+  margin: 0;
+}
+.nf-body {
+  max-width: 36rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin: 0;
+}
+.nf-path {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0.25rem 0 0.75rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.nf-path code {
+  color: var(--fg);
+}
+.nf-prompt {
+  color: var(--accent);
+}
+.nf-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1em;
+  margin-left: 0.2em;
+  vertical-align: -0.15em;
+  background: var(--accent);
+  animation: nf-blink 1s steps(1) infinite;
+}
+.nf-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1.4rem;
+  border: 1px solid var(--fg);
+  border-radius: 999px;
+  color: var(--bg);
+  background: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+.nf-home:hover {
+  background: transparent;
+  color: var(--fg);
+}
+.nf-home:hover span {
+  transform: translateX(-3px);
+}
+.nf-home span {
+  transition: transform 0.2s;
+}
+@keyframes nf-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nf-caret {
+    animation: none;
+  }
+  .nf-home,
+  .nf-home span {
+    transition: none;
+  }
+}

@@ -19,7 +19,7 @@ const site =
   process.env.SITE_URL ??
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : 'https://portofolio-alfadiaz.vercel.app');
+    : 'https://alfadiaz.vercel.app');
 
 // `draft: true` is only a review marker: drafted text is published as-is. On a Vercel production
 // build, list the files still marked so they are not forgotten (a warning, never a failure).
