@@ -108,3 +108,13 @@
     transition: none;
   }
 }
+/* Tablet and up: everything centred on the page. */
+@media (min-width: 768px) {
+  .nf {
+    align-items: center;
+    text-align: center;
+  }
+  .nf-body {
+    margin-inline: auto;
+  }
+}
