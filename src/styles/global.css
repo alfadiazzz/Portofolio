@@ -100,6 +100,9 @@ html.lenis {
   height: 100vh;
   z-index: 0;
   pointer-events: none;
+  /* As in the reference: the grid thins out above the bottom bar. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 90%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 90%);
 }
 
 /* Pill nav */
