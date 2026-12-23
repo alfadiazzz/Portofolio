@@ -8,7 +8,9 @@ const RAD = Math.PI / 180;
 const NEAR = 1;
 const FAR = 400;
 
-export const KEYS: Record<Kind, { map: Cam; tilt: Cam; dive: Cam; f: number; ex: number }> = {
+export type Path = { map: Cam; tilt: Cam; dive: Cam };
+
+export const KEYS: Record<Kind, Path & { f: number; ex: number }> = {
   desktop: {
     map: { lon: 118, lat: -1.6, pitch: 89, yaw: 0, dist: 52, cy: 0.53 },
     tilt: { lon: 118.5, lat: -4, pitch: 27, yaw: -12, dist: 46, cy: 0.36 },
@@ -76,8 +78,30 @@ export function matrix(c: Cam, v: View): Float32Array {
   return Float32Array.from({ length: 16 }, (_, i) => rows[i % 4][i >> 2]);
 }
 
-export function camAt(kind: Kind, s: number): Cam {
-  const { map, tilt, dive } = KEYS[kind];
+/** Highest the map may be lifted, as a share of the picture height, and how far the camera may back off for it. */
+const LIFT = 0.1;
+const BACK_OFF = 1.8;
+
+/**
+ * Moves the picture up until every point lies above `limit` px, and backs the camera off only when that is
+ * not enough. Points are [lon, lat, depthKm]. A camera that already fits is returned as it is.
+ */
+export function fitAbove(cam: Cam, view: View, limit: number, points: readonly (readonly [number, number, number])[]): Cam {
+  const lowest = (c: Cam) => Math.max(...points.map(([lon, lat, d]) => project(c, view, lon, lat, d).y));
+  const lifted = (c: Cam): Cam => ({ ...c, cy: Math.max(Math.min(c.cy, LIFT), Math.min(c.cy, c.cy - (lowest(c) - limit) / view.h)) });
+  const fits = (c: Cam) => lowest(c) <= limit + 0.5;
+  const near = lifted(cam);
+  if (fits(near)) return near;
+  let [a, b] = [1, BACK_OFF];
+  for (let i = 0; i < 20; i++) {
+    const middle = (a + b) / 2;
+    if (fits(lifted({ ...cam, dist: cam.dist * middle }))) b = middle;
+    else a = middle;
+  }
+  return lifted({ ...cam, dist: cam.dist * b });
+}
+
+export function camAt(kind: Kind, s: number, { map, tilt, dive }: Path = KEYS[kind]): Cam {
   const t = Math.min(2, Math.max(0, s));
   const [a, b, u] = t < 1 ? [map, tilt, t] : [tilt, dive, t - 1];
   const e = u * u * (3 - 2 * u);

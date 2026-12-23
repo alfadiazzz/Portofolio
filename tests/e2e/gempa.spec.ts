@@ -131,6 +131,46 @@ test.describe('cerita bergerak', () => {
     });
   }
 
+  // [width, largest height, smallest height]: they differ while a phone shows its address bar, which this
+  // browser cannot do, so `svh` is replaced by pixels.
+  for (const [width, large, small] of [
+    [390, 664, 664], [360, 612, 612], [393, 656, 656], [412, 783, 783], [390, 745, 664], [430, 834, 751], [360, 640, 560],
+  ] as const) {
+    test(`titik terdalam dan labelnya di atas teks di ${width}x${large}, terkecil ${small}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: large });
+      if (small !== large)
+        await page.route(/\/gempa\/$|\.css(\?|$)/, async (route) => {
+          const response = await route.fetch();
+          const body = (await response.text()).replace(/([\d.]+)svh/g, (_, n: string) => `${(Number(n) * small) / 100}px`);
+          await route.fulfill({ response, body });
+        });
+      await page.goto('/gempa/');
+      await state(page, 'live');
+      await page.locator('[data-scene="dive"]').evaluate((s, vh) => {
+        const { offsetTop, offsetHeight } = s as HTMLElement;
+        scrollTo(0, offsetTop + offsetHeight - vh);
+      }, small);
+      await expect(page.locator('[data-depth]')).toHaveText('642', slow);
+      await expect.poll(() => opacity(page, 'dive'), slow).toBe(1);
+      const label = page.locator('[data-deepest]');
+      await expect(label).toBeVisible();
+      await expect(page.locator('.g-scale')).toHaveCSS('opacity', '1');
+      const found = await page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const shown = [...document.querySelectorAll<HTMLElement>('.g-scale span')].filter((s) => getComputedStyle(s).visibility !== 'hidden');
+        const boxes = shown.map((s) => s.getBoundingClientRect());
+        return {
+          gap: box('.g-dive h2').top - box('[data-deepest]').bottom,
+          km: shown.map((s) => s.dataset.km).filter(Boolean),
+          overlaps: boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length,
+        };
+      });
+      expect(found.gap).toBeGreaterThanOrEqual(20);
+      expect(found.km).toEqual(['0', '200', '400', '600']);
+      expect(found.overlaps).toBe(0);
+    });
+  }
+
   test('layar 2004 tidak bergerak, juga tepat setelah tombol guncang ditekan', async ({ page }) => {
     await page.goto('/gempa/');
     await state(page, 'live');

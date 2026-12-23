@@ -1,6 +1,6 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { KEYS, project, type View } from '../../lib/gempa/camera';
+import { fitAbove, KEYS, project, type Path, type View } from '../../lib/gempa/camera';
 import { parseQuakes, placeName, storyStats, yearOf, type Quake, type QuakeFile } from '../../lib/gempa/data';
 import type { Locale } from '../../lib/i18n';
 import { magnitude, placeLabel, SINCE } from './copy';
@@ -17,6 +17,11 @@ export { sceneAt };
 const PATIENCE = 12_000;
 /** The backdrop behind the method screen: the story is over and the light goes down. */
 const AFTER = { scene: 0, energy: 0, field: 0.5, ember: 0.4 };
+
+/** Room on a phone between the lowest dot and the text under it. */
+const CLEAR = 40;
+/** Where the depth scale stands on the map. */
+const SCALE_AT = [133, -7] as const;
 
 type Data = { story: Quake[]; cloud: Quake[]; land: HTMLImageElement };
 
@@ -131,6 +136,7 @@ function play(root: HTMLElement, start: Place | null, onFail: () => void): Playi
   let view: View = { w: 1, h: 1, f: 1, ex: 1 };
   let kind: 'desktop' | 'phone' = 'desktop';
   let light = false;
+  let path: Path = KEYS.desktop;
   let marks = {} as Record<SceneId, Mark>;
   let methodTop = 0;
   /** Where the dive text sits on its screen, so depth labels can keep clear of it. */
@@ -142,6 +148,32 @@ function play(root: HTMLElement, start: Place | null, onFail: () => void): Playi
 
   const screenOf = (id: SceneId | null) => (id ? screens[id] : method);
   const topOf = (el: HTMLElement) => el.getBoundingClientRect().top + scrollY;
+
+  function textBox(id: 'tilt' | 'dive') {
+    const box = inners[id].getBoundingClientRect();
+    const parts = [...inners[id].querySelectorAll('h2, p')].map((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect();
+    });
+    return { right: Math.max(...parts.map((r) => r.right)) - box.left, top: Math.min(...parts.map((r) => r.top)) - box.top };
+  }
+
+  /**
+   * The canvas is as tall as the largest viewport and the texts as the smallest, so only a measurement can
+   * tell where the deep quakes would end up behind the words. Upright phones only: elsewhere the text
+   * stands beside them.
+   */
+  function fit() {
+    path = KEYS[kind];
+    if (kind !== 'phone' || view.w > view.h || !deepest) return;
+    const deep = [deepest.lon, deepest.lat, deepest.d] as const;
+    path = {
+      ...path,
+      tilt: fitAbove(path.tilt, view, textBox('tilt').top - CLEAR, [deep]),
+      dive: fitAbove(path.dive, view, diveText.top - CLEAR, [deep, [...SCALE_AT, 600]]),
+    };
+  }
 
   function measure() {
     const old = JSON.stringify([marks, methodTop]);
@@ -173,13 +205,8 @@ function play(root: HTMLElement, start: Place | null, onFail: () => void): Playi
     ) as typeof marks;
     methodTop = topOf(method);
 
-    const box = inners.dive.getBoundingClientRect();
-    const parts = [...inners.dive.querySelectorAll('h2, p')].map((el) => {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      return range.getBoundingClientRect();
-    });
-    diveText = { right: Math.max(...parts.map((r) => r.right)) - box.left, top: Math.min(...parts.map((r) => r.top)) - box.top };
+    diveText = textBox('dive');
+    fit();
 
     if (JSON.stringify([marks, methodTop]) !== old) {
       // Refreshing puts back the old scroll position in px, so the reader's place is restored after it.
@@ -215,6 +242,7 @@ function play(root: HTMLElement, start: Place | null, onFail: () => void): Playi
       deepest = storyStats(loaded.story).deepest;
       years = loaded.story.map((q) => yearOf(q.t));
       feed();
+      fit();
       root.dataset.gempaState = 'live';
       shakeButton.hidden = false;
       dirty = true;
@@ -247,13 +275,19 @@ function play(root: HTMLElement, start: Place | null, onFail: () => void): Playi
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-50%)`;
     };
     const pad = view.w < 768 ? 16 : 32;
-    for (const el of scaleLabels)
-      set(el, view.w - pad - el.offsetWidth, project(frame.cam, view, 133, -7, Number(el.dataset.km)).y);
+    let lowestLabel = 0;
+    for (const el of scaleLabels) {
+      lowestLabel = project(frame.cam, view, ...SCALE_AT, Number(el.dataset.km)).y;
+      set(el, view.w - pad - el.offsetWidth, lowestLabel);
+    }
     const dot = project(frame.cam, view, deepest.lon, deepest.lat, deepest.d);
     const gap = 14 + dot.scale * 0.1;
     const right = dot.x + gap;
     const roomy = right + deepestLabel.offsetWidth < view.w - pad;
-    set(deepestLabel, roomy ? right : dot.x - gap - deepestLabel.offsetWidth, dot.y);
+    // On the shortest phones the last depth label comes too close beside the dot, so this one goes under it.
+    const tight = right + deepestLabel.offsetWidth > view.w - pad - 60 && Math.abs(lowestLabel - dot.y) < 24;
+    if (tight) set(deepestLabel, dot.x - deepestLabel.offsetWidth / 2, dot.y + 20);
+    else set(deepestLabel, roomy ? right : dot.x - gap - deepestLabel.offsetWidth, dot.y);
   }
 
   function showText(y: number, p: Progress) {
@@ -304,7 +338,7 @@ function play(root: HTMLElement, start: Place | null, onFail: () => void): Playi
     const running = calm < 1 && !covered && y < methodTop;
     if (!moved && !dirty && !running) return;
     time += dt * (1 - calm);
-    const scene = sceneAt(p, kind);
+    const scene = sceneAt(p, kind, path);
     const picture = { ...scene, view, ...(ended ? AFTER : { scene: scene.scene * arrival }) };
     renderer!.draw({ ...picture, time, shake: tremor ? tremor.level * gain : 0 });
     if (!moved && !dirty) return;

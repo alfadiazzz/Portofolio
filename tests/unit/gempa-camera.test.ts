@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KEYS, camAt, matrix, project } from '../../src/lib/gempa/camera';
+import { KEYS, camAt, fitAbove, matrix, project } from '../../src/lib/gempa/camera';
 
 const V = { w: 1440, h: 900, f: KEYS.desktop.f, ex: KEYS.desktop.ex };
 const M = { w: 390, h: 844, f: KEYS.phone.f, ex: KEYS.phone.ex };
@@ -53,6 +53,23 @@ describe('gempa camera', () => {
     expect(camAt('desktop', 1)).toEqual(KEYS.desktop.tilt);
     expect(camAt('desktop', 9)).toEqual(KEYS.desktop.dive);
     expect(camAt('phone', -3)).toEqual(KEYS.phone.map);
+  });
+
+  it('kamera HP naik dulu, lalu mundur, sampai titik terdalam di atas teks', () => {
+    const deep = [123.4, -7.1, 642] as const;
+    const y = (c: typeof KEYS.phone.dive, v: typeof M) => project(c, v, ...deep).y;
+    const { dive } = KEYS.phone;
+    expect(fitAbove(dive, M, 600, [deep])).toEqual(dive);
+    const lifted = fitAbove(dive, M, 470, [deep]);
+    expect(lifted.dist).toBe(dive.dist);
+    expect(y(lifted, M)).toBeCloseTo(470, 0);
+    const small = { ...M, w: 360, h: 560 };
+    const far = fitAbove(dive, small, 300, [deep]);
+    expect(far.dist).toBeGreaterThan(dive.dist);
+    expect(far.cy).toBeCloseTo(0.1, 5);
+    expect(y(far, small)).toBeCloseTo(300, 0);
+    // No room at all: a bounded camera, not a speck.
+    expect(fitAbove(dive, small, 20, [deep]).dist).toBeLessThanOrEqual(1.8 * dive.dist);
   });
 
   it('interpolasi memakai smoothstep', () => {

@@ -1,4 +1,4 @@
-import { camAt, KEYS, type Cam } from '../../lib/gempa/camera';
+import { camAt, KEYS, type Cam, type Path } from '../../lib/gempa/camera';
 import type { Frame } from './gl';
 
 /** The screens that share the canvas, in page order. The method screen after them is plain text. */
@@ -63,13 +63,13 @@ function opening(kind: 'desktop' | 'phone', n: number): Cam {
   return { ...map, lon: mix(map.lon - 9, map.lon, e), lat: mix(map.lat + 1, map.lat, e), dist: mix(map.dist * 0.74, map.dist, e) };
 }
 
-export function sceneAt(p: Progress, kind: 'desktop' | 'phone'): Omit<Frame, 'time' | 'shake' | 'view'> {
+export function sceneAt(p: Progress, kind: 'desktop' | 'phone', path: Path = KEYS[kind]): Omit<Frame, 'time' | 'shake' | 'view'> {
   const map = ease(0, 0.3, p.map);
   return {
     field: mix(mix(mix(1, 0.4, map), 0.5, p.tilt), 0.38, p.dive),
     ember: mix(1, 0.4, ease(0, 0.6, p.aceh)),
     scene: map,
-    cam: p.tilt > 0 ? camAt(kind, p.dive > 0 ? 1 + p.dive : p.tilt) : opening(kind, p.map),
+    cam: p.tilt > 0 ? camAt(kind, p.dive > 0 ? 1 + p.dive : p.tilt, path) : opening(kind, p.map),
     // Done a little before the text leaves, so the full count can be read.
     year: mix(YEARS[0], YEARS[1], clamp01((p.map - 0.2) / 0.68)),
     fall: ease(0.2, 1, p.tilt),
