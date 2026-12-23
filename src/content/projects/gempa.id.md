@@ -34,7 +34,7 @@ role: "Analisis data, visualisasi, dan pengembangan web"
 - **Jangka waktu:** 1 Januari 1970 sampai sebelum 23 Desember 2026. Tanggal akhirnya dibekukan supaya angka di cerita tidak berubah sendiri.
 - **Wilayah:** 94–141,1° BT dan 11,5° LS–6,5° LU.
 - **Kumpulan cerita:** 215 gempa bermagnitudo 6,7 ke atas. Semua angka gempa di halaman dihitung dari kumpulan ini.
-- **Titik latar:** gempa bermagnitudo 5,5 sampai di bawah 6,7. Titik kecil ini hanya memperlihatkan pola sebaran di peta dan tidak ikut dihitung. Bersama kumpulan cerita, jumlahnya 3.559 gempa.
+- **Titik latar:** gempa bermagnitudo 5,5 (6,0 ke atas di HP) sampai di bawah 6,7. Titik kecil ini hanya memperlihatkan pola sebaran di peta dan tidak ikut dihitung. Di laptop, bersama kumpulan cerita, jumlahnya 3.559 gempa.
 - **Sumber lain:** panjang patahan dan jumlah korban 2004 dari [NOAA JetStream](https://www.noaa.gov/jetstream/2004tsu_max), garis pantai dari [Natural Earth](https://www.naturalearthdata.com/).
 
 ## Metode

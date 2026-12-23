@@ -38,6 +38,8 @@ describe.each(['id', 'en'] as const)('studi kasus gempa (%s)', (locale) => {
       num(energy(1), 1),
     ];
     for (const fact of facts) expect(content, fact).toContain(fact);
+    // Phones draw fewer background dots (see `light` in the director).
+    expect(content).toContain(locale === 'en' ? `(${num(6, 1)} and above on phones)` : `(${num(6, 1)} ke atas di HP)`);
     // "About a fifth" sit at exactly the two default depths.
     expect(story.filter((q) => q.d === 10 || q.d === 33).length / count).toBeCloseTo(0.2, 1);
   });

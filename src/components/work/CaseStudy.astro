@@ -37,8 +37,8 @@ const links = projectLinks(d.links, locale);
   <p class="case-links">
     {
       links.map((l) => (
-        <a href={l.href} data-link={l.key} {...ext}>
-          {l.label} ↗
+        <a href={l.href} data-link={l.key} {...(l.external && ext)}>
+          {l.label}{l.external && ' ↗'}
         </a>
       ))
     }

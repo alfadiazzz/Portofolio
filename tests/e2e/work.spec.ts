@@ -53,6 +53,7 @@ test('project page shows findings and live link (id)', async ({ page }) => {
   await expect(live).toHaveAttribute('href', /streamlit\.app/);
   await expect(live).toHaveAttribute('target', '_blank');
   await expect(live).toHaveAttribute('rel', /noopener/);
+  await expect(live).toContainText('↗');
   await expect(page.locator('a[data-back]')).toHaveAttribute('href', '/#work');
 });
 
@@ -69,7 +70,9 @@ for (const [prefix, title, label] of [['', 'Gempa', 'Buka ceritanya'], ['/en', '
     await page.goto(`${prefix}/projects/gempa/`);
     const live = page.locator('a[data-link="live"]');
     await expect(live).toHaveAttribute('href', new RegExp(`${prefix}/gempa/$`));
-    await expect(live).toContainText(label);
+    // Same tab, and without the arrow that marks links leaving the site.
+    await expect(live).toHaveText(label);
+    await expect(live).not.toHaveAttribute('target');
     expect((await page.request.get((await live.getAttribute('href'))!)).status()).toBe(200);
     // The story links back to this page.
     await page.goto(`${prefix}/gempa/`);

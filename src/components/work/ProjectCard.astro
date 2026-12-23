@@ -60,8 +60,8 @@ const links = projectLinks(d.links, locale);
       {
         featured &&
           links.map((l) => (
-            <a class="work-link" href={l.href} {...ext}>
-              {l.label} ↗
+            <a class="work-link" href={l.href} {...(l.external && ext)}>
+              {l.label}{l.external && ' ↗'}
             </a>
           ))
       }

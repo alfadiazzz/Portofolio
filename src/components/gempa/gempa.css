@@ -18,7 +18,8 @@ html[data-theme-lock] {
   color: var(--fg);
   font: 500 1rem/1.4 var(--font-body);
 }
-.gempa :is(h1, h2, h3, p, ul, dl, dd) {
+/* `:where` keeps this as weak as one class, so any rule below can set its own margin. */
+.gempa :where(h1, h2, h3, p, ul, dl, dd) {
   margin: 0;
   padding: 0;
 }
@@ -80,7 +81,7 @@ html[data-theme-lock] {
 /* The line box is Anton's cap height, so the word is placed by its ink. --ink is the word's width in em. */
 .g-giant {
   --fit: calc((100cqw - 2 * var(--pad)) / var(--ink));
-  margin-left: -0.03em !important;
+  margin-left: -0.03em;
   font-size: min(var(--fit), 72svh);
   line-height: 0.86;
   white-space: nowrap;
@@ -280,7 +281,7 @@ html[data-theme-lock] {
   position: absolute;
   inset: -0.7em -1.1em;
   z-index: -1;
-  background: radial-gradient(closest-side, #120302d9 40%, transparent);
+  background: radial-gradient(closest-side, #120302e6 50%, transparent);
 }
 
 /* ---- still pictures: no JavaScript, reduced motion, or no WebGL ---- */
@@ -350,6 +351,15 @@ html[data-theme-lock] {
   grid-column: 2;
 }
 
+/* The red field moves, so its brightest part passes behind every one of these small texts. The layers
+   are stacked until 4.5:1 also holds on that brightest red. */
+.g-hero :is(.g-hero-lead, .g-now, .g-hero-back, .g-hero-scroll) {
+  text-shadow:
+    0 0 0.1em #120302, 0 0 0.25em #120302, 0 0 0.25em #120302,
+    0 0 0.4em #120302, 0 0 0.4em #120302, 0 0 0.4em #120302,
+    0 0 0.8em #120302, 0 0 1.4em #120302;
+}
+
 /* ---- 2. 2004 ---- */
 .g-aceh .g-inner {
   align-content: space-between;
@@ -399,7 +409,7 @@ html[data-theme-lock] {
   gap: 0.75rem;
 }
 .g-depth {
-  margin-left: -0.02em !important;
+  margin-left: -0.02em;
   font-size: min(29cqw, 40svh);
   line-height: 1.05;
   white-space: nowrap;
@@ -514,7 +524,7 @@ html[data-theme-lock] {
     padding: 1rem 1rem 1.25rem;
   }
   .g-share {
-    font-size: min(calc((100cqw - 2rem) / 2.03), 30svh);
+    font-size: min(calc((100cqw - 2rem) / 2.03), 26svh);
   }
   .g-energy-title {
     max-width: 9.5em;
@@ -603,6 +613,16 @@ html[data-theme-lock] {
 }
 .g-method .lang-toggle a[aria-current='true'] {
   color: var(--bg);
+}
+
+/* On a small phone the count has to end above the map. */
+@media (max-width: 767px) and (max-height: 700px) {
+  .g-map .g-inner {
+    gap: 0.5rem;
+  }
+  .g-map .g-head {
+    font-size: min(9.4cqw, 2.25rem);
+  }
 }
 
 @media (min-width: 768px) {
@@ -749,6 +769,22 @@ html[data-theme-lock] {
   }
 }
 @media (min-width: 768px) and (max-height: 480px) {
+  .g-map {
+    --patch: linear-gradient(#120302e6 24%, transparent 42%), linear-gradient(transparent 76%, #120302d9 88%);
+  }
+  .g-tilt {
+    --patch: linear-gradient(transparent 45%, #120302b3 68%, #120302e6 84%);
+  }
+  .g-dive {
+    --patch: linear-gradient(transparent 45%, #120302b3 68%, #120302e6 86%);
+  }
+  .g-map .g-head {
+    max-width: 11em;
+    font-size: 2.25rem;
+  }
+  .g-hero .g-inner {
+    padding-top: 1.25rem;
+  }
   .g-hero .g-giant {
     margin-block: 1rem;
     font-size: min(var(--fit), 58svh);

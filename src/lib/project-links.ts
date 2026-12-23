@@ -22,8 +22,8 @@ export function projectLinks(links: Partial<Record<(typeof KEYS)[number], string
   return KEYS.flatMap((key) => {
     const url = links[key];
     if (!url) return [];
-    if (key !== 'live' || !isOwnPage(url)) return [{ key, href: url, label: t(locale, `project.${key}`) }];
+    if (key !== 'live' || !isOwnPage(url)) return [{ key, href: url, label: t(locale, `project.${key}`), external: true }];
     // Without the host, so a preview deployment links to its own copy of the page.
-    return [{ key, href: new URL(localizeLive(url, locale)).pathname, label: t(locale, 'project.story') }];
+    return [{ key, href: new URL(localizeLive(url, locale)).pathname, label: t(locale, 'project.story'), external: false }];
   });
 }

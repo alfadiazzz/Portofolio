@@ -73,7 +73,8 @@ test('tombol bahasa berpindah ke halaman pasangannya', async ({ page }) => {
   await expect(page).toHaveURL(/\/en\/gempa\/$/);
 });
 test('halaman lain tidak memuat apa pun dari halaman gempa', async ({ request }) => {
-  for (const path of ['/', '/en/']) expect(await (await request.get(path)).text()).not.toMatch(/archivo|g-screen|quakes\.json/i);
+  for (const path of ['/', '/en/', '/projects/olist-ecommerce-analytics/'])
+    expect(await (await request.get(path)).text()).not.toMatch(/archivo|g-screen|quakes\.json/i);
 });
 
 // ---- scroll story. WebGL runs in software here, so waits are long but bounded.
@@ -356,6 +357,23 @@ test.describe('cerita bergerak', () => {
     await state(page, 'live');
     await scene(page, 'dive');
     expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThanOrEqual(2);
+  });
+
+  test('Tab mencapai semua tautan dan tombol, terlihat dan dengan garis fokus', async ({ page }) => {
+    await page.goto('/gempa/');
+    await state(page, 'live');
+    const total = await page.locator('main.gempa :is(a, button):visible').count();
+    await page.keyboard.press('Tab'); // the skip link
+    for (let i = 0; i < total; i++) {
+      await page.keyboard.press('Tab');
+      const focused = page.locator('main.gempa :is(a, button):focus');
+      await expect(focused).toHaveCount(1);
+      await expect(focused).toBeInViewport({ ratio: 1 });
+      await expect(focused).toHaveCSS('outline-style', 'solid');
+      const id = await focused.evaluate((el) => el.closest<HTMLElement>('[data-scene]')!.dataset.scene!);
+      await expect.poll(() => opacity(page, id), slow).toBe(1);
+    }
+    await expect(page.locator('[data-lang-toggle="en"]')).toBeFocused();
   });
 
   test('fokus keyboard ke tautan yang teksnya pudar menampilkan layarnya', async ({ page }) => {

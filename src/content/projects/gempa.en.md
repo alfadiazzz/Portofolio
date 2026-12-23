@@ -34,7 +34,7 @@ role: "Data analysis, visualisation and web development"
 - **Window:** 1 January 1970 up to, but not including, 23 December 2026. The end date is frozen so the numbers in the story do not shift on their own.
 - **Area:** 94–141.1° E and 11.5° S–6.5° N.
 - **Story set:** 215 earthquakes of magnitude 6.7 and above. Every earthquake figure on the page is computed from this set.
-- **Background dots:** earthquakes from magnitude 5.5 to just under 6.7. These small dots only show the pattern on the map and are left out of the figures. Together with the story set they add up to 3,559 earthquakes.
+- **Background dots:** earthquakes from magnitude 5.5 (6.0 and above on phones) to just under 6.7. These small dots only show the pattern on the map and are left out of the figures. On laptops, together with the story set, they add up to 3,559 earthquakes.
 - **Other sources:** the 2004 rupture length and number of victims come from [NOAA JetStream](https://www.noaa.gov/jetstream/2004tsu_max), the coastlines from [Natural Earth](https://www.naturalearthdata.com/).
 
 ## Method

@@ -18,11 +18,11 @@ describe('tautan proyek', () => {
   it('halaman sendiri dibuka di situs yang sedang dilihat, dengan labelnya sendiri', () => {
     const repo = 'https://github.com/x/y';
     expect(projectLinks({ repo, live: own }, 'id')).toEqual([
-      { key: 'live', href: '/gempa/', label: 'Buka ceritanya' },
-      { key: 'repo', href: repo, label: 'Repositori' },
+      { key: 'live', href: '/gempa/', label: 'Buka ceritanya', external: false },
+      { key: 'repo', href: repo, label: 'Repositori', external: true },
     ]);
-    expect(projectLinks({ live: own }, 'en')).toEqual([{ key: 'live', href: '/en/gempa/', label: 'Open the story' }]);
-    expect(projectLinks({ live: app }, 'en')).toEqual([{ key: 'live', href: app, label: 'Live dashboard' }]);
+    expect(projectLinks({ live: own }, 'en')).toEqual([{ key: 'live', href: '/en/gempa/', label: 'Open the story', external: false }]);
+    expect(projectLinks({ live: app }, 'en')).toEqual([{ key: 'live', href: app, label: 'Live dashboard', external: true }]);
     expect(projectLinks({}, 'id')).toEqual([]);
   });
 });
