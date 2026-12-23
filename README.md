@@ -14,6 +14,7 @@ struktur proyeknya. Silakan pelajari kodenya, tapi ganti isi, foto, dan nama den
 - [Peta folder](#peta-folder)
 - [Cara menambah proyek](#cara-menambah-proyek)
 - [Fitur interaktif](#fitur-interaktif)
+- [Halaman gempa](#halaman-gempa)
 - [Mengganti foto hero](#mengganti-foto-hero)
 - [Bagian yang muncul otomatis saat datanya ada](#bagian-yang-muncul-otomatis-saat-datanya-ada)
 - [Draf yang perlu ditinjau](#draf-yang-perlu-ditinjau)
@@ -27,10 +28,10 @@ struktur proyeknya. Silakan pelajari kodenya, tapi ganti isi, foto, dan nama den
 |---|---|
 | Framework | [Astro 5](https://astro.build) (situs statis, tanpa server) |
 | Komponen interaktif | React 19 sebagai "pulau" (island) Astro |
-| Animasi | GSAP, CSS, dan WebGL1 tanpa pustaka tambahan (potret hero) |
+| Animasi | GSAP, CSS, dan WebGL1 tanpa pustaka tambahan (potret hero dan halaman gempa) |
 | Gulir halus | [Lenis](https://github.com/darkroomengineering/lenis) |
 | Isi | Astro content collections (file `.md` / `.json` per item, divalidasi skema Zod) |
-| Font | Anton, Instrument Serif, JetBrains Mono (via `@fontsource`, `font-display: swap`) |
+| Font | Anton, Instrument Serif, JetBrains Mono, dan Archivo khusus halaman gempa (via `@fontsource`, `font-display: swap`) |
 | SEO | meta description, Open Graph, hreflang, `@astrojs/sitemap`, `robots.txt` |
 | Tes | Vitest (unit) dan Playwright (end-to-end di browser) |
 | Hosting | Vercel |
@@ -38,7 +39,7 @@ struktur proyeknya. Silakan pelajari kodenya, tapi ganti isi, foto, dan nama den
 Bagian yang berat (galeri 3D acara, kartu lanyard, form kontak) baru dimuat saat terlihat di
 layar; hujan kode di latar dimuat saat browser sedang senggang (`client:idle`). Semuanya
 disederhanakan di layar < 768 px. Animasi pembuka (dan GSAP-nya) hanya dimuat di halaman beranda
-(`/` dan `/en/`) pada kunjungan pertama di sesi itu. Semua animasi mengikuti setelan
+(`/` dan `/en/`) pada kunjungan pertama di sesi itu. Halaman gempa memuat GSAP-nya sendiri. Semua animasi mengikuti setelan
 `prefers-reduced-motion` di perangkat pengunjung.
 
 ## Menjalankan di komputer sendiri
@@ -78,10 +79,12 @@ public/
   hero/generated/                salinan AVIF/WebP hasil scripts/hero-images.mjs (tidak di-commit)
   about/card.jpg                 foto depan kartu lanyard
   projects/*.png                 gambar proyek
+  gempa/                         data gempa beku, peta, dan gambar diam (hasil skrip, ikut di-commit)
   audio/ambient.mp3              suara ambien (mati secara bawaan)
   favicon.svg, og.png            ikon situs dan gambar pratinjau tautan (1200x630)
 src/
-  pages/                         rute: index.astro (ID), en/index.astro (EN), projects/[slug].astro
+  pages/                         rute: index.astro (ID), en/index.astro (EN), projects/[slug].astro,
+                                 gempa.astro dan en/gempa.astro
   layouts/BaseLayout.astro       <head> (SEO), nav, intro, footer
   components/
     hero/                        nama besar + potret WebGL (RibbonReveal.tsx, portrait-gl.ts,
@@ -92,13 +95,16 @@ src/
     sections/                    stack, keahlian, sorotan, pengalaman, acara, sertifikat, testimoni, marquee, footer
     about/                       bagian Tentang + kartu lanyard
     contact/                     bagian Kontak + form Web3Forms
+    gempa/                       halaman gempa: teks, gaya, WebGL, dan pengatur gulir
   content/<koleksi>/             ISI SITUS: satu file per item per bahasa (<slug>.id.* dan <slug>.en.*)
   content.config.ts              skema setiap koleksi
   i18n/strings.ts                semua teks antarmuka (ID dan EN)
   config.ts                      tautan sosial dan email
   lib/                           logika kecil yang dites (tanggal, i18n, bagian yang tampil, dsb.)
+  lib/gempa/                     statistik gempa, kamera peta, dan kotak energi (fungsi murni, dites)
   lib/smooth-scroll.ts           gulir halus Lenis dan marquee yang ikut kecepatan gulir
   styles/                        token warna (tokens.css) dan gaya global
+scripts/                         gambar hero serta data, peta, dan potret halaman gempa
 tests/
   unit/                          tes Vitest
   e2e/                           tes Playwright
@@ -123,7 +129,8 @@ docs/
    Data, Metode, Temuan, Fitur, Stack. Jangan tulis ulang di badan hal yang sudah diambil
    halaman dari frontmatter: gambar utama (`image`) tampil di atas, kotak pertanyaan dari
    `question`, angka dari `findings`, dan tombol tautan dari `links` (`live`, `repo`,
-   `notebook`). Jadi badan tidak perlu `## Pertanyaan`, `## Tautan`, atau gambar pembuka; tautan
+   `notebook`; tautan `live` ke halaman di situs ini sendiri otomatis mengikuti bahasa pengunjung
+   dan berlabel "Buka ceritanya"). Jadi badan tidak perlu `## Pertanyaan`, `## Tautan`, atau gambar pembuka; tautan
    lain cukup ditaruh di kalimat yang relevan. Gambar tambahan di badan sebaiknya ditulis sebagai
    `<img src="/projects/x.png" alt="..." width="1600" height="1000" loading="lazy" />` (ukuran
    asli gambar) supaya halaman tidak melompat saat gambar dimuat.
@@ -206,6 +213,55 @@ pustaka 3D.
 
 Tes: `tests/unit/portrait-gl.test.ts` (salinan matematika shader di CPU),
 `tests/unit/ribbon-paths.test.ts`, dan `tests/e2e/hero.spec.ts`.
+
+## Halaman gempa
+
+`/gempa/` dan `/en/gempa/` adalah cerita data tentang gempa besar di Indonesia dan sekitarnya
+sejak 1970. Semua teksnya HTML biasa di `src/components/gempa/Gempa.astro`, dengan isi ID dan EN di
+`src/components/gempa/copy.ts`. Di belakangnya ada satu kanvas WebGL yang berubah mengikuti gulir
+(`director.ts`). Tanpa JavaScript, tanpa WebGL, atau dengan gerakan dikurangi, yang tampil adalah
+gambar diam dengan teks yang sama.
+
+Datanya beku. Build dan browser pengunjung tidak pernah menghubungi USGS; yang dibaca hanya
+`public/gempa/quakes.json`.
+
+| Skrip | Hasil | Jalankan kalau |
+|---|---|---|
+| `node scripts/gempa-data.mjs` | `public/gempa/quakes.json` | tanggal akhir atau batas data berubah (butuh internet) |
+| `node scripts/gempa-land.mjs` | `public/gempa/land.webp` | wilayah atau gaya peta berubah |
+| `node scripts/gempa-stills.mjs` | `public/gempa/still-*.webp` dan `public/projects/gempa.png` | data, peta, atau tampilan adegan berubah (butuh `npm run build` dulu) |
+
+### Memperbarui data gempa
+
+1. Ganti `UNTIL` di `scripts/gempa-data.mjs` **dan** di `src/components/gempa/copy.ts` dengan tanggal
+   yang sama. Tanggal ini tidak ikut terhitung: `2026-12-23` berarti sampai sebelum 23 Desember 2026
+   pukul 00.00 UTC.
+2. Kalau tahunnya berganti, sesuaikan juga `YEARS` di `src/components/gempa/timeline.ts` (tahun
+   sesudah tahun terakhir) dan batas `2026` di `src/components/gempa/director.ts`.
+3. Jalankan ketiga skrip, dengan build sebelum dan sesudah memotret:
+
+   ```bash
+   node scripts/gempa-data.mjs
+   node scripts/gempa-land.mjs
+   npm run build
+   node scripts/gempa-stills.mjs
+   npm run build
+   ```
+
+   Kalau USGS tidak bisa dihubungi dari terminal, unduh hasil kueri GeoJSON lewat browser dengan
+   parameter yang sama seperti di skrip, lalu jalankan `node scripts/gempa-data.mjs berkas.geojson`.
+   Cara ini hanya menyaring magnitudo, tidak memeriksa tanggal dan wilayah.
+4. Jalankan `npm test`. Angka di halaman ikut berubah sendiri, tetapi beberapa hal ditulis tangan dan
+   tesnya akan gagal sampai disesuaikan:
+   - angka di `src/content/projects/gempa.id.md` dan `gempa.en.md`;
+   - angka acuan di `tests/unit/gempa-*.test.ts` dan `tests/e2e/gempa.spec.ts` (jumlah gempa,
+     persentase, kedalaman, tanggal);
+   - kata "utara Flores" / "north of Flores" di `copy.ts`, kalau gempa terdalamnya berganti;
+   - nama tempat baru dari USGS yang belum diterjemahkan (`PLACES_ID` di `copy.ts`) atau yang hanya
+     berupa nama kejadian (`NAMED` di `src/lib/gempa/data.ts`).
+
+   Tanggal akhir dan nama tempat di kedua berkas studi kasus tidak dijaga tes, jadi periksa sendiri.
+5. Jalankan `npm run test:e2e`, lalu lihat halamannya di laptop dan HP.
 
 ## Mengganti foto hero
 

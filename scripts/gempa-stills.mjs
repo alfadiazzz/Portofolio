@@ -1,4 +1,5 @@
-// Photographs each scene of the built page into public/gempa/still-*.webp, for visitors who see no animation.
+// Photographs the built page: each scene into public/gempa/still-*.webp, for visitors who see no animation,
+// and the tilted map into public/projects/gempa.png, for the project card and link previews.
 // Usage: npm run build && node scripts/gempa-stills.mjs && npm run build
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -9,10 +10,11 @@ import sharp from 'sharp';
 const PORT = 4329;
 const SCENES = ['hero', 'aceh', 'map', 'tilt', 'dive'];
 const SIZES = [
-  { suffix: '', width: 1440, height: 900 },
-  { suffix: '-phone', width: 390, height: 844 },
+  { width: 1440, height: 900, scenes: SCENES, file: (id) => `public/gempa/still-${id}.webp` },
+  { width: 390, height: 844, scenes: SCENES, file: (id) => `public/gempa/still-${id}-phone.webp` },
+  { width: 1600, height: 1000, scenes: ['tilt'], file: () => 'public/projects/gempa.png' },
 ];
-const MAX_BYTES = 180_000;
+const MAX_BYTES = { webp: 180_000, png: 900_000 };
 
 const sandboxChromium = '/opt/pw-browsers/chromium';
 const executablePath = process.env.PW_CHROMIUM_PATH ?? (existsSync(sandboxChromium) ? sandboxChromium : undefined);
@@ -27,21 +29,23 @@ try {
     await new Promise((r) => setTimeout(r, 200));
   }
   browser = await chromium.launch({ executablePath });
-  for (const { suffix, width, height } of SIZES) {
+  for (const { width, height, scenes, file: fileOf } of SIZES) {
     const page = await browser.newPage({ viewport: { width, height } });
     await page.goto(url);
     await page.addStyleTag({ content: 'html { scrollbar-width: none } .g-inner { visibility: hidden !important }' });
     await page.locator('main.gempa[data-gempa-state="live"]').waitFor({ timeout: 60_000 });
-    for (const id of SCENES) {
+    for (const id of scenes) {
       await page.locator(`[data-scene="${id}"]`).evaluate((s) => scrollTo(0, s.offsetTop + s.offsetHeight - innerHeight));
       await page.locator(`main[data-gempa-scene="${id}"]`).waitFor({ timeout: 30_000 });
       // Lets the arrival fade and the first tremor of the title settle.
       await page.waitForTimeout(2500);
-      const file = `public/gempa/still-${id}${suffix}.webp`;
-      await sharp(await page.screenshot()).webp({ quality: 70 }).toFile(file);
+      const file = fileOf(id);
+      const type = file.split('.').pop();
+      const shot = sharp(await page.screenshot());
+      await (type === 'png' ? shot.png({ palette: true, colours: 128, effort: 10 }) : shot.webp({ quality: 70 })).toFile(file);
       const { size } = await stat(file);
       console.log(file, size);
-      if (size > MAX_BYTES) throw new Error(`${file} is over ${MAX_BYTES} bytes`);
+      if (size > MAX_BYTES[type]) throw new Error(`${file} is over ${MAX_BYTES[type]} bytes`);
     }
     await page.close();
   }

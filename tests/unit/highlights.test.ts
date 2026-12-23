@@ -18,6 +18,12 @@ describe('computeHighlights', () => {
     ]);
     expect(computeHighlights({ ...base, now: new Date(2026, 2, 1) })[0]).toEqual({ key: 'year', value: 1 });
   });
+  it('counts a data story on this site as a data project, not as a dashboard', () => {
+    const story = { kind: 'data', links: { live: 'https://alfadiaz.vercel.app/gempa/' } };
+    const r = computeHighlights({ projects: [...projects, story], certificates: 0, intakeYear: 2025, now: new Date(2026, 11, 10) });
+    expect(r).toContainEqual({ key: 'dataProjects', value: 3 });
+    expect(r).toContainEqual({ key: 'dashboards', value: 2 });
+  });
   it('includes certificates when > 0', () => {
     const r = computeHighlights({ projects, certificates: 3, intakeYear: 2025, now: new Date(2026, 11, 10) });
     expect(r.at(-1)).toEqual({ key: 'certificates', value: 3 });

@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { t, type Locale } from '../../lib/i18n';
+import { projectLinks } from '../../lib/project-links';
 
 export interface Props {
   project: CollectionEntry<'projects'>;
@@ -13,7 +14,7 @@ const { project, locale, featured = false, priority = false } = Astro.props;
 const d = project.data;
 const href = `${locale === 'en' ? '/en' : ''}/projects/${d.slug}/`;
 const ext = { target: '_blank', rel: 'noopener noreferrer' };
-const linkKeys = ['live', 'repo', 'notebook'] as const;
+const links = projectLinks(d.links, locale);
 ---
 
 <article
@@ -58,14 +59,11 @@ const linkKeys = ['live', 'repo', 'notebook'] as const;
       <a class="work-cta" href={href}>{t(locale, 'project.view')} <span aria-hidden="true">→</span></a>
       {
         featured &&
-          linkKeys.map(
-            (k) =>
-              d.links[k] && (
-                <a class="work-link" href={d.links[k]} {...ext}>
-                  {t(locale, `project.${k}` as const)} ↗
-                </a>
-              ),
-          )
+          links.map((l) => (
+            <a class="work-link" href={l.href} {...ext}>
+              {l.label} ↗
+            </a>
+          ))
       }
     </p>
   </div>

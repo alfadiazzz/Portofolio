@@ -54,6 +54,7 @@ export function gempaCopy(locale: Locale, s: Stats): GempaCopy {
   const rupture = `±\u00a0${RUPTURE_KM.toLocaleString(locale)}\u00a0km`;
   const victims = `±\u00a0${VICTIMS.toLocaleString(locale)}`;
   const years = `${SINCE}–${UNTIL.slice(0, 4)}`;
+  const until = new Date(UNTIL).toLocaleDateString(locale === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const topYear = String(year(s.top.t));
   const nowPlace = `${placeLabel(placeName(s.top.place ?? '', s.top.t), locale)}, ${topYear}`;
   const usgs = 'https://earthquake.usgs.gov/fdsnws/event/1/';
@@ -109,7 +110,7 @@ export function gempaCopy(locale: Locale, s: Stats): GempaCopy {
       },
       method: {
         title: 'Where the numbers come from',
-        intro: `Every earthquake figure here is computed from the USGS catalogue, from 1 January ${SINCE} up to, but not including, 23 December 2026, for the area 94–141.1°\u00a0E and 11.5°\u00a0S–6.5°\u00a0N. The story uses the ${count} earthquakes of magnitude ${minM} and above.`,
+        intro: `Every earthquake figure here is computed from the USGS catalogue, from 1 January ${SINCE} up to, but not including, ${until}, for the area 94–141.1°\u00a0E and 11.5°\u00a0S–6.5°\u00a0N. The story uses the ${count} earthquakes of magnitude ${minM} and above.`,
         energy: 'The relative energy of an earthquake is 10 to the power of 1.5 times its magnitude. The rupture length and the number of victims in 2004 come from NOAA.',
         limitsTitle: 'What to keep in mind',
         limits: [
@@ -177,7 +178,7 @@ export function gempaCopy(locale: Locale, s: Stats): GempaCopy {
     },
     method: {
       title: 'Dari mana angkanya',
-      intro: `Semua angka gempa di sini dihitung dari katalog USGS, 1 Januari ${SINCE} sampai sebelum 23 Desember 2026, untuk wilayah 94–141,1°\u00a0BT dan 11,5°\u00a0LS–6,5°\u00a0LU. Cerita ini memakai ${count} gempa bermagnitudo ${minM} ke atas.`,
+      intro: `Semua angka gempa di sini dihitung dari katalog USGS, 1 Januari ${SINCE} sampai sebelum ${until}, untuk wilayah 94–141,1°\u00a0BT dan 11,5°\u00a0LS–6,5°\u00a0LU. Cerita ini memakai ${count} gempa bermagnitudo ${minM} ke atas.`,
       energy: 'Energi relatif sebuah gempa adalah 10 pangkat 1,5 kali magnitudonya. Panjang patahan dan jumlah korban 2004 berasal dari NOAA.',
       limitsTitle: 'Yang perlu diingat',
       limits: [

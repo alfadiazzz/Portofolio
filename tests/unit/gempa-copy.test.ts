@@ -32,6 +32,18 @@ describe('teks gempa', () => {
     // Stored magnitudes keep two decimals; the threshold itself is a hard floor.
     expect(Math.min(...story.map((q) => q.m))).toBe(MIN_MAGNITUDE);
   });
+  it('tanggal akhir di teks metode dibentuk dari UNTIL', () => {
+    expect(UNTIL).toBe('2026-12-23');
+    expect(gempaCopy('id', stats).method.intro).toContain('sebelum 23 Desember 2026');
+    expect(gempaCopy('en', stats).method.intro).toContain('not including, 23 December 2026');
+  });
+  it('"utara Flores" adalah letak gempa terdalam', () => {
+    // USGS: 211 km NE of Maumere, a town on the north coast of Flores.
+    expect(stats.deepest.place).toContain('Maumere');
+    expect([stats.deepest.lon, stats.deepest.lat]).toEqual([123.43, -7.15]);
+    expect(gempaCopy('id', stats).dive.note).toContain('utara Flores');
+    expect(gempaCopy('en', stats).dive.note).toContain('north of Flores');
+  });
   it('angka mengikuti format bahasanya', () => {
     expect(gempaCopy('id', stats).aceh.facts.map((f) => f.value)).toEqual(['M\u00a09,1', '±\u00a01.300\u00a0km', '±\u00a0228.000']);
     expect(gempaCopy('en', stats).aceh.facts.map((f) => f.value)).toEqual(['M\u00a09.1', '±\u00a01,300\u00a0km', '±\u00a0228,000']);

@@ -48,6 +48,9 @@ for (const { properties: p, geometry } of features) {
   else cloud.push(row);
 }
 
+// An empty answer means the query went wrong; keep the good file.
+if (!story.length) throw new Error('no earthquakes in the response, quakes.json left as it was');
+
 await mkdir(new URL('.', OUT), { recursive: true });
 await writeFile(OUT, JSON.stringify({ until: UNTIL, cloudMin, story, cloud }));
 console.log(`story ${story.length}, cloud ${cloud.length}, min ${cloudMin}`);

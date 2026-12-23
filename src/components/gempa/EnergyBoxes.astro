@@ -1,6 +1,6 @@
 ---
 import { story } from './story';
-import { magnitude } from './copy';
+import { magnitude, placeLabel } from './copy';
 import { energy, placeName } from '../../lib/gempa/data';
 import { energyBoxes } from '../../lib/gempa/treemap';
 import type { Locale } from '../../lib/i18n';
@@ -34,7 +34,7 @@ const layouts = [
     rest: shaded,
     shades: [...new Set(shaded.map((b) => b.shade))],
     names: rest.slice(0, named).map((b) => ({
-      place: `${placeName(b.q.place ?? '', b.q.t)} ${new Date(b.q.t).getUTCFullYear()}`,
+      place: `${placeLabel(placeName(b.q.place ?? '', b.q.t), locale)} ${new Date(b.q.t).getUTCFullYear()}`,
       mag: magnitude(b.q.m, locale),
       style: `left:${pct(b.x, w)};top:${pct(b.y, h)};width:${pct(b.w, w)}`,
     })),

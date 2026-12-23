@@ -27,10 +27,10 @@ test('all cards are visible without JavaScript', async ({ browser }) => {
   await ctx.close();
 });
 
-test('web pill hides both data cards; all restores', async ({ page }) => {
+test('web pill hides the data cards; all restores', async ({ page }) => {
   await page.goto('/');
   const data = page.locator('#work [data-project-card][data-kind="data"]');
-  expect(await data.count()).toBe(2);
+  expect(await data.count()).toBe(3);
   const pill = page.locator('#work [data-filter="web"]');
   await pill.scrollIntoViewIfNeeded(); // client:visible hydrates on scroll
   await expect(async () => {
@@ -39,6 +39,7 @@ test('web pill hides both data cards; all restores', async ({ page }) => {
   }).toPass();
   await expect(data.first()).toBeHidden();
   await expect(data.nth(1)).toBeHidden();
+  await expect(data.nth(2)).toBeHidden();
   await expect(page.locator('#work [data-project-card][data-kind="web"]').first()).toBeVisible();
   await page.locator('#work [data-filter="all"]').click();
   await expect(data.first()).toBeVisible();
@@ -61,9 +62,25 @@ test('project page (en) uses en strings and back link', async ({ page }) => {
   await expect(page.locator('a[data-back]')).toHaveAttribute('href', '/en/#work');
 });
 
+for (const [prefix, title, label] of [['', 'Gempa', 'Buka ceritanya'], ['/en', 'Quake', 'Open the story']] as const) {
+  test(`second card is the quake story and its live link opens it in the page language (${prefix || '/'})`, async ({ page }) => {
+    await page.goto(`${prefix}/`);
+    await expect(page.locator('#work [data-project-card]').nth(1)).toContainText(title);
+    await page.goto(`${prefix}/projects/gempa/`);
+    const live = page.locator('a[data-link="live"]');
+    await expect(live).toHaveAttribute('href', new RegExp(`${prefix}/gempa/$`));
+    await expect(live).toContainText(label);
+    expect((await page.request.get((await live.getAttribute('href'))!)).status()).toBe(200);
+    // The story links back to this page.
+    await page.goto(`${prefix}/gempa/`);
+    await expect(page.locator('.g-method-end .g-button')).toHaveAttribute('href', `${prefix}/projects/gempa/`);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/projects\/gempa\.png$/);
+  });
+}
+
 test('no horizontal overflow at 360px on home work and project page', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  for (const url of ['/', '/projects/olist-ecommerce-analytics/']) {
+  for (const url of ['/', '/projects/olist-ecommerce-analytics/', '/projects/gempa/', '/en/projects/gempa/']) {
     await page.goto(url);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(over, url).toBeLessThanOrEqual(0);
