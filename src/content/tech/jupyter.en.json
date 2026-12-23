@@ -3,6 +3,6 @@
   "locale": "en",
   "name": "Jupyter",
   "category": "data",
-  "note": "Analysis notebooks in both data projects",
+  "note": "Analysis notebooks in the Olist and EDA projects",
   "icon": "jupyter"
 }

@@ -1,4 +1,4 @@
-const MAX_SHAKE = 1.5;
+export const MAX_SHAKE = 1.5;
 
 export const shakeFor = (m: number): number => Math.min(MAX_SHAKE, 0.09 * 10 ** ((m - 6.7) * 0.52));
 

@@ -1,5 +1,6 @@
 // Photographs the built page: each scene into public/gempa/still-*.webp, for visitors who see no animation,
-// and the tilted map into public/projects/gempa.png, for the project card and link previews.
+// and the tilted map into public/projects/: gempa.png for the case study and link previews, and a light
+// gempa-card.webp for the project card.
 // Usage: npm run build && node scripts/gempa-stills.mjs && npm run build
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -14,7 +15,14 @@ const SIZES = [
   { width: 390, height: 844, scenes: SCENES, file: (id) => `public/gempa/still-${id}-phone.webp` },
   { width: 1600, height: 1000, scenes: ['tilt'], file: () => 'public/projects/gempa.png' },
 ];
-const MAX_BYTES = { webp: 180_000, png: 900_000 };
+const CARD = 'public/projects/gempa-card.webp';
+const MAX_BYTES = { webp: 180_000, png: 900_000, card: 90_000 };
+
+async function check(file, most) {
+  const { size } = await stat(file);
+  console.log(file, size);
+  if (size > most) throw new Error(`${file} is over ${most} bytes`);
+}
 
 const sandboxChromium = '/opt/pw-browsers/chromium';
 const executablePath = process.env.PW_CHROMIUM_PATH ?? (existsSync(sandboxChromium) ? sandboxChromium : undefined);
@@ -41,11 +49,14 @@ try {
       await page.waitForTimeout(2500);
       const file = fileOf(id);
       const type = file.split('.').pop();
-      const shot = sharp(await page.screenshot());
+      const picture = await page.screenshot();
+      const shot = sharp(picture);
       await (type === 'png' ? shot.png({ palette: true, colours: 128, effort: 10 }) : shot.webp({ quality: 70 })).toFile(file);
-      const { size } = await stat(file);
-      console.log(file, size);
-      if (size > MAX_BYTES[type]) throw new Error(`${file} is over ${MAX_BYTES[type]} bytes`);
+      await check(file, MAX_BYTES[type]);
+      if (type !== 'png') continue;
+      // The card is drawn at up to half this width, so it stays full size for dense screens.
+      await sharp(picture).webp({ quality: 55 }).toFile(CARD);
+      await check(CARD, MAX_BYTES.card);
     }
     await page.close();
   }

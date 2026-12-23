@@ -25,7 +25,7 @@ const links = projectLinks(d.links, locale);
 >
   <a class="work-card-media" href={href} tabindex="-1" aria-hidden="true">
     <img
-      src={d.image}
+      src={d.card ?? d.image}
       alt=""
       width={featured ? 1600 : 800}
       height={featured ? 1000 : 500}

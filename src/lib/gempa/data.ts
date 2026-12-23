@@ -32,11 +32,11 @@ export function yearOf(t: number): number {
 /** Relative seismic energy; only ratios between quakes are meaningful. */
 export const energy = (m: number): number => 10 ** (1.5 * m);
 
-export function storyStats(story: Quake[]): { count: number; topShare: number; top: Quake; deepest: Quake } {
+export function storyStats(story: Quake[]): { count: number; topShare: number; first: Quake; top: Quake; deepest: Quake } {
   const top = story.reduce((a, b) => (b.m > a.m ? b : a));
   const deepest = story.reduce((a, b) => (b.d > a.d ? b : a));
   const total = story.reduce((sum, q) => sum + energy(q.m), 0);
-  return { count: story.length, topShare: energy(top.m) / total, top, deepest };
+  return { count: story.length, topShare: energy(top.m) / total, first: story[0], top, deepest };
 }
 
 // USGS titles the best-known events "<year> ... Earthquake" instead of giving a place.

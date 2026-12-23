@@ -1,40 +1,50 @@
-import { storyStats, type Quake } from '../../lib/gempa/data';
-import { shakeFor } from './motion';
+import type { Quake } from '../../lib/gempa/data';
+import { MAX_SHAKE, shakeFor } from './motion';
 
 const DECAY = 1.5;
 const GAP = 0.75;
 const GREAT_GAP = 2.6;
-/** Seconds a new quake takes to reach full strength, so the picture is pushed instead of cut. */
+/** Seconds a new push takes to reach full strength, so the picture is moved instead of cut. */
 const ATTACK = 0.12;
+/** The button's shake. It stands for no quake: a real disaster is not something to replay for fun. */
+const JOLT = 1.2;
 
-/** Plays the quakes in order, starting with the largest. Time only moves through `step`. */
+/** A push of `strength` that decays from `age` 0, coming up from what was left of the one before. */
+const pushAt = (strength: number, age: number, before: number) => {
+  const rise = Math.min(1, age / ATTACK);
+  return (before * (1 - rise) + strength * rise) * Math.exp(-DECAY * age);
+};
+
+/** Plays the quakes in order, from the first. Time only moves through `step`. */
 export function createTremor(story: Quake[]) {
-  const first = story.indexOf(storyStats(story).top);
-  let index = first;
+  let index = 0;
   let age = 0;
   let before = 0;
+  let joltAge = Infinity;
+  let joltBefore = 0;
 
-  const level = () => {
-    const rise = Math.min(1, age / ATTACK);
-    return (before * (1 - rise) + shakeFor(story[index].m) * rise) * Math.exp(-DECAY * age);
-  };
-  const play = (next: number) => {
-    before = level();
-    index = next;
-    age = 0;
-  };
+  const quakeLevel = () => pushAt(shakeFor(story[index].m), age, before);
+  const joltLevel = () => (joltAge === Infinity ? 0 : pushAt(JOLT, joltAge, joltBefore));
 
   return {
     get quake() {
       return story[index];
     },
     get level() {
-      return level();
+      return Math.min(MAX_SHAKE, quakeLevel() + joltLevel());
     },
     step(dt: number) {
       age += dt;
-      if (age >= (story[index].m >= 8 ? GREAT_GAP : GAP)) play((index + 1) % story.length);
+      joltAge += dt;
+      if (age < (story[index].m >= 8 ? GREAT_GAP : GAP)) return;
+      before = quakeLevel();
+      index = (index + 1) % story.length;
+      age = 0;
     },
-    restart: () => play(first),
+    /** A strong shake on top of whatever is playing; the quakes go on in their order. */
+    jolt() {
+      joltBefore = joltLevel();
+      joltAge = 0;
+    },
   };
 }

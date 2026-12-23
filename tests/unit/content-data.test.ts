@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
+import sharp from 'sharp';
 
 const root = path.resolve(__dirname, '../..');
 const contentDir = (name: string) => path.join(root, 'src/content', name);
@@ -68,7 +69,7 @@ describe('content files', () => {
   it('id and en files of a project agree on the language-neutral fields', () => {
     for (const slug of PROJECT_SLUGS) {
       const { id, en } = pair(slug);
-      for (const key of ['kind', 'featured', 'order', 'image', 'stack', 'group', 'links']) {
+      for (const key of ['kind', 'featured', 'order', 'image', 'card', 'stack', 'group', 'links']) {
         expect(en.data[key], `${slug}: ${key}`).toEqual(id.data[key]);
       }
     }
@@ -103,6 +104,18 @@ describe('content files', () => {
     for (const p of projects) {
       expect(p.data.image, p.file).toMatch(/^\/projects\//);
       expect(fs.existsSync(path.join(root, 'public', p.data.image)), `${p.file}: ${p.data.image}`).toBe(true);
+    }
+  });
+
+  it('a card image, where a project has one, is a small 16:10 WebP', async () => {
+    const cards = [...new Set(projects.flatMap((p) => p.data.card ?? []))];
+    expect(cards).toContain('/projects/gempa-card.webp');
+    for (const card of cards) {
+      const file = path.join(root, 'public', card);
+      expect(fs.statSync(file).size, card).toBeLessThanOrEqual(90_000);
+      const { width, height, format } = await sharp(file).metadata();
+      expect(format).toBe('webp');
+      expect(width! / height!).toBeCloseTo(1.6, 2);
     }
   });
 

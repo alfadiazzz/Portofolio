@@ -361,7 +361,7 @@ function play(root: HTMLElement, start: Place | null, onFail: () => void): Playi
 
   // ---------------------------------------------------------------- lifecycle
 
-  const onShake = () => tremor?.restart();
+  const onShake = () => tremor?.jolt();
   const onLost = () => fail();
   // Keyboard focus can land on a link whose text has faded out: bring its screen back.
   const onFocus = (e: FocusEvent) => {

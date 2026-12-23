@@ -44,6 +44,11 @@ describe('teks gempa', () => {
     expect(gempaCopy('id', stats).dive.note).toContain('utara Flores');
     expect(gempaCopy('en', stats).dive.note).toContain('north of Flores');
   });
+  it('pencacah judul dibuka dengan gempa pertama, bukan 2004', () => {
+    const { nowMag, nowPlace } = gempaCopy('id', stats).hero;
+    expect([nowMag, nowPlace]).toEqual(['M\u00a06,7', 'Palu, 1970']);
+    expect(stats.first).toBe(story[0]);
+  });
   it('angka mengikuti format bahasanya', () => {
     expect(gempaCopy('id', stats).aceh.facts.map((f) => f.value)).toEqual(['M\u00a09,1', '±\u00a01.300\u00a0km', '±\u00a0228.000']);
     expect(gempaCopy('en', stats).aceh.facts.map((f) => f.value)).toEqual(['M\u00a09.1', '±\u00a01,300\u00a0km', '±\u00a0228,000']);

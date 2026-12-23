@@ -43,6 +43,8 @@ const projects = defineCollection({
     stack: z.array(z.string()),
     role: z.string(),
     image: z.string(),
+    /** Lighter copy of `image` for the project card; `image` stays the case study picture and link preview. */
+    card: z.string().optional(),
     links: z.object({
       repo: z.string().optional(),
       live: z.string().optional(),

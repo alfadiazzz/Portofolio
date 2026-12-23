@@ -67,6 +67,8 @@ for (const [prefix, title, label] of [['', 'Gempa', 'Buka ceritanya'], ['/en', '
   test(`second card is the quake story and its live link opens it in the page language (${prefix || '/'})`, async ({ page }) => {
     await page.goto(`${prefix}/`);
     await expect(page.locator('#work [data-project-card]').nth(1)).toContainText(title);
+    await expect(page.locator('#work [data-project-card] img').nth(1)).toHaveAttribute('src', '/projects/gempa-card.webp');
+    await expect(page.locator('#work [data-project-card] img').first()).toHaveAttribute('src', /\.png$/);
     await page.goto(`${prefix}/projects/gempa/`);
     const live = page.locator('a[data-link="live"]');
     await expect(live).toHaveAttribute('href', new RegExp(`${prefix}/gempa/$`));

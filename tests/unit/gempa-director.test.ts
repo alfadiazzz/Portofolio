@@ -96,32 +96,40 @@ describe('pemutar getaran', () => {
   const run = (t: ReturnType<typeof createTremor>, seconds: number) => {
     for (let i = 0; i < seconds * 100; i++) t.step(0.01);
   };
-  it('mulai dari 2004, menunggu 2,6 detik, lalu berurutan', () => {
+  it('mulai dari gempa pertama, lalu berurutan; gempa besar mendapat waktu lebih lama', () => {
     const t = createTremor(story);
-    expect(t.quake).toBe(top);
-    run(t, 2.5);
-    expect(t.quake).toBe(top);
-    run(t, 0.2);
-    const i = story.indexOf(top);
-    expect(t.quake).toBe(story[i + 1]);
-    run(t, 0.75);
-    expect(t.quake).toBe(story[i + 2]);
+    for (const q of story.slice(0, story.indexOf(top) + 2)) {
+      expect(t.quake).toBe(q);
+      let steps = 0;
+      for (; t.quake === q; steps++) t.step(0.01);
+      expect(Math.abs(steps - (q.m >= 8 ? 260 : 75))).toBeLessThanOrEqual(1);
+    }
   });
-  it('meluruh, tidak melompat, dan tombol kembali ke 2004', () => {
+  it('tombol mengguncang kuat tanpa mengubah gempa yang sedang lewat', () => {
     const t = createTremor(story);
+    const plain = createTremor(story);
+    for (const each of [t, plain]) run(each, 1);
+    t.jolt();
+    expect(t.quake).toBe(plain.quake);
+    let [last, most] = [t.level, 0];
+    for (let i = 0; i < 400; i++) {
+      t.step(0.01);
+      plain.step(0.01);
+      expect(t.quake).toBe(plain.quake);
+      expect(Math.abs(t.level - last)).toBeLessThan(0.2);
+      last = t.level;
+      most = Math.max(most, last);
+    }
+    expect(most).toBeGreaterThan(0.8);
+    expect(most).toBeLessThanOrEqual(1.5);
+    expect(t.level - plain.level).toBeLessThan(0.02);
+  });
+  it('getaran meluruh', () => {
+    const t = createTremor(story.slice(story.indexOf(top)));
     run(t, 0.2);
     const early = t.level;
     run(t, 1);
     expect(t.level / early).toBeCloseTo(Math.exp(-1.5), 1);
-    run(t, 5);
-    t.restart();
-    expect(t.quake).toBe(top);
-    let last = t.level;
-    for (let i = 0; i < 400; i++) {
-      t.step(0.01);
-      expect(Math.abs(t.level - last)).toBeLessThan(0.2);
-      last = t.level;
-    }
   });
   it('melewati gempa terakhir kembali ke yang pertama', () => {
     const t = createTremor(story.slice(-2));

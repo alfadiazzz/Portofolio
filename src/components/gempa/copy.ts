@@ -56,7 +56,9 @@ export function gempaCopy(locale: Locale, s: Stats): GempaCopy {
   const years = `${SINCE}–${UNTIL.slice(0, 4)}`;
   const until = new Date(UNTIL).toLocaleDateString(locale === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const topYear = String(year(s.top.t));
-  const nowPlace = `${placeLabel(placeName(s.top.place ?? '', s.top.t), locale)}, ${topYear}`;
+  // The backdrop plays the quakes from the first one, so its counter opens there.
+  const nowMag = magnitude(s.first.m, locale);
+  const nowPlace = `${placeLabel(placeName(s.first.place ?? '', s.first.t), locale)}, ${year(s.first.t)}`;
   const usgs = 'https://earthquake.usgs.gov/fdsnws/event/1/';
   const noaa = 'https://www.noaa.gov/jetstream/2004tsu_max';
   const naturalEarth = 'https://www.naturalearthdata.com/';
@@ -69,7 +71,7 @@ export function gempaCopy(locale: Locale, s: Stats): GempaCopy {
         title: 'QUAKE',
         lead: `${count} major earthquakes have shaken Indonesia and its surroundings since ${SINCE}.`,
         live: 'This background trembles in the order they struck.',
-        nowMag: topM,
+        nowMag,
         nowPlace,
         shake: 'Shake the screen',
         scroll: 'Scroll to go down',
@@ -137,7 +139,7 @@ export function gempaCopy(locale: Locale, s: Stats): GempaCopy {
       title: 'GEMPA',
       lead: `${count} gempa besar mengguncang Indonesia dan sekitarnya sejak ${SINCE}.`,
       live: 'Latar ini bergetar mengikuti urutannya.',
-      nowMag: topM,
+      nowMag,
       nowPlace,
       shake: 'Guncang layar',
       scroll: 'Gulir untuk turun',

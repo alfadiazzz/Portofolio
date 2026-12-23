@@ -123,7 +123,8 @@ docs/
    `olist-ecommerce-analytics.*.md` untuk proyek data), lalu ganti isinya. Di kedua file, `slug`
    harus sama dengan nama file (`nama-proyek`) dan `locale` harus `id` atau `en` sesuai akhiran
    nama file. Field penting: `title`, `kind` (`data` / `web` / `other`), `featured`, `order`
-   (urutan tampil), `summary`, `stack`, `role`, `image` (`/projects/nama-proyek.png`), `links`,
+   (urutan tampil), `summary`, `stack`, `role`, `image` (`/projects/nama-proyek.png`), `card`
+   (opsional: salinan ringan dari `image` untuk kartu beranda), `links`,
    `group` (`true` untuk proyek kelompok). `question` dan `findings` opsional, untuk studi kasus data.
    Isi di bawah `---` adalah badan studi kasus dalam Markdown, **hanya** untuk bagian seperti
    Data, Metode, Temuan, Fitur, Stack. Jangan tulis ulang di badan hal yang sudah diambil
@@ -140,7 +141,7 @@ docs/
 
 Catatan: tes unit `content-data.test.ts` membaca daftar proyek langsung dari folder, jadi menambah
 atau menghapus proyek tidak perlu mengubah tes. Tes itu memeriksa bahwa setiap proyek punya pasangan
-ID dan EN dengan field yang sama (`kind`, `featured`, `order`, `image`, `stack`, `group`, `links`),
+ID dan EN dengan field yang sama (`kind`, `featured`, `order`, `image`, `card`, `stack`, `group`, `links`),
 minimal ada satu proyek `featured`, gambarnya ada di `public/`, dan badan tidak mengulang
 pertanyaan, tautan, atau gambar utama.
 
@@ -229,7 +230,7 @@ Datanya beku. Build dan browser pengunjung tidak pernah menghubungi USGS; yang d
 |---|---|---|
 | `node scripts/gempa-data.mjs` | `public/gempa/quakes.json` | tanggal akhir atau batas data berubah (butuh internet) |
 | `node scripts/gempa-land.mjs` | `public/gempa/land.webp` | wilayah atau gaya peta berubah |
-| `node scripts/gempa-stills.mjs` | `public/gempa/still-*.webp` dan `public/projects/gempa.png` | data, peta, atau tampilan adegan berubah (butuh `npm run build` dulu) |
+| `node scripts/gempa-stills.mjs` | `public/gempa/still-*.webp` dan `public/projects/gempa.png`, `gempa-card.webp` | data, peta, atau tampilan adegan berubah (butuh `npm run build` dulu) |
 
 ### Memperbarui data gempa
 
