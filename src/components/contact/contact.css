@@ -241,11 +241,21 @@
    ========================================================================== */
 
 .hand-section {
+  --stage-h: clamp(14.5rem, 27vw, 24.5rem);
+  --hand-w: 41.5vw;
+  --env-w: clamp(9.25rem, 15vw, 13.5rem);
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
+}
+@media (max-width: 767.98px) {
+  .hand-section {
+    --stage-h: clamp(10.5rem, 45vw, 14rem);
+    --hand-w: 37vw;
+    --env-w: clamp(6.75rem, 30vw, 8.75rem);
+  }
 }
 .hand-section > .cta {
   align-self: stretch;
@@ -258,19 +268,13 @@
   margin-bottom: 0.5rem;
 }
 
-/* ---- Stage: canvas 640x520 shared by every hand SVG; the wrist enters at bottom centre ---- */
+/* ---- Full-bleed panoramic stage: left human hand & right robotic hand converge on the envelope ---- */
 .hand-stage {
-  --stage-w: min(100%, 34rem);
   position: relative;
-  width: var(--stage-w);
-  aspect-ratio: 640 / 520;
-  margin: 0 auto;
+  width: 100vw;
+  height: var(--stage-h);
+  margin-inline: calc(50% - 50vw);
   user-select: none;
-}
-@media (max-width: 767.98px) {
-  .hand-stage {
-    --stage-w: min(100%, 24rem);
-  }
 }
 
 .hand-layer {
@@ -283,33 +287,70 @@
 }
 .hand-layer-arm {
   z-index: 2;
-  transform-origin: 50% 100%;
+  transform-origin: 50% 50%;
 }
 .hand-layer-front {
   z-index: 4;
 }
 .hand-backdrop-svg,
-.hand-sparkles-svg,
-.hand-svg {
+.hand-sparkles-svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+  overflow: visible;
 }
-.hand-svg {
-  object-fit: contain;
+.hand-3d {
+  position: absolute;
+  top: 44%;
+  width: var(--hand-w);
+  aspect-ratio: var(--cell);
+  overflow: hidden;
+  pointer-events: none;
+  will-change: transform, translate;
+  filter:
+    drop-shadow(0 22px 34px rgba(0, 0, 0, 0.62))
+    drop-shadow(0 0 24px rgba(155, 180, 230, 0.1));
+}
+/* --cell and --tip (index fingertip height in the last frame) are printed by scripts/hand-sprites.mjs */
+.hand-human {
+  --cell: 1000 / 348;
+  --tip: 44.5%;
+  left: -1.5vw;
+  transform-origin: 0% var(--tip);
+}
+.hand-robot {
+  --cell: 1000 / 335;
+  --tip: 35.3%;
+  right: -1.5vw;
+  transform-origin: 100% var(--tip);
+}
+/* 20 stacked frames; handReach.ts sets --frame, the default is the last one (hands reaching) */
+.hand-sheet {
+  display: block;
+  width: 100%;
+  height: 2000%;
   -webkit-user-drag: none;
+  transform: translate3d(0, calc(var(--frame, 19) * -5%), 0);
+}
+@media (max-width: 767.98px) {
+  .hand-human {
+    left: -2vw;
+  }
+  .hand-robot {
+    right: -2vw;
+  }
 }
 
 /* ---- Envelope (layers: back → letter → front pocket → flap) ----
-   Its box is the open pose: centred over the palm, floating just above it. */
+   Centred between the reaching human and robotic index fingertips at y = 44% of the stage. */
 .envelope {
   position: absolute;
   z-index: 3;
-  left: 33%;
-  top: 16%;
-  width: 36%;
+  left: calc(50% - var(--env-w) / 2);
+  top: calc(44% - var(--env-w) * 160 / 240 / 2);
+  width: var(--env-w);
   aspect-ratio: 240 / 160;
   perspective: 700px;
 }
@@ -485,60 +526,66 @@
    Hand pose (section data-state). No data-state = closed. `opening` (old
    contract) is drawn like open until the logic layer stops setting it.
    ========================================================================== */
-.hand-closed,
-.hand-open,
-.hand-fingers {
-  opacity: 0;
-  visibility: hidden;
-}
-[data-hand-section]:not([data-state]) .hand-closed,
-[data-hand-section][data-state='closed'] .hand-closed,
-[data-hand-section][data-state='open'] .hand-open,
-[data-hand-section][data-state='opening'] .hand-open {
-  opacity: 1;
-  visibility: visible;
-}
 
-/* closed: hand a touch lower, envelope smaller and upright, its lower part tucked behind
-   the thumb and the curled fingers (clip follows their outline in the 640x520 frame). */
+/* closed: hands held slightly further apart, envelope smaller & calmer in the gap */
 [data-hand-section]:not([data-state]) .hand-layer-arm,
 [data-hand-section][data-state='closed'] .hand-layer-arm {
-  transform: translate3d(0, 3%, 0) scale(0.98);
+  transform: translate3d(0, 2%, 0);
+}
+[data-hand-section]:not([data-state]) .hand-human,
+[data-hand-section][data-state='closed'] .hand-human {
+  transform: translate3d(-4%, calc(var(--tip) * -1), 0) rotate(1.6deg);
+}
+[data-hand-section]:not([data-state]) .hand-robot,
+[data-hand-section][data-state='closed'] .hand-robot {
+  transform: translate3d(4%, calc(var(--tip) * -1), 0) rotate(-1.6deg);
 }
 [data-hand-section]:not([data-state]) .envelope,
 [data-hand-section][data-state='closed'] .envelope {
-  transform: translate(-4%, 55%) scale(0.78) rotate(-3deg);
-  clip-path: polygon(0 0, 100% 0, 100% 71%, 86% 74%, 70% 71%, 55% 74%, 40% 76%, 26% 66%, 12% 56%, 0 50%);
-  filter: drop-shadow(0 0 14px rgba(214, 255, 63, 0.28));
+  transform: translate3d(0, 8%, 0) scale(0.86) rotate(-2deg);
+  clip-path: none;
+  filter:
+    drop-shadow(0 12px 20px rgba(0, 0, 0, 0.45))
+    drop-shadow(0 0 14px rgba(214, 255, 63, 0.24));
 }
 [data-hand-section]:not([data-state]) .hand-layer-front,
 [data-hand-section][data-state='closed'] .hand-layer-front {
-  opacity: 0.2;
+  opacity: 0.22;
 }
 [data-hand-section]:not([data-state]) .hand-orbit-inner,
-[data-hand-section][data-state='closed'] .hand-orbit-inner {
-  opacity: 0.25;
+[data-hand-section]:not([data-state]) .hand-orb,
+[data-hand-section][data-state='closed'] .hand-orbit-inner,
+[data-hand-section][data-state='closed'] .hand-orb {
+  opacity: 0.35;
 }
 
-/* open: palm offered, envelope floats above it, tilted, glowing */
+/* open: human & robotic fingertips converge cleanly around the glowing, floating 3D envelope */
 [data-hand-section][data-state='open'] .hand-layer-arm,
 [data-hand-section][data-state='opening'] .hand-layer-arm {
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: translate3d(0, 0, 0);
+}
+[data-hand-section][data-state='open'] .hand-human,
+[data-hand-section][data-state='opening'] .hand-human {
+  transform: translate3d(0, calc(var(--tip) * -1), 0) rotate(0deg);
+}
+[data-hand-section][data-state='open'] .hand-robot,
+[data-hand-section][data-state='opening'] .hand-robot {
+  transform: translate3d(0, calc(var(--tip) * -1), 0) rotate(0deg);
 }
 [data-hand-section][data-state='open'] .envelope,
 [data-hand-section][data-state='opening'] .envelope {
-  transform: translate(0, 0) scale(1) rotate(-5deg);
+  transform: translate3d(0, 0, 0) scale(1) rotate(-4deg);
   clip-path: none;
   filter:
     drop-shadow(0 18px 26px rgba(0, 0, 0, 0.55))
     drop-shadow(0 0 22px rgba(214, 255, 63, 0.38));
 }
 [data-hand-section][data-state='open'] .hand-layer-front,
-[data-hand-section][data-state='opening'] .hand-layer-front {
-  opacity: 1;
-}
+[data-hand-section][data-state='opening'] .hand-layer-front,
 [data-hand-section][data-state='open'] .hand-orbit-inner,
-[data-hand-section][data-state='opening'] .hand-orbit-inner {
+[data-hand-section][data-state='opening'] .hand-orbit-inner,
+[data-hand-section][data-state='open'] .hand-orb,
+[data-hand-section][data-state='opening'] .hand-orb {
   opacity: 1;
 }
 
@@ -599,9 +646,11 @@ html.js [data-envelope]:not([data-envelope-state='letter-out']) .letter-close {
   visibility: hidden;
 }
 
-/* Light theme: hand and envelope stay dark (they are drawn dark), with a soft shadow */
-[data-theme='light'] .hand-layer-arm {
-  filter: drop-shadow(0 18px 32px rgba(17, 17, 16, 0.18));
+/* Light theme: studio contact shadow gives the pearl-white robotic armor crisp edge depth on #e7e9ef */
+[data-theme='light'] .hand-3d {
+  filter:
+    drop-shadow(0 16px 26px rgba(17, 22, 34, 0.22))
+    drop-shadow(0 2px 6px rgba(17, 22, 34, 0.14));
 }
 [data-theme='light'] .hand-sparkles-svg path,
 [data-theme='light'] .hand-sparkles-svg circle {
@@ -632,7 +681,7 @@ html.js [data-envelope]:not([data-envelope-state='letter-out']) .letter-close {
 /* ==========================================================================
    Without JS (no html.js): nothing can open the envelope, so the letter (the form)
    sits in the page right under "Send message". The stage is laid out on the section
-   grid: every visual layer shares row 3, the envelope pieces are placed in the grip.
+   grid: every visual layer shares row 3, with the envelope centred between the hands.
    ========================================================================== */
 html:not(.js) .hand-section {
   display: grid;
@@ -657,22 +706,26 @@ html:not(.js) .env-img {
   inset: auto;
 }
 html:not(.js) .hand-layer {
-  width: var(--stage-w);
-  aspect-ratio: 640 / 520;
+  width: 100vw;
+  height: var(--stage-h);
 }
-/* envelope in the grip: 28% of the stage wide, centred, its top 30% of the stage width down */
+html:not(.js) .hand-human {
+  transform: translate3d(0, calc(var(--tip) * -1), 0);
+}
+html:not(.js) .hand-robot {
+  transform: translate3d(0, calc(var(--tip) * -1), 0);
+}
 html:not(.js) .env-img {
   z-index: 3;
   align-self: start;
-  width: calc(var(--stage-w) * 0.28);
-  margin-top: calc(var(--stage-w) * 0.3);
+  width: var(--env-w);
+  margin-top: calc(var(--stage-h) * 0.44 - var(--env-w) * 160 / 240 / 2);
   transform: none;
 }
 html:not(.js) .env-back,
 html:not(.js) .env-front {
   height: auto;
   aspect-ratio: 240 / 160;
-  clip-path: polygon(0 0, 100% 0, 100% 71%, 86% 74%, 70% 71%, 55% 74%, 40% 76%, 26% 66%, 12% 56%, 0 50%);
 }
 html:not(.js) .hand-layer-front {
   z-index: 4;
