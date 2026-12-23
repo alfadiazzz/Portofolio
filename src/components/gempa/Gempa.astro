@@ -53,9 +53,11 @@ const heroInk = locale === 'en' ? 2.3 : 2.56;
     <div class="g-track">
       <div class="g-inner">
         <p class="g-hero-lead g-strong">{c.hero.lead} <span class="g-live">{c.hero.live}</span></p>
-        <p class="g-now" data-now>
-          <span class="g-figure" data-now-mag>{c.hero.nowMag}</span>
-          <span class="g-strong" data-now-place>{c.hero.nowPlace}</span>
+        {/* Counters that move are for the eye only; screen readers always get the final values. */}
+        <p class="g-now">
+          <span class="sr-only">{c.hero.nowMag}, {c.hero.nowPlace}</span>
+          <span class="g-figure" data-now-mag aria-hidden="true">{c.hero.nowMag}</span>
+          <span class="g-strong" data-now-place aria-hidden="true">{c.hero.nowPlace}</span>
         </p>
         <h1 id="g-hero" class="g-giant" style={`--ink:${heroInk}`}>{c.hero.title}</h1>
         <a class="g-link g-hero-back" href={home}><span aria-hidden="true">←</span> {c.hero.back}</a>
@@ -91,8 +93,9 @@ const heroInk = locale === 'en' ? 2.3 : 2.56;
       <div class="g-inner">
         <h2 id="g-map" class="g-head">{c.map.title}</h2>
         <p class="g-now">
-          <span class="g-figure" data-year>{c.map.years}</span>
-          <span class="g-strong"><span data-count>{c.map.count}</span> {c.map.countLabel}</span>
+          <span class="sr-only">{c.map.years}, {c.map.count} {c.map.countLabel}</span>
+          <span class="g-figure" data-year aria-hidden="true">{c.map.years}</span>
+          <span class="g-strong" aria-hidden="true"><span data-count>{c.map.count}</span> {c.map.countLabel}</span>
         </p>
         <p class="g-note">{c.map.note}</p>
       </div>
@@ -113,7 +116,10 @@ const heroInk = locale === 'en' ? 2.3 : 2.56;
   <section class="g-screen g-dive" data-scene="dive" aria-labelledby="g-dive">
     <div class="g-track">
       <div class="g-inner">
-        <h2 id="g-dive" class="g-depth"><span data-depth>{c.dive.depth}</span> {c.dive.unit}</h2>
+        <h2 id="g-dive" class="g-depth">
+          <span class="sr-only">{c.dive.depth} {c.dive.unit}</span>
+          <span aria-hidden="true"><span data-depth>{c.dive.depth}</span> {c.dive.unit}</span>
+        </h2>
         <p class="g-lead">{c.dive.note}</p>
         <div class="g-scale" aria-hidden="true">
           {[0, 200, 400, 600].map((km) => <span data-km={km}>{km} km</span>)}

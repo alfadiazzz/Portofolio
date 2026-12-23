@@ -36,30 +36,78 @@ async function load(signal: AbortSignal): Promise<Data> {
 /** The site scrolls smoothly by default; putting the reader back must not replay the story on the way. */
 const jump = (top: number) => scrollTo({ top, behavior: 'instant' });
 
-/** Runs `change`, which may alter the page's height, and puts the reader back at the same point of the story. */
-function keepPlace(root: HTMLElement, change: () => void): void {
-  const screens = [...root.querySelectorAll<HTMLElement>('[data-scene]')];
+/** A point of the story that means the same in the long live layout and in the short still one. */
+type Spot = { screen: HTMLElement; part: number };
+
+function spotNow(root: HTMLElement): Spot | null {
+  if (scrollY <= 0) return null;
   const middle = innerHeight * 0.45;
-  const at = scrollY > 0 ? screens.findLast((s) => s.getBoundingClientRect().top <= middle) : undefined;
-  const part = at ? Math.max(0, -at.getBoundingClientRect().top / at.offsetHeight) : 0;
-  change();
-  if (at) jump(at.getBoundingClientRect().top + scrollY + part * at.offsetHeight);
+  const screen = [...root.querySelectorAll<HTMLElement>('[data-scene]')].findLast((s) => s.getBoundingClientRect().top <= middle);
+  return screen ? { screen, part: Math.max(0, -screen.getBoundingClientRect().top / screen.offsetHeight) } : null;
 }
 
-type Playing = { stop: () => void; giveUp: () => void };
+const goTo = (spot: Spot | null) => {
+  if (spot) jump(spot.screen.getBoundingClientRect().top + scrollY + spot.part * spot.screen.offsetHeight);
+};
 
-function play(root: HTMLElement, onFail: () => void): Playing {
+const MOVING = ['now-mag', 'now-place', 'year', 'count', 'depth'];
+const movingTexts = (root: HTMLElement) => MOVING.map((name) => root.querySelector<HTMLElement>(`[data-${name}]`)!);
+
+type Place = { id: SceneId | null; part: number };
+/** Kept per page, not per mount: a page that comes back from the browser's cache is mounted again. */
+type Memory = { texts: (string | null)[]; place: Place | null; spot: Spot | null };
+const memories = new WeakMap<HTMLElement, Memory>();
+
+function memoryOf(root: HTMLElement): Memory {
+  let memory = memories.get(root);
+  if (!memory) {
+    memory = { texts: movingTexts(root).map((el) => el.textContent), place: null, spot: null };
+    memories.set(root, memory);
+  }
+  return memory;
+}
+
+/** ScrollTrigger leaves its own scroll behaviour on the page, over the one from the stylesheet. */
+function clearScrollBehavior(): void {
+  for (const el of [document.documentElement, document.body]) el.style.removeProperty('scroll-behavior');
+}
+
+/** It writes the last value one frame after a refresh, so this looks again behind it. */
+function afterRefresh(): void {
+  clearScrollBehavior();
+  requestAnimationFrame(clearScrollBehavior);
+}
+
+/** Undoes everything the story wrote into the page. */
+function restore(root: HTMLElement): void {
+  movingTexts(root).forEach((el, i) => (el.textContent = memoryOf(root).texts[i]!));
+  root.querySelector<HTMLElement>('[data-shake]')!.hidden = true;
+  delete root.dataset.gempaScene;
+  for (const el of root.querySelectorAll<HTMLElement>('[data-scene], .g-inner, [data-energy-text], .g-scale, .g-scale span')) {
+    for (const name of ['opacity', 'transform', 'top', 'min-height', 'visibility', '--grow']) el.style.removeProperty(name);
+    el.removeAttribute('data-tall');
+    el.removeAttribute('data-away');
+  }
+  clearScrollBehavior();
+}
+
+type Playing = { stop: () => Place; giveUp: () => void };
+
+/** `onFail` is called once if the story cannot go on; the page still has to be restored then. */
+function play(root: HTMLElement, start: Place | null, onFail: () => void): Playing | null {
   const find = <T extends Element = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const canvas = find<HTMLCanvasElement>('[data-gempa-canvas]');
   const renderer = createRenderer(canvas);
   if (!renderer) {
     onFail();
-    return { stop() {}, giveUp() {} };
+    return null;
   }
 
   gsap.registerPlugin(ScrollTrigger);
   // `measure` refreshes on every change that matters; a second, delayed refresh would undo its scroll.
   ScrollTrigger.config({ autoRefreshEvents: 'load' });
+  // Stays on after the story stops, because that load refresh can still come. Adding it twice does nothing.
+  ScrollTrigger.addEventListener('refresh', afterRefresh);
   const locale = root.dataset.locale as Locale;
   const screens = Object.fromEntries(SCENES.map((id) => [id, find(`[data-scene="${id}"]`)])) as Record<SceneId, HTMLElement>;
   const inners = Object.fromEntries(SCENES.map((id) => [id, screens[id].querySelector<HTMLElement>('.g-inner')!])) as typeof screens;
@@ -67,16 +115,12 @@ function play(root: HTMLElement, onFail: () => void): Playing {
   const methodInner = method.querySelector<HTMLElement>('.g-inner')!;
   const energyText = find('[data-energy-text]');
   const shakeButton = find<HTMLButtonElement>('[data-shake]');
-  const now = find('[data-now]');
   const deepestLabel = find('[data-deepest]');
   const scaleLabels = [...root.querySelectorAll<HTMLElement>('[data-km]')];
   const scale = find('.g-scale');
   const probe = find<SVGElement>('.g-defs');
 
-  // Everything the story writes into; the original text comes back when it stops.
-  const texts = ['now-mag', 'now-place', 'year', 'count', 'depth'].map((name) => find(`[data-${name}]`));
-  const [nowMag, nowPlace, yearText, countText, depthText] = texts;
-  const originals = texts.map((el) => el.textContent);
+  const [nowMag, nowPlace, yearText, countText, depthText] = movingTexts(root);
   const write = (el: HTMLElement, text: string) => {
     if (el.textContent !== text) el.textContent = text;
   };
@@ -92,7 +136,7 @@ function play(root: HTMLElement, onFail: () => void): Playing {
   /** Where the dive text sits on its screen, so depth labels can keep clear of it. */
   let diveText: { right: number; top: number } = { right: 0, top: 0 };
   let triggers: Partial<Record<SceneId, ScrollTrigger>> = {};
-  let place: { id: SceneId | null; part: number } = { id: 'hero', part: 0 };
+  let place: Place = start ?? { id: 'hero', part: 0 };
   let lastY = -1;
   let dirty = true;
 
@@ -173,10 +217,12 @@ function play(root: HTMLElement, onFail: () => void): Playing {
       feed();
       root.dataset.gempaState = 'live';
       shakeButton.hidden = false;
-      now.setAttribute('aria-hidden', 'true');
       dirty = true;
     },
-    () => fail(),
+    // Leaving the page aborts the download, which is not a failure.
+    () => {
+      if (!abort.signal.aborted) fail();
+    },
   );
 
   // ---------------------------------------------------------------- per frame
@@ -285,16 +331,21 @@ function play(root: HTMLElement, onFail: () => void): Playing {
   const onLost = () => fail();
   // Keyboard focus can land on a link whose text has faded out: bring its screen back.
   const onFocus = (e: FocusEvent) => {
-    const id = SCENES.find((s) => inners[s].contains(e.target as Node));
-    if (id && inners[id].hasAttribute('data-away')) jump(marks[id].top);
+    const target = e.target as HTMLElement;
+    const inner = target.closest<HTMLElement>('.g-inner');
+    if (!inner?.hasAttribute('data-away')) return;
+    const id = SCENES.find((s) => inners[s] === inner);
+    jump(id ? marks[id].top : methodTop);
+    // The method screen can be taller than the window.
+    if (!id) target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   };
-  const resized = new ResizeObserver(measure);
+  let resized: ResizeObserver | null = null;
 
   const stop = () => {
     abort.abort();
     clearTimeout(patience);
     cancelAnimationFrame(raf);
-    resized.disconnect();
+    resized?.disconnect();
     removeEventListener('resize', measure);
     canvas.removeEventListener('webglcontextlost', onLost);
     shakeButton.removeEventListener('click', onShake);
@@ -302,60 +353,89 @@ function play(root: HTMLElement, onFail: () => void): Playing {
     for (const id of SCENES) triggers[id]?.kill();
     triggers = {};
     renderer.dispose();
+    return place;
   };
   let failed = false;
   const fail = () => {
     if (failed) return;
     failed = true;
     stop();
-    texts.forEach((el, i) => (el.textContent = originals[i]));
-    now.removeAttribute('aria-hidden');
-    shakeButton.hidden = true;
-    delete root.dataset.gempaScene;
-    for (const el of [...Object.values(screens), ...Object.values(inners), methodInner, energyText]) {
-      for (const name of ['opacity', 'transform', 'top', 'min-height']) el.style.removeProperty(name);
-      el.removeAttribute('data-tall');
-      el.removeAttribute('data-away');
-    }
     onFail();
   };
 
-  measure();
-  for (const id of SCENES)
-    triggers[id] = ScrollTrigger.create({
-      start: () => progressRange(id, marks[id], vh)[0],
-      end: () => progressRange(id, marks[id], vh)[1],
-    });
-  addEventListener('resize', measure);
-  for (const el of [canvas, ...Object.values(inners)]) resized.observe(el);
-  canvas.addEventListener('webglcontextlost', onLost);
-  shakeButton.addEventListener('click', onShake);
-  root.addEventListener('focusin', onFocus);
-  raf = requestAnimationFrame(frame);
+  try {
+    measure();
+    for (const id of SCENES)
+      triggers[id] = ScrollTrigger.create({
+        start: () => progressRange(id, marks[id], vh)[0],
+        end: () => progressRange(id, marks[id], vh)[1],
+      });
+    addEventListener('resize', measure);
+    resized = new ResizeObserver(measure);
+    for (const el of [canvas, ...Object.values(inners)]) resized.observe(el);
+    canvas.addEventListener('webglcontextlost', onLost);
+    shakeButton.addEventListener('click', onShake);
+    root.addEventListener('focusin', onFocus);
+    raf = requestAnimationFrame(frame);
+  } catch (error) {
+    stop();
+    throw error;
+  }
   return { stop, giveUp: fail };
 }
 
 /** Turns the static page into the scroll-driven story, or leaves the still images where that cannot work. */
 export function mountGempa(root: HTMLElement): () => void {
-  root.dataset.gempaReady = '';
+  const memory = memoryOf(root);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let playing: Playing | null = null;
-  const setState = (state: 'loading' | 'still') => {
-    if (root.dataset.gempaState !== state) keepPlace(root, () => (root.dataset.gempaState = state));
+
+  // The place is read before anything is undone, since that changes the height of the page.
+  const goStill = () => {
+    const spot = memory.spot ?? spotNow(root);
+    playing = null;
+    restore(root);
+    root.dataset.gempaState = 'still';
+    goTo(spot);
   };
   const start = () => {
-    setState('loading');
-    playing = play(root, () => setState('still'));
+    try {
+      let place = memory.place;
+      if (root.dataset.gempaState === 'still') {
+        const spot = spotNow(root);
+        root.dataset.gempaState = 'loading';
+        goTo(spot);
+        if (spot) place = { id: SCENES.find((id) => id === spot.screen.dataset.scene) ?? null, part: spot.part };
+      }
+      playing = play(root, place, goStill);
+    } catch (error) {
+      if (import.meta.env.DEV) console.warn('gempa:', error);
+      goStill();
+    }
   };
   const onChange = () => {
-    if (reduce.matches) playing?.giveUp();
-    else start();
+    if (!reduce.matches) start();
+    else if (playing) playing.giveUp();
   };
+
   reduce.addEventListener('change', onChange);
-  if (!reduce.matches && root.dataset.gempaState !== 'still') start();
-  else setState('still');
+  if (root.dataset.gempaState !== 'still') {
+    if (reduce.matches) goStill();
+    else start();
+  }
+  memory.place = memory.spot = null;
+  // Only now is the page in a state worth keeping; until then the inline safety net stays armed.
+  root.dataset.gempaReady = '';
+
   return () => {
     reduce.removeEventListener('change', onChange);
-    playing?.stop();
+    if (!playing) return;
+    memory.spot = spotNow(root);
+    memory.place = playing.stop();
+    playing = null;
+    restore(root);
+    // Back to how the page looked before this module ran, so the next mount starts clean.
+    root.dataset.gempaState = 'loading';
+    delete root.dataset.gempaReady;
   };
 }

@@ -21,6 +21,8 @@ for (const path of ['/gempa/', '/en/gempa/']) {
       await page.setViewportSize({ width, height });
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
+      // The copies for screen readers are clipped to a pixel on purpose.
+      await page.locator('main .sr-only').evaluateAll((els) => els.forEach((el) => el.remove()));
       // Measured from the glyph boxes, since `overflow: clip` hides a cut title from scrollWidth.
       const out = await page.locator('[data-scene] :is(h1,h2,p,dt,dd,li,a)').evaluateAll((els) =>
         els.flatMap((el) => {
@@ -225,5 +227,144 @@ test.describe('cerita bergerak', () => {
     await plain.goto('/gempa/', { waitUntil: 'networkidle' });
     expect(new Set(seen).size).toBe(5);
     await ctx.close();
+  });
+
+  // The browser's back/forward cache keeps the page as it was left; these events are what it sends.
+  const leave = (page: Page) => page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+  const comeBack = (page: Page) => page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  const loseContext = (page: Page) =>
+    page.locator('[data-gempa-canvas]').evaluate((c) =>
+      (c as HTMLCanvasElement).getContext('webgl')!.getExtension('WEBGL_lose_context')!.loseContext());
+  const wholeStory = async (page: Page) => {
+    for (const id of ['hero', 'aceh', 'map', 'tilt', 'dive', 'energy', 'method']) expect(await opacity(page, id), id).toBe(1);
+    await expect(page.locator('[data-depth]')).toHaveText('642');
+    await expect(page.locator('[data-year]')).toHaveText('1970–2026');
+    await expect(page.locator('[data-count]')).toHaveText('215');
+    await expect(page.locator('[data-shake]')).toBeHidden();
+    await expect.poll(() => page.evaluate(() => document.documentElement.style.scrollBehavior)).toBe('');
+    await page.waitForTimeout(100);
+    expect(await page.evaluate(() => document.documentElement.style.scrollBehavior)).toBe('');
+  };
+
+  test('kembali lewat cache peramban: cerita hidup lagi di tempatnya, dan tetap benar kalau lalu gagal', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto('/gempa/');
+    await state(page, 'live');
+    await go(page, 'tilt');
+    await expect.poll(() => opacity(page, 'tilt'), slow).toBe(1);
+    await page.waitForTimeout(500);
+    const y = await page.evaluate(() => scrollY);
+    await leave(page);
+    await comeBack(page);
+    await state(page, 'live');
+    await scene(page, 'tilt');
+    await expect.poll(() => opacity(page, 'tilt'), slow).toBe(1);
+    expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThanOrEqual(2);
+    await loseContext(page);
+    await state(page, 'still');
+    await wholeStory(page);
+    await expect(page.locator('[data-scene="tilt"] h2')).toBeInViewport();
+  });
+
+  for (const cause of ['konteks hilang', 'gerak dikurangi'])
+    test(`${cause} selagi halaman di cache: semua teks terbaca`, async ({ page }) => {
+      await page.goto('/gempa/');
+      await state(page, 'live');
+      await go(page, 'aceh');
+      await expect.poll(() => opacity(page, 'aceh'), slow).toBe(1);
+      await leave(page);
+      if (cause === 'konteks hilang') await loseContext(page);
+      else await page.emulateMedia({ reducedMotion: 'reduce' });
+      await comeBack(page);
+      await state(page, 'still');
+      await wholeStory(page);
+      await expect(page.locator('[data-scene="aceh"] h2')).toBeInViewport();
+    });
+
+  test('pergi selagi memuat lalu kembali: cerita tetap jadi hidup', async ({ page }) => {
+    let requests = 0;
+    await page.route('**/gempa/quakes.json', (r) => (++requests === 1 ? undefined : r.continue()));
+    await page.goto('/gempa/');
+    await expect(main(page)).toHaveAttribute('data-gempa-ready', '', slow);
+    await expect.poll(() => requests).toBe(1);
+    await leave(page);
+    await page.waitForTimeout(300);
+    await expect(main(page)).toHaveAttribute('data-gempa-state', 'loading');
+    await comeBack(page);
+    await state(page, 'live');
+  });
+
+  test('pembaca layar mendapat angka akhir sejak puncak halaman', async ({ page }) => {
+    await page.goto('/gempa/');
+    await state(page, 'live');
+    await expect(page.locator('[data-depth]')).toHaveText('0');
+    await expect(page.getByRole('heading', { name: '642 km', exact: true })).toHaveCount(1);
+    const map = await page.locator('[data-scene="map"]').ariaSnapshot();
+    expect(map).toContain('1970–2026');
+    expect(map).toContain('215 gempa');
+    expect(map).not.toMatch(/\b0 gempa/);
+  });
+
+  test('gerak dikurangi selagi halaman terbuka, lalu dinyalakan lagi', async ({ page }) => {
+    await page.goto('/gempa/');
+    await state(page, 'live');
+    await go(page, 'map');
+    await expect.poll(() => opacity(page, 'map'), slow).toBe(1);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await state(page, 'still');
+    await wholeStory(page);
+    await expect(page.locator('[data-scene="map"] h2')).toBeInViewport();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await state(page, 'live');
+    await scene(page, 'map');
+  });
+
+  test('data macet: gambar diam setelah batas waktu', async ({ page }) => {
+    await page.clock.install();
+    await page.route('**/gempa/quakes.json', () => {});
+    await page.goto('/gempa/');
+    await expect(main(page)).toHaveAttribute('data-gempa-ready', '', slow);
+    await expect(main(page)).toHaveAttribute('data-gempa-state', 'loading');
+    await page.clock.fastForward(13_000);
+    await state(page, 'still');
+    await wholeStory(page);
+  });
+
+  test('penyiapan gagal: gambar diam', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.ResizeObserver = class {
+        constructor() {
+          throw new Error('blocked');
+        }
+      } as unknown as typeof ResizeObserver;
+    });
+    await page.goto('/gempa/');
+    // Well before the 6 second safety net.
+    await expect(main(page)).toHaveAttribute('data-gempa-state', 'still', { timeout: 4000 });
+    await wholeStory(page);
+  });
+
+  test('muat ulang di tengah cerita pada HP mendatar', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto('/gempa/');
+    await state(page, 'live');
+    await go(page, 'dive');
+    await expect.poll(() => opacity(page, 'dive'), slow).toBe(1);
+    await page.waitForTimeout(500);
+    const y = await page.evaluate(() => scrollY);
+    await page.reload();
+    await state(page, 'live');
+    await scene(page, 'dive');
+    expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThanOrEqual(2);
+  });
+
+  test('fokus keyboard ke tautan yang teksnya pudar menampilkan layarnya', async ({ page }) => {
+    await page.goto('/gempa/');
+    await state(page, 'live');
+    for (const id of ['method', 'hero']) {
+      await page.locator(`[data-scene="${id}"] a`).last().evaluate((a) => (a as HTMLElement).focus());
+      await expect.poll(() => opacity(page, id), slow).toBe(1);
+      await expect(page.locator(`[data-scene="${id}"] a`).last()).toBeInViewport();
+    }
   });
 });

@@ -272,6 +272,15 @@ html[data-theme-lock] {
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
+  isolation: isolate;
+}
+/* Its own dark patch: the 0 km label lands among the brightest dots. */
+.g-scale span::before {
+  content: '';
+  position: absolute;
+  inset: -0.7em -1.1em;
+  z-index: -1;
+  background: radial-gradient(closest-side, #120302d9 40%, transparent);
 }
 
 /* ---- still pictures: no JavaScript, reduced motion, or no WebGL ---- */
