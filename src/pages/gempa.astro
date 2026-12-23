@@ -1,0 +1,12 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Gempa from '../components/gempa/Gempa.astro';
+import { gempaCopy } from '../components/gempa/copy';
+import { stats } from '../components/gempa/story';
+
+const { title, description } = gempaCopy('id', stats);
+---
+
+<BaseLayout locale="id" title={title} description={description} alternatePath="/en/gempa/" chrome={false}>
+  <Gempa locale="id" />
+</BaseLayout>

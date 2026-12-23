@@ -1,0 +1,133 @@
+---
+import '@fontsource/archivo/latin-500.css';
+import '@fontsource/archivo/latin-600.css';
+import './gempa.css';
+import LangToggle from '../shell/LangToggle.astro';
+import EnergyBoxes from './EnergyBoxes.astro';
+import { gempaCopy } from './copy';
+import { stats } from './story';
+import { KEYS } from '../../lib/gempa/camera';
+import type { Locale } from '../../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const c = gempaCopy(locale, stats);
+const home = locale === 'en' ? '/en/' : '/';
+const caseStudy = `${home}projects/gempa/`;
+// Ink width of each giant word in Anton, in em: the font size follows from the space it has to fill.
+const heroInk = locale === 'en' ? 2.3 : 2.56;
+---
+
+<main id="main" class="gempa">
+  <canvas data-gempa-canvas aria-hidden="true"></canvas>
+  <svg class="g-defs" width="0" height="0" aria-hidden="true">
+    <filter id="g-rough" x="-3%" y="-6%" width="106%" height="122%">
+      <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="3" seed="4" />
+      <feDisplacementMap in="SourceGraphic" scale="11" />
+    </filter>
+    <filter id="g-rough-small" x="-3%" y="-6%" width="106%" height="122%">
+      <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="3" seed="4" />
+      <feDisplacementMap in="SourceGraphic" scale="6" />
+    </filter>
+  </svg>
+
+  <section class="g-screen g-hero" data-scene="hero" aria-labelledby="g-hero">
+    <div class="g-inner">
+      <p class="g-hero-lead g-strong">{c.hero.lead}</p>
+      <p class="g-now">
+        <span class="g-figure" data-now-mag>{c.hero.nowMag}</span>
+        <span class="g-strong" data-now-place>{c.hero.nowPlace}</span>
+      </p>
+      <h1 id="g-hero" class="g-giant" style={`--ink:${heroInk}`}>{c.hero.title}</h1>
+      <a class="g-link g-hero-back" href={home}><span aria-hidden="true">←</span> {c.hero.back}</a>
+      <button class="g-button" type="button" data-shake hidden>{c.hero.shake}</button>
+      <p class="g-hero-scroll g-strong">{c.hero.scroll}</p>
+    </div>
+  </section>
+
+  <section class="g-screen g-aceh" data-scene="aceh" aria-labelledby="g-aceh">
+    <div class="g-inner">
+      <h2 id="g-aceh" class="g-giant" style="--ink:1.94">{c.aceh.title}</h2>
+      <div class="g-aceh-row">
+        <p class="g-lead">{c.aceh.text}</p>
+        <dl class="g-facts">
+          {
+            c.aceh.facts.map((f) => (
+              <div>
+                <dt>{f.label}</dt>
+                <dd>{f.value}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-screen g-map" data-scene="map" aria-labelledby="g-map">
+    <div class="g-inner">
+      <h2 id="g-map" class="g-head">{c.map.title}</h2>
+      <p class="g-now">
+        <span class="g-figure" data-year>{c.map.years}</span>
+        <span class="g-strong"><span data-count>{c.map.count}</span> {c.map.countLabel}</span>
+      </p>
+      <p class="g-note">{c.map.note}</p>
+    </div>
+  </section>
+
+  <section class="g-screen g-tilt" data-scene="tilt" aria-labelledby="g-tilt">
+    <div class="g-inner">
+      <h2 id="g-tilt" class="g-head">{c.tilt.title}</h2>
+      <p class="g-note">
+        {c.tilt.noteBefore}<span data-exaggeration><span class="g-wide">{KEYS.desktop.ex}</span><span class="g-narrow">{KEYS.phone.ex}</span></span>{c.tilt.noteAfter}
+      </p>
+    </div>
+  </section>
+
+  <section class="g-screen g-dive" data-scene="dive" aria-labelledby="g-dive">
+    <div class="g-inner">
+      <h2 id="g-dive" class="g-depth"><span data-depth>{c.dive.depth}</span> {c.dive.unit}</h2>
+      <p class="g-lead">{c.dive.note}</p>
+    </div>
+  </section>
+
+  <section class="g-screen g-energy" data-scene="energy" aria-labelledby="g-energy" style={`--top:${stats.topShare * 100}fr;--rest:${(1 - stats.topShare) * 100}fr`}>
+    <EnergyBoxes locale={locale} label={c.energy.boxes} />
+    <div class="g-energy-text" data-energy-text>
+      <h2 id="g-energy">
+        <span class="g-share">{c.energy.share}</span>
+        <span class="g-energy-title">{c.energy.title}</span>
+      </h2>
+      <p>{c.energy.note}</p>
+    </div>
+  </section>
+
+  <section class="g-screen g-method" data-scene="method" aria-labelledby="g-method">
+    <div class="g-inner">
+      <h2 id="g-method" class="g-method-title">{c.method.title}</h2>
+      <div class="g-method-cols">
+        <div class="g-method-intro">
+          <p class="g-lead">{c.method.intro}</p>
+          <p>{c.method.energy}</p>
+        </div>
+        <div>
+          <h3>{c.method.limitsTitle}</h3>
+          <ul>{c.method.limits.map((l) => <li>{l}</li>)}</ul>
+        </div>
+        <div>
+          <h3>{c.method.sourcesTitle}</h3>
+          <ul class="g-sources">
+            {c.method.sources.map((s) => <li><a class="g-link" href={s.href}>{s.name}</a> <span>{s.use}</span></li>)}
+          </ul>
+        </div>
+      </div>
+      <div class="g-method-end">
+        <a class="g-button" href={caseStudy}>{c.method.caseStudy}</a>
+        <a class="g-link" href={home}><span aria-hidden="true">←</span> {c.method.back}</a>
+        <LangToggle locale={locale} />
+      </div>
+    </div>
+  </section>
+</main>

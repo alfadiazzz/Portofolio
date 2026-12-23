@@ -1,0 +1,617 @@
+/* Earthquake story: one fixed dark look. Imported by Gempa.astro only, so nothing here reaches other pages.
+   Sizes use cqw of the screen instead of vw, so a classic scrollbar never pushes a title out. */
+html[data-theme-lock] {
+  --bg: #120302;
+  --fg: #ffe9df;
+  --muted: #e3b8aa;
+  --line: #7a3024;
+  --accent: #ffe9df;
+  --font-body: 'Archivo', system-ui, sans-serif;
+}
+[data-theme-lock] .skip-link {
+  font-family: var(--font-body);
+}
+
+.gempa {
+  position: relative;
+  background: #120302;
+  color: var(--fg);
+  font: 500 1rem/1.4 var(--font-body);
+}
+.gempa :is(h1, h2, h3, p, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+.gempa [hidden] {
+  display: none !important;
+}
+[data-gempa-canvas] {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.g-defs {
+  position: absolute;
+}
+
+/* ---- shared pieces ---- */
+.g-screen {
+  --pad: 1rem;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .01 0 0 0 0 .01 1.6 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  container-type: inline-size;
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: clip;
+}
+.g-inner {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 1.5rem var(--pad);
+}
+.g-strong {
+  font-weight: 600;
+}
+.g-giant,
+.g-head,
+.g-figure,
+.g-depth,
+.g-share,
+.g-energy-title,
+.g-method-title,
+.g-facts dd,
+.g-method h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+/* The line box is Anton's cap height, so the word is placed by its ink. --ink is the word's width in em. */
+.g-giant {
+  --fit: calc((100cqw - 2 * var(--pad)) / var(--ink));
+  margin-left: -0.03em !important;
+  font-size: min(var(--fit), 72svh);
+  line-height: 0.86;
+  white-space: nowrap;
+  filter: url(#g-rough);
+}
+.g-head {
+  max-width: 9.3em;
+  font-size: clamp(2.25rem, 11.28cqw, 4rem);
+  line-height: 1.13;
+  text-wrap: balance;
+}
+.g-lead {
+  max-width: 29em;
+  font-size: 1.125rem;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+.g-note {
+  max-width: 25em;
+  text-wrap: pretty;
+}
+.g-now {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: end;
+  align-content: start;
+  text-align: right;
+}
+.g-figure {
+  font-size: 2rem;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.g-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 2.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.g-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.g-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 0;
+  border-radius: 2px;
+  background: var(--fg);
+  color: var(--bg);
+  font: 600 1rem/1.3 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+.g-button:hover {
+  background: #fff;
+}
+
+/* ---- 1. title ---- */
+.g-hero {
+  background:
+    var(--grain),
+    radial-gradient(75% 34% at 100% 66%, #120302 20%, transparent),
+    radial-gradient(70% 30% at 30% 80%, #120302 30%, transparent),
+    radial-gradient(45% 50% at 112% 22%, #120302 35%, transparent),
+    radial-gradient(35% 45% at -12% 30%, #120302 20%, transparent),
+    linear-gradient(170deg, #c4210f 10%, #b01d0d 60%, #8a1509);
+}
+.g-hero .g-inner {
+  grid-template: auto 1fr auto auto / 1fr auto;
+  column-gap: 1rem;
+}
+.g-hero-lead {
+  max-width: 21em;
+}
+.g-hero .g-now {
+  max-width: 9rem;
+}
+.g-hero .g-giant {
+  grid-column: 1 / -1;
+  align-self: end;
+  margin-block: 2rem 5.5rem;
+}
+.g-hero .g-button {
+  grid-area: 3 / 1 / auto / -1;
+  justify-self: start;
+  margin-bottom: 0.75rem;
+}
+.g-hero-back,
+.g-hero-scroll {
+  grid-row: 4;
+  align-self: center;
+}
+.g-hero-scroll {
+  grid-column: 2;
+}
+
+/* ---- 2. 2004 ---- */
+.g-aceh {
+  background:
+    var(--grain),
+    radial-gradient(60% 40% at 90% 8%, #5c0f07, transparent),
+    radial-gradient(70% 45% at 60% 104%, #7d150a, transparent),
+    #120302;
+}
+.g-aceh .g-inner {
+  align-content: space-between;
+  gap: 2rem;
+  padding-block: 2.5rem 2rem;
+}
+.g-aceh-row {
+  display: grid;
+  gap: 2rem;
+}
+.g-facts {
+  display: grid;
+  gap: 1rem;
+}
+.g-facts > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.g-facts dd {
+  font-size: 2.5rem;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* ---- 3 to 5. map, tilt, dive ---- */
+.g-map {
+  background:
+    var(--grain),
+    radial-gradient(90% 45% at 50% 55%, #6b1208, transparent),
+    #240604;
+}
+.g-map .g-inner {
+  grid-template-rows: auto auto 1fr;
+  gap: 1rem;
+}
+.g-map .g-now {
+  justify-items: start;
+  text-align: left;
+}
+.g-map .g-note {
+  align-self: end;
+}
+.g-tilt {
+  background:
+    var(--grain),
+    radial-gradient(90% 26% at 50% 28%, #8f190b, transparent),
+    linear-gradient(#1a0403 30%, #4a0c06);
+}
+.g-tilt .g-inner {
+  align-content: end;
+  gap: 1.25rem;
+}
+.g-tilt .g-note,
+.g-map .g-note {
+  text-wrap: balance;
+}
+.g-dive {
+  background:
+    var(--grain),
+    linear-gradient(transparent 12%, #c4210f 16%, #5e1007 18%, transparent 36%),
+    linear-gradient(#2c0705, #120302 40%);
+}
+.g-dive .g-inner {
+  align-content: end;
+  gap: 0.75rem;
+}
+.g-depth {
+  margin-left: -0.02em !important;
+  font-size: min(29cqw, 40svh);
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.g-narrow {
+  display: inline;
+}
+.g-wide {
+  display: none;
+}
+
+/* ---- 6. energy ---- */
+/* The first track is the largest quake's share. With fr tracks the ratio also holds when the text
+   makes the screen taller, so the pale area always matches the data. */
+.g-energy {
+  display: grid;
+  background: #120302;
+}
+.g-boxes,
+.g-boxes svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.g-boxes rect {
+  stroke: #120302;
+  stroke-width: 0.6px;
+  vector-effect: non-scaling-stroke;
+}
+.g-boxes .g-box-top {
+  fill: var(--fg);
+  stroke: none;
+}
+.g-box-name {
+  position: absolute;
+  padding: 0.75rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.g-box-name span {
+  display: block;
+}
+/* On a phone held sideways only the largest box has room for its name. */
+@media (max-height: 480px) {
+  .g-box-name ~ .g-box-name {
+    display: none;
+  }
+}
+.g-energy-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  color: #120302;
+}
+.g-energy-text h2 {
+  font-weight: 400;
+}
+.g-share,
+.g-energy-title {
+  display: block;
+}
+.g-energy-title {
+  text-wrap: balance;
+}
+.g-share {
+  margin-left: -0.02em;
+  line-height: 1;
+}
+@media not all and (max-aspect-ratio: 1/1) {
+  .g-energy {
+    grid-template-columns: minmax(0, var(--top)) minmax(0, var(--rest));
+  }
+  .g-boxes-tall {
+    display: none;
+  }
+  .g-box-name {
+    font-size: clamp(0.9375rem, 1.18cqw, 1.5rem);
+  }
+  .g-energy-text {
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 2rem;
+  }
+  .g-share {
+    font-size: min(24.3cqw, 48svh);
+  }
+  .g-energy-title {
+    max-width: 10em;
+    margin-top: 0.75em;
+    font-size: clamp(1.75rem, min(3.9cqw, 7.5svh), 5rem);
+    line-height: 1.14;
+  }
+  .g-energy-text p {
+    max-width: 25em;
+    font-size: clamp(1rem, 1.39cqw, 1.5rem);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .g-energy {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--top) var(--rest);
+  }
+  .g-boxes-wide {
+    display: none;
+  }
+  .g-energy-text {
+    padding: 1rem 1rem 1.25rem;
+  }
+  .g-share {
+    font-size: min(calc((100cqw - 2rem) / 2.03), 30svh);
+  }
+  .g-energy-title {
+    max-width: 9.5em;
+    margin-top: 0.35em;
+    font-size: clamp(2rem, 9.2cqw, 3.25rem);
+    line-height: 1.17;
+  }
+  .g-energy-text p {
+    max-width: 26em;
+    margin-top: auto;
+    padding-top: 1rem;
+    font-size: 1.0625rem;
+  }
+}
+
+/* ---- 7. method ---- */
+.g-method {
+  background:
+    var(--grain),
+    radial-gradient(60% 35% at 95% 0, #5c0f07, transparent),
+    #120302;
+}
+.g-method .g-inner {
+  align-content: space-between;
+  gap: 3rem;
+  padding-block: 3rem 2rem;
+}
+.g-method-title {
+  max-width: 7em;
+  font-size: min(18cqw, 7rem);
+  line-height: 1.08;
+  text-wrap: balance;
+  /* The displacement is in px, so smaller letters need less of it. */
+  filter: url(#g-rough-small);
+}
+.g-method-cols {
+  display: grid;
+  gap: 2.5rem;
+  line-height: 1.5;
+}
+.g-method-intro {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  max-width: 36em;
+}
+.g-method h3 {
+  margin-bottom: 0.75rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+.g-method ul {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 34em;
+  list-style: none;
+}
+.g-sources a {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 1px;
+}
+.g-sources li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.75rem;
+}
+.g-method .g-sources {
+  gap: 0;
+}
+.g-method-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+}
+.g-method .lang-toggle a {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  color: var(--fg);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.g-method .lang-toggle a[aria-current='true'] {
+  color: var(--bg);
+}
+
+@media (min-width: 768px) {
+  .g-screen {
+    --pad: 2rem;
+    --text: clamp(1rem, 1.25cqw, 1.5rem);
+  }
+  .g-inner {
+    font-size: var(--text);
+    padding-block: 2rem;
+  }
+  .g-lead {
+    font-size: clamp(1.0625rem, 1.53cqw, 1.875rem);
+  }
+  .g-figure {
+    font-size: clamp(2rem, 2.8cqw, 3.5rem);
+  }
+  .g-head {
+    font-size: clamp(2.25rem, min(5.28cqw, 12svh), 7rem);
+    line-height: 1.1;
+  }
+  .g-narrow {
+    display: none;
+  }
+  .g-wide {
+    display: inline;
+  }
+
+  .g-hero {
+    background:
+      var(--grain),
+      radial-gradient(38% 42% at 88% 8%, #120302 45%, transparent),
+      radial-gradient(34% 26% at 72% 100%, #120302 55%, transparent),
+      radial-gradient(26% 26% at 2% 72%, #120302 25%, transparent),
+      radial-gradient(22% 30% at 34% 62%, #2a0604 10%, transparent),
+      linear-gradient(200deg, #6e1208 15%, #c4210f 48%, #a81b0c 70%, #c4210f);
+  }
+  .g-hero .g-inner {
+    grid-template: auto 1fr auto / 1fr auto 1fr;
+    padding-bottom: 1.25rem;
+  }
+  .g-hero-lead {
+    max-width: 18.5em;
+  }
+  .g-hero .g-now {
+    grid-column: 3;
+    justify-self: end;
+    max-width: 18rem;
+  }
+  .g-hero .g-giant {
+    align-self: center;
+    margin-block: 1.5rem;
+    font-size: min(var(--fit), 76svh);
+  }
+  .g-hero .g-button {
+    grid-area: 3 / 2;
+    align-self: center;
+    margin: 0;
+  }
+  .g-hero-back {
+    grid-row: 3;
+    justify-self: start;
+  }
+  .g-hero-scroll {
+    grid-area: 3 / 3;
+    justify-self: end;
+  }
+
+  .g-aceh {
+    background:
+      var(--grain),
+      radial-gradient(42% 70% at 88% 0, #6b1208, transparent),
+      radial-gradient(40% 60% at 46% 108%, #7d150a, transparent),
+      #120302;
+  }
+  .g-aceh .g-inner {
+    padding-block: min(5.5rem, 9svh) clamp(1.5rem, 9.5svh, 6.5rem);
+  }
+  .g-aceh .g-giant {
+    font-size: min(35.8cqw, 66svh);
+  }
+  .g-aceh-row {
+    grid-template-columns: 32fr 68fr;
+    column-gap: 5cqw;
+    align-items: start;
+  }
+  .g-facts {
+    grid-template-columns: auto auto auto;
+    justify-content: space-between;
+  }
+  .g-facts > div {
+    justify-content: flex-end;
+  }
+  .g-facts dd {
+    font-size: clamp(1.75rem, 3.9cqw, 5rem);
+    line-height: 1.2;
+  }
+  .g-facts dt {
+    max-width: 14em;
+  }
+
+  .g-map .g-inner {
+    grid-template: auto 1fr / 1fr auto;
+  }
+  .g-map .g-now {
+    justify-items: end;
+    text-align: right;
+  }
+  .g-map .g-note {
+    grid-column: 1 / -1;
+  }
+  .g-tilt .g-inner {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 2rem;
+  }
+  .g-tilt .g-note {
+    max-width: 20em;
+  }
+  .g-depth {
+    font-size: min(13.9cqw, 40svh);
+  }
+
+  .g-dive .g-lead {
+    max-width: 40em;
+  }
+
+  .g-button,
+  .g-method .lang-toggle a {
+    font-size: var(--text);
+  }
+  .g-method h3 {
+    font-size: calc(1.6 * var(--text));
+  }
+  .g-method .g-inner {
+    gap: 3.5rem;
+    padding-block: 3.5rem 2.5rem;
+  }
+  .g-method-title {
+    max-width: none;
+    font-size: min(10.5cqw, 30svh);
+    line-height: 1.02;
+  }
+  .g-method-cols {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 5cqw;
+  }
+  .g-method-intro {
+    grid-row: span 2;
+  }
+}
+@media (min-width: 768px) and (max-height: 480px) {
+  .g-hero .g-giant {
+    margin-block: 1rem;
+    font-size: min(var(--fit), 58svh);
+  }
+}
+@media (min-width: 1100px) {
+  .g-method-cols {
+    grid-template-columns: 5fr 5fr 3fr;
+  }
+  .g-method-intro {
+    grid-row: auto;
+  }
+}

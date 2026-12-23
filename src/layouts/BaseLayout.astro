@@ -34,9 +34,11 @@ export interface Props {
   noindex?: boolean;
   /** Fixed language-toggle targets (pages that have no counterpart, e.g. 404). */
   langPaths?: Record<'id' | 'en', string>;
+  /** Portfolio shell (nav, code rain, bottom bar, footer). Off for a full-screen page that is always dark. */
+  chrome?: boolean;
 }
 
-const { locale, title, description, alternatePath, sections = [], navBase = '', image = '/og.png', ogType = 'website', intro = false, noindex = false, langPaths } = Astro.props;
+const { locale, title, description, alternatePath, sections = [], navBase = '', image = '/og.png', ogType = 'website', intro = false, noindex = false, langPaths, chrome = true } = Astro.props;
 const other = locale === 'id' ? 'en' : 'id';
 // `site` is always set in astro.config.mjs; fall back to the request URL just in case.
 const base = Astro.site ?? Astro.url;
@@ -72,13 +74,13 @@ const introPhotoPreload = intro
 ---
 
 <!doctype html>
-<html lang={locale} data-theme="dark" data-intro-page={intro ? '' : undefined}>
+<html lang={locale} data-theme="dark" data-intro-page={intro ? '' : undefined} data-theme-lock={chrome ? undefined : ''}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="theme-color" content={chrome ? '#0a0a0a' : '#120302'} />
     {noindex && <meta name="robots" content="noindex, follow" />}
     {
       !noindex && (
@@ -120,12 +122,14 @@ const introPhotoPreload = intro
         try {
           w.__introT0 = performance.now();
         } catch (e) {}
+        // Pages without the portfolio shell have one fixed look: the saved theme does not apply.
+        var locked = d.hasAttribute('data-theme-lock');
         try {
           var th = localStorage.getItem('theme');
-          if (th === 'light' || th === 'dark') d.setAttribute('data-theme', th);
+          if (!locked && (th === 'light' || th === 'dark')) d.setAttribute('data-theme', th);
         } catch (e) {}
         var tc = document.querySelector('meta[name="theme-color"]');
-        if (tc) tc.setAttribute('content', d.getAttribute('data-theme') === 'light' ? '#f1f1ee' : '#0a0a0a');
+        if (tc && !locked) tc.setAttribute('content', d.getAttribute('data-theme') === 'light' ? '#f1f1ee' : '#0a0a0a');
         // Intro: home pages only, once per browser session. The overlay is display:none unless
         // `intro-pending` is set. With sessionStorage blocked, a window.name marker (kept across
         // same-tab navigation) stands in for the flag.
@@ -193,15 +197,21 @@ const introPhotoPreload = intro
   <body>
     <a class="skip-link" href="#main">{t(locale, 'a11y.skipToContent')}</a>
     {intro && <IntroGate client:load locale={locale} />}
-    <CodeRain client:idle />
-    <PillNav client:load sections={sections} locale={locale} base={navBase}>
-      <LangToggle locale={locale} paths={langPaths} />
-    </PillNav>
-    <div id="top" class="page">
+    {
+      chrome && (
+        <>
+          <CodeRain client:idle />
+          <PillNav client:load sections={sections} locale={locale} base={navBase}>
+            <LangToggle locale={locale} paths={langPaths} />
+          </PillNav>
+        </>
+      )
+    }
+    <div id="top" class:list={{ page: chrome }}>
       <slot />
-      <Footer locale={locale} />
+      {chrome && <Footer locale={locale} />}
     </div>
-    <BottomBar client:load sections={sections} locale={locale} base={navBase} />
+    {chrome && <BottomBar client:load sections={sections} locale={locale} base={navBase} />}
     <script>
       import { initReveal } from '../lib/reveal';
       import { initSmoothScroll } from '../lib/smooth-scroll';

@@ -1,0 +1,59 @@
+---
+import { story } from './story';
+import { magnitude } from './copy';
+import { energy, placeName } from '../../lib/gempa/data';
+import { energyBoxes } from '../../lib/gempa/treemap';
+import type { Locale } from '../../lib/i18n';
+
+interface Props {
+  locale: Locale;
+  label: string;
+}
+const { locale, label } = Astro.props;
+
+// The boxes are stretched to the real screen, which keeps every area proportional. The names are
+// HTML on top, so they are not stretched with them.
+const layouts = [
+  { id: 'wide', w: 1440, h: 900, named: 4 },
+  { id: 'tall', w: 390, h: 844, named: 1 },
+].map(({ id, w, h, named }) => {
+  const [top, ...rest] = energyBoxes(story, w, h);
+  const most = energy(rest[0]!.q.m);
+  const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
+  return {
+    id,
+    w,
+    h,
+    top: top!,
+    rest: rest.map((b) => ({ ...b, shade: (0.35 + 0.65 * (energy(b.q.m) / most) ** 0.22).toFixed(2) })),
+    names: rest.slice(0, named).map((b) => ({
+      place: `${placeName(b.q.place ?? '', b.q.t)} ${new Date(b.q.t).getUTCFullYear()}`,
+      mag: magnitude(b.q.m, locale),
+      style: `left:${pct(b.x, w)};top:${pct(b.y, h)};width:${pct(b.w, w)}`,
+    })),
+  };
+});
+const n = (v: number) => +v.toFixed(1);
+---
+
+{
+  layouts.map((l) => (
+    <div class={`g-boxes g-boxes-${l.id}`}>
+      <svg viewBox={`0 0 ${l.w} ${l.h}`} preserveAspectRatio="none" role="img" aria-label={label}>
+        <linearGradient id={`g-box-${l.id}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#cf2714" />
+          <stop offset="1" stop-color="#8f170b" />
+        </linearGradient>
+        <g fill={`url(#g-box-${l.id})`}>
+          {l.rest.map((b) => <rect x={n(b.x)} y={n(b.y)} width={n(b.w)} height={n(b.h)} fill-opacity={b.shade} />)}
+        </g>
+        <rect data-energy-top class="g-box-top" x="0" y="0" width={n(l.top.w)} height={n(l.top.h)} />
+      </svg>
+      {l.names.map((b) => (
+        <span class="g-box-name" style={b.style} aria-hidden="true">
+          <span>{b.place}</span> <span>{b.mag}</span>
+        </span>
+      ))}
+    </div>
+  ))
+}
