@@ -22,6 +22,13 @@ export function parseQuakes(f: QuakeFile): { story: Quake[]; cloud: Quake[] } {
   return { story: f.story.map(toQuake), cloud: f.cloud.map(toQuake) };
 }
 
+/** Decimal UTC year: the middle of 2004 is 2004.5. */
+export function yearOf(t: number): number {
+  const year = new Date(t).getUTCFullYear();
+  const start = Date.UTC(year, 0);
+  return year + (t - start) / (Date.UTC(year + 1, 0) - start);
+}
+
 /** Relative seismic energy; only ratios between quakes are meaningful. */
 export const energy = (m: number): number => 10 ** (1.5 * m);
 

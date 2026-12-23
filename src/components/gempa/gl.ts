@@ -1,5 +1,7 @@
 import type { Cam, View } from '../../lib/gempa/camera';
 import type { Quake } from '../../lib/gempa/data';
+import { createScene } from './scene';
+import { link, PRECISION } from './webgl';
 
 /** `time` is in seconds; `field`, `scene`, `fall` and `energy` run 0..1; `ember` is the backdrop's brightness. */
 export type Frame = {
@@ -72,41 +74,7 @@ export function motionAt(time: number, shake: number) {
   };
 }
 
-// ---------------------------------------------------------------- WebGL helpers
-
-const PRECISION = `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-`;
-
-function compile(gl: WebGLRenderingContext, type: number, src: string): WebGLShader | null {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, src);
-  gl.compileShader(shader);
-  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
-  gl.deleteShader(shader);
-  return null;
-}
-
-function link(gl: WebGLRenderingContext, vert: string, frag: string): WebGLProgram | null {
-  const vs = compile(gl, gl.VERTEX_SHADER, vert);
-  const fs = compile(gl, gl.FRAGMENT_SHADER, frag);
-  const program = vs && fs ? gl.createProgram() : null;
-  if (program && vs && fs) {
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-  }
-  gl.deleteShader(vs);
-  gl.deleteShader(fs);
-  if (program && gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
-  gl.deleteProgram(program);
-  return null;
-}
+// ---------------------------------------------------------------- red field
 
 /** Square single-channel tile, read texel by texel and repeating. */
 function byteTile(gl: WebGLRenderingContext, size: number, value: (x: number, y: number) => number): WebGLTexture | null {
@@ -123,8 +91,6 @@ function byteTile(gl: WebGLRenderingContext, size: number, value: (x: number, y:
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   return texture;
 }
-
-// ---------------------------------------------------------------- red field
 
 const FIELD_VERT = `
 attribute vec2 aPos;
@@ -227,6 +193,8 @@ function createField(gl: WebGLRenderingContext) {
   const uGrainGain = at('uGrainGain');
 
   return {
+    /** Shared with the scene, so the whole picture has one grain. */
+    grain,
     draw(f: Frame, density: number) {
       const w = gl.drawingBufferWidth;
       const h = gl.drawingBufferHeight;
@@ -274,7 +242,11 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
   const ctx = gl;
 
   const field = createField(ctx);
-  if (!field) return null;
+  const scene = field && createScene(ctx, field.grain);
+  if (!field || !scene) {
+    field?.dispose();
+    return null;
+  }
 
   let visible = true;
   let density = 1;
@@ -293,14 +265,17 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       if (disposed || !visible || ctx.isContextLost()) return;
       ctx.viewport(0, 0, ctx.drawingBufferWidth, ctx.drawingBufferHeight);
       field.draw(f, density);
+      if (f.scene > 0) scene.draw(f, density);
     },
-    // Only the 3D scene reads the quakes and the map; the red field needs neither.
-    setData() {},
+    setData(d) {
+      if (!disposed && !ctx.isContextLost()) scene.setData(d);
+    },
     // The context itself is left alone: the same canvas may be mounted again.
     dispose() {
       if (disposed) return;
       disposed = true;
       field.dispose();
+      scene.dispose();
     },
   };
 }
