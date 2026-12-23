@@ -25,16 +25,24 @@ html[data-theme-lock] {
 .gempa [hidden] {
   display: none !important;
 }
+/* The height of the largest viewport, so a sliding address bar never resizes the picture. */
 [data-gempa-canvas] {
+  display: none;
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
   z-index: 0;
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  height: 100lvh;
   pointer-events: none;
 }
+/* Also the director's measure of the smallest viewport height. */
 .g-defs {
   position: absolute;
+  width: 0;
+  height: 100vh;
+  height: 100svh;
+  visibility: hidden;
 }
 
 /* ---- shared pieces ---- */
@@ -136,16 +144,174 @@ html[data-theme-lock] {
   background: #fff;
 }
 
-/* ---- 1. title ---- */
-.g-hero {
-  background:
-    var(--grain),
-    radial-gradient(75% 34% at 100% 66%, #120302 20%, transparent),
-    radial-gradient(70% 30% at 30% 80%, #120302 30%, transparent),
-    radial-gradient(45% 50% at 112% 22%, #120302 35%, transparent),
-    radial-gradient(35% 45% at -12% 30%, #120302 20%, transparent),
-    linear-gradient(170deg, #c4210f 10%, #b01d0d 60%, #8a1509);
+/* ---- moving story ---- */
+/* `loading` already has the long layout: the browser restores the scroll position into it. */
+.g-live,
+.g-scale {
+  display: none;
 }
+/* `^='l'` is loading or live. Written flat: older Safari does not nest. */
+.gempa[data-gempa-state^='l'] {
+  overflow-x: clip;
+}
+.gempa[data-gempa-state^='l'] [data-gempa-canvas] {
+  display: block;
+}
+.gempa[data-gempa-state^='l'] .g-live {
+  display: inline;
+  transition: opacity 0.6s;
+}
+.gempa[data-gempa-state^='l'] .g-screen {
+  overflow: visible;
+  pointer-events: none;
+}
+/* Each track reaches into its neighbours, so a text stands still while it fades in and out. */
+.gempa[data-gempa-state^='l'] .g-screen:not(.g-method) {
+  --lead: 45svh;
+  height: calc(var(--length) * 100svh);
+}
+.gempa[data-gempa-state^='l'] .g-screen:not(.g-method) .g-track {
+  position: absolute;
+  inset: calc(-1 * var(--lead)) 0 -40svh;
+}
+.gempa[data-gempa-state^='l'] .g-screen:not(.g-method) .g-inner {
+  position: sticky;
+  top: 0;
+}
+.gempa[data-gempa-state^='l'] .g-hero {
+  --length: 1;
+}
+.gempa[data-gempa-state^='l'] .g-aceh {
+  --length: 1.3;
+}
+.gempa[data-gempa-state^='l'] .g-map,
+.gempa[data-gempa-state^='l'] .g-dive {
+  --length: 1.6;
+}
+.gempa[data-gempa-state^='l'] .g-tilt {
+  --length: 1.4;
+}
+.gempa[data-gempa-state^='l'] .g-energy {
+  --length: 1.3;
+}
+.gempa[data-gempa-state^='l'] .g-screen:is(.g-hero, [data-tall]) {
+  --lead: 0px;
+}
+.gempa[data-gempa-state^='l'] .g-inner {
+  pointer-events: auto;
+}
+.gempa[data-gempa-state^='l'] .g-inner[data-away] {
+  pointer-events: none;
+}
+/* The pale canvas shows between the growing boxes. An opaque stage here also makes Chromium drop
+   the canvas from the part of the screen the stage has not reached yet. */
+.gempa[data-gempa-state^='l'] .g-stage {
+  min-height: 100lvh;
+  background: none;
+}
+.gempa[data-gempa-state^='l'] .g-boxes rect:not(.g-box-top) {
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: clamp(0, var(--grow, 0) * 2.2 - var(--turn) * 1.2, 1);
+}
+.gempa[data-gempa-state^='l'] .g-box-name {
+  opacity: calc(var(--grow, 0) * 5 - 4);
+}
+.gempa[data-gempa-state^='l'] .g-scale {
+  display: block;
+}
+.gempa[data-gempa-state^='l'] .g-method {
+  background: none;
+}
+/* Until the module runs, only a page opened at the top may show text. */
+.gempa[data-gempa-state='loading']:not([data-gempa-ready]) .g-screen:not(.g-hero) .g-inner {
+  opacity: 0;
+}
+.gempa[data-gempa-state='loading'] .g-live {
+  opacity: 0;
+}
+
+/* A soft dark patch behind the text keeps it readable over bright dots. */
+.g-map .g-inner,
+.g-tilt .g-inner,
+.g-dive .g-inner {
+  position: relative;
+  isolation: isolate;
+  text-shadow: 0 0 0.6em #120302, 0 0 0.2em #120302;
+}
+.g-map .g-inner::before,
+.g-tilt .g-inner::before,
+.g-dive .g-inner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--patch);
+}
+.g-map {
+  --patch: linear-gradient(#120302d9, #12030299 22%, transparent 40%), linear-gradient(transparent 84%, #120302b3);
+}
+.g-tilt {
+  --patch: linear-gradient(transparent 58%, #120302b3 76%, #120302e6);
+}
+.g-dive {
+  --patch: linear-gradient(transparent 60%, #120302b3 78%, #120302e6);
+}
+
+.g-scale {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.g-scale span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* ---- still pictures: no JavaScript, reduced motion, or no WebGL ---- */
+.g-hero {
+  --still: url(/gempa/still-hero.webp);
+}
+.g-aceh {
+  --still: url(/gempa/still-aceh.webp);
+}
+.g-map {
+  --still: url(/gempa/still-map.webp);
+}
+.g-tilt {
+  --still: url(/gempa/still-tilt.webp);
+}
+.g-dive {
+  --still: url(/gempa/still-dive.webp);
+}
+@media (max-width: 767px) {
+  .g-hero {
+    --still: url(/gempa/still-hero-phone.webp);
+  }
+  .g-aceh {
+    --still: url(/gempa/still-aceh-phone.webp);
+  }
+  .g-map {
+    --still: url(/gempa/still-map-phone.webp);
+  }
+  .g-tilt {
+    --still: url(/gempa/still-tilt-phone.webp);
+  }
+  .g-dive {
+    --still: url(/gempa/still-dive-phone.webp);
+  }
+}
+.gempa:is(:not([data-gempa-state]), [data-gempa-state='still']) :is(.g-hero, .g-aceh, .g-map, .g-tilt, .g-dive) {
+  background: var(--still) 50% 50% / cover no-repeat;
+}
+
+/* ---- 1. title ---- */
 .g-hero .g-inner {
   grid-template: auto 1fr auto auto / 1fr auto;
   column-gap: 1rem;
@@ -176,13 +342,6 @@ html[data-theme-lock] {
 }
 
 /* ---- 2. 2004 ---- */
-.g-aceh {
-  background:
-    var(--grain),
-    radial-gradient(60% 40% at 90% 8%, #5c0f07, transparent),
-    radial-gradient(70% 45% at 60% 104%, #7d150a, transparent),
-    #120302;
-}
 .g-aceh .g-inner {
   align-content: space-between;
   gap: 2rem;
@@ -207,12 +366,6 @@ html[data-theme-lock] {
 }
 
 /* ---- 3 to 5. map, tilt, dive ---- */
-.g-map {
-  background:
-    var(--grain),
-    radial-gradient(90% 45% at 50% 55%, #6b1208, transparent),
-    #240604;
-}
 .g-map .g-inner {
   grid-template-rows: auto auto 1fr;
   gap: 1rem;
@@ -224,12 +377,6 @@ html[data-theme-lock] {
 .g-map .g-note {
   align-self: end;
 }
-.g-tilt {
-  background:
-    var(--grain),
-    radial-gradient(90% 26% at 50% 28%, #8f190b, transparent),
-    linear-gradient(#1a0403 30%, #4a0c06);
-}
 .g-tilt .g-inner {
   align-content: end;
   gap: 1.25rem;
@@ -237,12 +384,6 @@ html[data-theme-lock] {
 .g-tilt .g-note,
 .g-map .g-note {
   text-wrap: balance;
-}
-.g-dive {
-  background:
-    var(--grain),
-    linear-gradient(transparent 12%, #c4210f 16%, #5e1007 18%, transparent 36%),
-    linear-gradient(#2c0705, #120302 40%);
 }
 .g-dive .g-inner {
   align-content: end;
@@ -264,8 +405,11 @@ html[data-theme-lock] {
 /* ---- 6. energy ---- */
 /* The first track is the largest quake's share. With fr tracks the ratio also holds when the text
    makes the screen taller, so the pale area always matches the data. */
-.g-energy {
-  display: grid;
+.g-stage {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 0;
   background: #120302;
 }
 .g-boxes,
@@ -321,7 +465,7 @@ html[data-theme-lock] {
   line-height: 1;
 }
 @media not all and (max-aspect-ratio: 1/1) {
-  .g-energy {
+  .g-stage {
     grid-template-columns: minmax(0, var(--top)) minmax(0, var(--rest));
   }
   .g-boxes-tall {
@@ -350,7 +494,7 @@ html[data-theme-lock] {
   }
 }
 @media (max-aspect-ratio: 1/1) {
-  .g-energy {
+  .g-stage {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: var(--top) var(--rest);
   }
@@ -453,6 +597,16 @@ html[data-theme-lock] {
 }
 
 @media (min-width: 768px) {
+  .g-map {
+    --patch: radial-gradient(50% 25% at 12% 7%, #120302d9 45%, transparent), radial-gradient(30% 25% at 95% 2%, #120302b3 30%, transparent),
+      radial-gradient(38% 22% at 5% 100%, #120302b3 30%, transparent);
+  }
+  .g-tilt {
+    --patch: radial-gradient(47% 46% at 10% 94%, #120302d9 45%, transparent), radial-gradient(38% 30% at 95% 100%, #120302b3 35%, transparent);
+  }
+  .g-dive {
+    --patch: radial-gradient(46% 42% at 10% 98%, #120302d9 45%, transparent);
+  }
   .g-screen {
     --pad: 2rem;
     --text: clamp(1rem, 1.25cqw, 1.5rem);
@@ -478,15 +632,6 @@ html[data-theme-lock] {
     display: inline;
   }
 
-  .g-hero {
-    background:
-      var(--grain),
-      radial-gradient(38% 42% at 88% 8%, #120302 45%, transparent),
-      radial-gradient(34% 26% at 72% 100%, #120302 55%, transparent),
-      radial-gradient(26% 26% at 2% 72%, #120302 25%, transparent),
-      radial-gradient(22% 30% at 34% 62%, #2a0604 10%, transparent),
-      linear-gradient(200deg, #6e1208 15%, #c4210f 48%, #a81b0c 70%, #c4210f);
-  }
   .g-hero .g-inner {
     grid-template: auto 1fr auto / 1fr auto 1fr;
     padding-bottom: 1.25rem;
@@ -518,13 +663,6 @@ html[data-theme-lock] {
     justify-self: end;
   }
 
-  .g-aceh {
-    background:
-      var(--grain),
-      radial-gradient(42% 70% at 88% 0, #6b1208, transparent),
-      radial-gradient(40% 60% at 46% 108%, #7d150a, transparent),
-      #120302;
-  }
   .g-aceh .g-inner {
     padding-block: min(5.5rem, 9svh) clamp(1.5rem, 9.5svh, 6.5rem);
   }

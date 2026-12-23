@@ -19,13 +19,20 @@ const layouts = [
 ].map(({ id, w, h, named }) => {
   const [top, ...rest] = energyBoxes(story, w, h);
   const most = energy(rest[0]!.q.m);
+  // Opaque shades: the boxes grow over the pale canvas, which would show through see-through ones.
+  const shaded = rest.map((b, i) => ({
+    ...b,
+    shade: Math.round((0.35 + 0.65 * (energy(b.q.m) / most) ** 0.22) * 20),
+    turn: (i / rest.length).toFixed(2),
+  }));
   const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
   return {
     id,
     w,
     h,
     top: top!,
-    rest: rest.map((b) => ({ ...b, shade: (0.35 + 0.65 * (energy(b.q.m) / most) ** 0.22).toFixed(2) })),
+    rest: shaded,
+    shades: [...new Set(shaded.map((b) => b.shade))],
     names: rest.slice(0, named).map((b) => ({
       place: `${placeName(b.q.place ?? '', b.q.t)} ${new Date(b.q.t).getUTCFullYear()}`,
       mag: magnitude(b.q.m, locale),
@@ -33,6 +40,8 @@ const layouts = [
     })),
   };
 });
+const DARK = [18, 3, 2];
+const tone = (rgb: number[], shade: number) => `rgb(${rgb.map((c, i) => Math.round(DARK[i]! + ((c - DARK[i]!) * shade) / 20)).join(' ')})`;
 const n = (v: number) => +v.toFixed(1);
 ---
 
@@ -40,13 +49,15 @@ const n = (v: number) => +v.toFixed(1);
   layouts.map((l) => (
     <div class={`g-boxes g-boxes-${l.id}`}>
       <svg viewBox={`0 0 ${l.w} ${l.h}`} preserveAspectRatio="none" role="img" aria-label={label}>
-        <linearGradient id={`g-box-${l.id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#cf2714" />
-          <stop offset="1" stop-color="#8f170b" />
-        </linearGradient>
-        <g fill={`url(#g-box-${l.id})`}>
-          {l.rest.map((b) => <rect x={n(b.x)} y={n(b.y)} width={n(b.w)} height={n(b.h)} fill-opacity={b.shade} />)}
-        </g>
+        {l.shades.map((s) => (
+          <linearGradient id={`g-box-${l.id}-${s}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color={tone([207, 39, 20], s)} />
+            <stop offset="1" stop-color={tone([143, 23, 11], s)} />
+          </linearGradient>
+        ))}
+        {l.rest.map((b) => (
+          <rect x={n(b.x)} y={n(b.y)} width={n(b.w)} height={n(b.h)} fill={`url(#g-box-${l.id}-${b.shade})`} style={`--turn:${b.turn}`} />
+        ))}
         <rect data-energy-top class="g-box-top" x="0" y="0" width={n(l.top.w)} height={n(l.top.h)} />
       </svg>
       {l.names.map((b) => (

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 for (const path of ['/gempa/', '/en/gempa/']) {
   test(`${path} utuh tanpa JavaScript`, async ({ browser }) => {
@@ -72,4 +72,158 @@ test('tombol bahasa berpindah ke halaman pasangannya', async ({ page }) => {
 });
 test('halaman lain tidak memuat apa pun dari halaman gempa', async ({ request }) => {
   for (const path of ['/', '/en/']) expect(await (await request.get(path)).text()).not.toMatch(/archivo|g-screen|quakes\.json/i);
+});
+
+// ---- scroll story. WebGL runs in software here, so waits are long but bounded.
+test.describe('cerita bergerak', () => {
+  test.describe.configure({ timeout: 90_000 });
+  const slow = { timeout: 30_000 };
+  const main = (page: Page) => page.locator('main.gempa');
+  const state = (page: Page, value: string) => expect(main(page)).toHaveAttribute('data-gempa-state', value, slow);
+  const scene = (page: Page, id: string) => expect(main(page)).toHaveAttribute('data-gempa-scene', id, slow);
+  const go = (page: Page, id: string) =>
+    page.locator(`[data-scene="${id}"]`).evaluate((e) => scrollTo(0, (e as HTMLElement).offsetTop + 80));
+  const opacity = (page: Page, id: string) =>
+    page.locator(`[data-scene="${id}"] .g-inner`).evaluate((e) => Number(getComputedStyle(e).opacity));
+
+  test('scroll mengganti adegan, tahun, dan angka kedalaman sampai 642', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/gempa/');
+    await state(page, 'live');
+    for (const id of ['aceh', 'map', 'tilt', 'dive', 'energy']) {
+      await go(page, id);
+      await scene(page, id);
+      await expect.poll(() => opacity(page, id), slow).toBe(1);
+    }
+    await expect(page.locator('[data-depth]')).toHaveText('642');
+    await expect(page.locator('[data-year]')).toHaveText('1970–2026');
+    await expect(page.locator('[data-count]')).toHaveText('215');
+    expect(errors).toEqual([]);
+  });
+
+  for (const [width, height] of [[1440, 900], [390, 844], [844, 390]] as const) {
+    test(`dua judul tidak pernah tampil bersamaan di ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto('/gempa/');
+      await state(page, 'live');
+      const clashes = await page.evaluate(async () => {
+        const out: string[] = [];
+        const frame = () => new Promise((r) => requestAnimationFrame(r));
+        const end = document.documentElement.scrollHeight - innerHeight;
+        for (let y = 0; y <= end; y += innerHeight * 0.12) {
+          scrollTo(0, y);
+          await frame();
+          await frame();
+          const shown = [...document.querySelectorAll('[data-scene]')].filter((s) => {
+            const inner = s.querySelector('.g-inner')!;
+            const box = s.querySelector('h1, h2')!.getBoundingClientRect();
+            return Number(getComputedStyle(inner).opacity) > 0.02 && box.bottom > 0 && box.top < innerHeight;
+          });
+          if (shown.length > 1) out.push(`${Math.round(y)}: ${shown.map((s) => (s as HTMLElement).dataset.scene)}`);
+        }
+        return out;
+      });
+      expect(clashes).toEqual([]);
+    });
+  }
+
+  test('layar 2004 tidak bergerak, juga tepat setelah tombol guncang ditekan', async ({ page }) => {
+    await page.goto('/gempa/');
+    await state(page, 'live');
+    await page.locator('[data-shake]').click();
+    await go(page, 'aceh');
+    await scene(page, 'aceh');
+    await expect.poll(() => opacity(page, 'aceh'), slow).toBe(1);
+    const first = await page.screenshot();
+    await page.waitForTimeout(1200);
+    expect((await page.screenshot()).equals(first)).toBe(true);
+  });
+
+  test('muat ulang, tombol kembali, dan ubah ukuran tetap di adegannya', async ({ page }) => {
+    await page.goto('/gempa/');
+    await state(page, 'live');
+    await go(page, 'tilt');
+    await scene(page, 'tilt');
+    await page.reload();
+    await state(page, 'live');
+    await scene(page, 'tilt');
+    await page.setViewportSize({ width: 844, height: 390 });
+    const ratio = () => page.locator('[data-gempa-canvas]').evaluate((c) => (c as HTMLCanvasElement).width / (c as HTMLCanvasElement).height);
+    await expect.poll(ratio, slow).toBeCloseTo(844 / 390, 1);
+    await scene(page, 'tilt');
+    await expect.poll(() => opacity(page, 'tilt'), slow).toBe(1);
+    await page.goto('/projects/olist-ecommerce-analytics/');
+    await page.goBack();
+    await scene(page, 'tilt');
+  });
+
+  test('loncat dari awal ke akhir langsung benar', async ({ page }) => {
+    await page.goto('/gempa/');
+    await state(page, 'live');
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(() => opacity(page, 'method'), slow).toBe(1);
+    for (const id of ['hero', 'aceh', 'map', 'tilt', 'dive', 'energy']) expect(await opacity(page, id)).toBe(0);
+    await expect(page.locator('[data-depth]')).toHaveText('642');
+  });
+
+  test('data gagal: gambar diam, teks tetap ada', async ({ page }) => {
+    await page.route('**/gempa/quakes.json', (r) => r.abort());
+    await page.goto('/gempa/');
+    await state(page, 'still');
+    await expect(page.locator('[data-scene="dive"] h2')).toContainText('642');
+    await expect(page.locator('[data-scene="dive"] h2')).toBeVisible();
+    expect(await opacity(page, 'dive')).toBe(1);
+  });
+
+  test('modul tidak pernah datang: gambar diam', async ({ page }) => {
+    await page.route('**/_astro/Gempa*.js', (r) => r.abort());
+    await page.goto('/gempa/');
+    await state(page, 'still');
+    expect(await opacity(page, 'map')).toBe(1);
+  });
+
+  test('konteks WebGL hilang: kembali ke gambar diam di layar yang sama', async ({ page }) => {
+    await page.goto('/gempa/');
+    await state(page, 'live');
+    await go(page, 'dive');
+    await scene(page, 'dive');
+    await page.locator('[data-gempa-canvas]').evaluate((c) =>
+      (c as HTMLCanvasElement).getContext('webgl')!.getExtension('WEBGL_lose_context')!.loseContext());
+    await state(page, 'still');
+    await expect(page.locator('[data-scene="dive"] h2')).toBeInViewport();
+    await expect(page.locator('[data-depth]')).toHaveText('642');
+    await expect(page.locator('[data-shake]')).toBeHidden();
+  });
+
+  test('gerak dikurangi: gambar diam, tanpa tombol guncang', async ({ browser }) => {
+    const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    const data: string[] = [];
+    page.on('request', (r) => /quakes\.json|land\.webp/.test(r.url()) && data.push(r.url()));
+    await page.goto('/gempa/');
+    await state(page, 'still');
+    await expect(page.locator('[data-shake]')).toBeHidden();
+    await expect(page.locator('.g-live')).toBeHidden();
+    expect(data).toEqual([]);
+    await ctx.close();
+  });
+
+  test('gambar diam hanya diunduh saat dipakai', async ({ page, browser }) => {
+    const stills: string[] = [];
+    page.on('request', (r) => r.url().includes('/still-') && stills.push(r.url()));
+    await page.goto('/gempa/');
+    await state(page, 'live');
+    await go(page, 'dive');
+    await scene(page, 'dive');
+    expect(stills).toEqual([]);
+
+    const ctx = await browser.newContext({ javaScriptEnabled: false });
+    const plain = await ctx.newPage();
+    const seen: string[] = [];
+    plain.on('response', (r) => r.url().includes('/still-') && r.ok() && seen.push(r.url()));
+    await plain.goto('/gempa/', { waitUntil: 'networkidle' });
+    expect(new Set(seen).size).toBe(5);
+    await ctx.close();
+  });
 });

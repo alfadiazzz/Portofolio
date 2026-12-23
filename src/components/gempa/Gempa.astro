@@ -20,7 +20,23 @@ const caseStudy = `${home}projects/gempa/`;
 const heroInk = locale === 'en' ? 2.3 : 2.56;
 ---
 
-<main id="main" class="gempa">
+<main id="main" class="gempa" data-locale={locale}>
+  {/* Runs before any screen is parsed: the long live layout must be in place when the browser restores
+     the scroll position, and the still images must not be requested on a visit that will not need them. */}
+  <script is:inline>
+    (function () {
+      var main = document.currentScript.parentElement;
+      var still = false;
+      try {
+        still = matchMedia('(prefers-reduced-motion: reduce)').matches || !window.WebGLRenderingContext;
+      } catch (e) {}
+      main.setAttribute('data-gempa-state', still ? 'still' : 'loading');
+      // If the module never arrives, the hidden texts have to come back.
+      setTimeout(function () {
+        if (!main.hasAttribute('data-gempa-ready')) main.setAttribute('data-gempa-state', 'still');
+      }, 6000);
+    })();
+  </script>
   <canvas data-gempa-canvas aria-hidden="true"></canvas>
   <svg class="g-defs" width="0" height="0" aria-hidden="true">
     <filter id="g-rough" x="-3%" y="-6%" width="106%" height="122%">
@@ -34,100 +50,132 @@ const heroInk = locale === 'en' ? 2.3 : 2.56;
   </svg>
 
   <section class="g-screen g-hero" data-scene="hero" aria-labelledby="g-hero">
-    <div class="g-inner">
-      <p class="g-hero-lead g-strong">{c.hero.lead}</p>
-      <p class="g-now">
-        <span class="g-figure" data-now-mag>{c.hero.nowMag}</span>
-        <span class="g-strong" data-now-place>{c.hero.nowPlace}</span>
-      </p>
-      <h1 id="g-hero" class="g-giant" style={`--ink:${heroInk}`}>{c.hero.title}</h1>
-      <a class="g-link g-hero-back" href={home}><span aria-hidden="true">←</span> {c.hero.back}</a>
-      <button class="g-button" type="button" data-shake hidden>{c.hero.shake}</button>
-      <p class="g-hero-scroll g-strong">{c.hero.scroll}</p>
+    <div class="g-track">
+      <div class="g-inner">
+        <p class="g-hero-lead g-strong">{c.hero.lead} <span class="g-live">{c.hero.live}</span></p>
+        <p class="g-now" data-now>
+          <span class="g-figure" data-now-mag>{c.hero.nowMag}</span>
+          <span class="g-strong" data-now-place>{c.hero.nowPlace}</span>
+        </p>
+        <h1 id="g-hero" class="g-giant" style={`--ink:${heroInk}`}>{c.hero.title}</h1>
+        <a class="g-link g-hero-back" href={home}><span aria-hidden="true">←</span> {c.hero.back}</a>
+        <button class="g-button" type="button" data-shake hidden>{c.hero.shake}</button>
+        <p class="g-hero-scroll g-strong">{c.hero.scroll}</p>
+      </div>
     </div>
   </section>
 
   <section class="g-screen g-aceh" data-scene="aceh" aria-labelledby="g-aceh">
-    <div class="g-inner">
-      <h2 id="g-aceh" class="g-giant" style="--ink:1.94">{c.aceh.title}</h2>
-      <div class="g-aceh-row">
-        <p class="g-lead">{c.aceh.text}</p>
-        <dl class="g-facts">
-          {
-            c.aceh.facts.map((f) => (
-              <div>
-                <dt>{f.label}</dt>
-                <dd>{f.value}</dd>
-              </div>
-            ))
-          }
-        </dl>
+    <div class="g-track">
+      <div class="g-inner">
+        <h2 id="g-aceh" class="g-giant" style="--ink:1.94">{c.aceh.title}</h2>
+        <div class="g-aceh-row">
+          <p class="g-lead">{c.aceh.text}</p>
+          <dl class="g-facts">
+            {
+              c.aceh.facts.map((f) => (
+                <div>
+                  <dt>{f.label}</dt>
+                  <dd>{f.value}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
       </div>
     </div>
   </section>
 
   <section class="g-screen g-map" data-scene="map" aria-labelledby="g-map">
-    <div class="g-inner">
-      <h2 id="g-map" class="g-head">{c.map.title}</h2>
-      <p class="g-now">
-        <span class="g-figure" data-year>{c.map.years}</span>
-        <span class="g-strong"><span data-count>{c.map.count}</span> {c.map.countLabel}</span>
-      </p>
-      <p class="g-note">{c.map.note}</p>
+    <div class="g-track">
+      <div class="g-inner">
+        <h2 id="g-map" class="g-head">{c.map.title}</h2>
+        <p class="g-now">
+          <span class="g-figure" data-year>{c.map.years}</span>
+          <span class="g-strong"><span data-count>{c.map.count}</span> {c.map.countLabel}</span>
+        </p>
+        <p class="g-note">{c.map.note}</p>
+      </div>
     </div>
   </section>
 
   <section class="g-screen g-tilt" data-scene="tilt" aria-labelledby="g-tilt">
-    <div class="g-inner">
-      <h2 id="g-tilt" class="g-head">{c.tilt.title}</h2>
-      <p class="g-note">
-        {c.tilt.noteBefore}<span data-exaggeration><span class="g-wide">{KEYS.desktop.ex}</span><span class="g-narrow">{KEYS.phone.ex}</span></span>{c.tilt.noteAfter}
-      </p>
+    <div class="g-track">
+      <div class="g-inner">
+        <h2 id="g-tilt" class="g-head">{c.tilt.title}</h2>
+        <p class="g-note">
+          {c.tilt.noteBefore}<span data-exaggeration><span class="g-wide">{KEYS.desktop.ex}</span><span class="g-narrow">{KEYS.phone.ex}</span></span>{c.tilt.noteAfter}
+        </p>
+      </div>
     </div>
   </section>
 
   <section class="g-screen g-dive" data-scene="dive" aria-labelledby="g-dive">
-    <div class="g-inner">
-      <h2 id="g-dive" class="g-depth"><span data-depth>{c.dive.depth}</span> {c.dive.unit}</h2>
-      <p class="g-lead">{c.dive.note}</p>
+    <div class="g-track">
+      <div class="g-inner">
+        <h2 id="g-dive" class="g-depth"><span data-depth>{c.dive.depth}</span> {c.dive.unit}</h2>
+        <p class="g-lead">{c.dive.note}</p>
+        <div class="g-scale" aria-hidden="true">
+          {[0, 200, 400, 600].map((km) => <span data-km={km}>{km} km</span>)}
+          <span data-deepest>{c.dive.deepest}</span>
+        </div>
+      </div>
     </div>
   </section>
 
   <section class="g-screen g-energy" data-scene="energy" aria-labelledby="g-energy" style={`--top:${stats.topShare * 100}fr;--rest:${(1 - stats.topShare) * 100}fr`}>
-    <EnergyBoxes locale={locale} label={c.energy.boxes} />
-    <div class="g-energy-text" data-energy-text>
-      <h2 id="g-energy">
-        <span class="g-share">{c.energy.share}</span>
-        <span class="g-energy-title">{c.energy.title}</span>
-      </h2>
-      <p>{c.energy.note}</p>
+    <div class="g-track">
+      <div class="g-inner g-stage">
+        <EnergyBoxes locale={locale} label={c.energy.boxes} />
+        <div class="g-energy-text" data-energy-text>
+          <h2 id="g-energy">
+            <span class="g-share">{c.energy.share}</span>
+            <span class="g-energy-title">{c.energy.title}</span>
+          </h2>
+          <p>{c.energy.note}</p>
+        </div>
+      </div>
     </div>
   </section>
 
   <section class="g-screen g-method" data-scene="method" aria-labelledby="g-method">
-    <div class="g-inner">
-      <h2 id="g-method" class="g-method-title">{c.method.title}</h2>
-      <div class="g-method-cols">
-        <div class="g-method-intro">
-          <p class="g-lead">{c.method.intro}</p>
-          <p>{c.method.energy}</p>
+    <div class="g-track">
+      <div class="g-inner">
+        <h2 id="g-method" class="g-method-title">{c.method.title}</h2>
+        <div class="g-method-cols">
+          <div class="g-method-intro">
+            <p class="g-lead">{c.method.intro}</p>
+            <p>{c.method.energy}</p>
+          </div>
+          <div>
+            <h3>{c.method.limitsTitle}</h3>
+            <ul>{c.method.limits.map((l) => <li>{l}</li>)}</ul>
+          </div>
+          <div>
+            <h3>{c.method.sourcesTitle}</h3>
+            <ul class="g-sources">
+              {c.method.sources.map((s) => <li><a class="g-link" href={s.href}>{s.name}</a> <span>{s.use}</span></li>)}
+            </ul>
+          </div>
         </div>
-        <div>
-          <h3>{c.method.limitsTitle}</h3>
-          <ul>{c.method.limits.map((l) => <li>{l}</li>)}</ul>
+        <div class="g-method-end">
+          <a class="g-button" href={caseStudy}>{c.method.caseStudy}</a>
+          <a class="g-link" href={home}><span aria-hidden="true">←</span> {c.method.back}</a>
+          <LangToggle locale={locale} />
         </div>
-        <div>
-          <h3>{c.method.sourcesTitle}</h3>
-          <ul class="g-sources">
-            {c.method.sources.map((s) => <li><a class="g-link" href={s.href}>{s.name}</a> <span>{s.use}</span></li>)}
-          </ul>
-        </div>
-      </div>
-      <div class="g-method-end">
-        <a class="g-button" href={caseStudy}>{c.method.caseStudy}</a>
-        <a class="g-link" href={home}><span aria-hidden="true">←</span> {c.method.back}</a>
-        <LangToggle locale={locale} />
       </div>
     </div>
   </section>
 </main>
+
+<script>
+  import { mountGempa } from './director';
+  const root = document.querySelector<HTMLElement>('main.gempa');
+  if (root) {
+    let dispose = mountGempa(root);
+    addEventListener('pagehide', () => dispose());
+    addEventListener('pageshow', (e) => {
+      if (e.persisted) dispose = mountGempa(root);
+    });
+  }
+</script>

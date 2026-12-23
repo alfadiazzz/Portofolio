@@ -15,12 +15,13 @@ type Stats = ReturnType<typeof storyStats>;
 export interface GempaCopy {
   title: string;
   description: string;
-  hero: { title: string; lead: string; nowMag: string; nowPlace: string; shake: string; scroll: string; back: string };
+  /** `live` follows `lead` and is only true while the backdrop moves. */
+  hero: { title: string; lead: string; live: string; nowMag: string; nowPlace: string; shake: string; scroll: string; back: string };
   aceh: { title: string; text: string; facts: { value: string; label: string }[] };
   map: { title: string; years: string; count: string; countLabel: string; note: string };
   /** The exaggeration factor sits between `noteBefore` and `noteAfter`. */
   tilt: { title: string; noteBefore: string; noteAfter: string };
-  dive: { depth: string; unit: string; note: string };
+  dive: { depth: string; unit: string; note: string; deepest: string };
   energy: { share: string; title: string; note: string; boxes: string };
   method: {
     title: string;
@@ -65,7 +66,8 @@ export function gempaCopy(locale: Locale, s: Stats): GempaCopy {
       description: `An interactive data story about ${count} major earthquakes in and around Indonesia since ${SINCE}, from the map down to ${depth} km.`,
       hero: {
         title: 'QUAKE',
-        lead: `${count} major earthquakes have shaken Indonesia and its surroundings since ${SINCE}. This background trembles in the order they struck.`,
+        lead: `${count} major earthquakes have shaken Indonesia and its surroundings since ${SINCE}.`,
+        live: 'This background trembles in the order they struck.',
         nowMag: topM,
         nowPlace,
         shake: 'Shake the screen',
@@ -97,6 +99,7 @@ export function gempaCopy(locale: Locale, s: Stats): GempaCopy {
         depth,
         unit: 'km',
         note: `The deepest major quake in this data: north of Flores, ${deepYear}, ${deepM}.`,
+        deepest: 'Deepest point',
       },
       energy: {
         share,
@@ -131,7 +134,8 @@ export function gempaCopy(locale: Locale, s: Stats): GempaCopy {
     description: `Cerita data interaktif tentang ${count} gempa besar di Indonesia dan sekitarnya sejak ${SINCE}, dari peta sampai kedalaman ${depth} km.`,
     hero: {
       title: 'GEMPA',
-      lead: `${count} gempa besar mengguncang Indonesia dan sekitarnya sejak ${SINCE}. Latar ini bergetar mengikuti urutannya.`,
+      lead: `${count} gempa besar mengguncang Indonesia dan sekitarnya sejak ${SINCE}.`,
+      live: 'Latar ini bergetar mengikuti urutannya.',
       nowMag: topM,
       nowPlace,
       shake: 'Guncang layar',
@@ -163,6 +167,7 @@ export function gempaCopy(locale: Locale, s: Stats): GempaCopy {
       depth,
       unit: 'km',
       note: `Gempa besar terdalam di data ini: utara Flores, ${deepYear}, ${deepM}.`,
+      deepest: 'Titik terdalam',
     },
     energy: {
       share,
