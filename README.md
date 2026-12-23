@@ -223,6 +223,9 @@ sejak 1970. Semua teksnya HTML biasa di `src/components/gempa/Gempa.astro`, deng
 (`director.ts`). Tanpa JavaScript, tanpa WebGL, atau dengan gerakan dikurangi, yang tampil adalah
 gambar diam dengan teks yang sama.
 
+Versi mandirinya ada di [gempa-indonesia](https://github.com/alfadiazzz/gempa-indonesia). Kedua salinan
+tidak tersambung otomatis, jadi perubahan di satu tempat perlu disalin ke tempat lain.
+
 Datanya beku. Build dan browser pengunjung tidak pernah menghubungi USGS; yang dibaca hanya
 `public/gempa/quakes.json`.
 

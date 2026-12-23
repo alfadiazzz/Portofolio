@@ -13,7 +13,7 @@ stack:
   - "GSAP"
   - "USGS API"
 links:
-  repo: "https://github.com/alfadiazzz/Portofolio"
+  repo: "https://github.com/alfadiazzz/gempa-indonesia"
   live: "https://alfadiaz.vercel.app/gempa/"
 locale: "en"
 title: "Quake: 56% of the energy in one earthquake"
