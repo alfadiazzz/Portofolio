@@ -12,6 +12,7 @@ function compile(gl: WebGLRenderingContext, type: number, src: string): WebGLSha
   gl.shaderSource(shader, src);
   gl.compileShader(shader);
   if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+  if (import.meta.env.DEV && !gl.isContextLost()) console.warn('gempa shader:', gl.getShaderInfoLog(shader));
   gl.deleteShader(shader);
   return null;
 }
@@ -28,6 +29,7 @@ export function link(gl: WebGLRenderingContext, vert: string, frag: string): Web
   gl.deleteShader(vs);
   gl.deleteShader(fs);
   if (program && gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
+  if (import.meta.env.DEV && program && !gl.isContextLost()) console.warn('gempa program:', gl.getProgramInfoLog(program));
   gl.deleteProgram(program);
   return null;
 }
@@ -41,6 +43,12 @@ export const uniforms = <Name extends string>(gl: WebGLRenderingContext, program
 export function vertices(gl: WebGLRenderingContext, program: WebGLProgram, layout: Record<string, number>) {
   const buffer = gl.createBuffer();
   const floats = Object.values(layout).reduce((sum, size) => sum + size, 0);
+  let offset = 0;
+  const slots = Object.entries(layout).map(([name, size]) => {
+    const slot = { at: gl.getAttribLocation(program, name), size, offset: offset * 4 };
+    offset += size;
+    return slot;
+  }).filter((slot) => slot.at >= 0);
   let count = 0;
   return {
     get count() {
@@ -54,19 +62,12 @@ export function vertices(gl: WebGLRenderingContext, program: WebGLProgram, layou
     /** Attributes are switched off again afterwards, so other programs start clean. */
     use(draw: () => void) {
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      const slots: number[] = [];
-      let offset = 0;
-      for (const [name, size] of Object.entries(layout)) {
-        const slot = gl.getAttribLocation(program, name);
-        if (slot >= 0) {
-          gl.enableVertexAttribArray(slot);
-          gl.vertexAttribPointer(slot, size, gl.FLOAT, false, floats * 4, offset * 4);
-          slots.push(slot);
-        }
-        offset += size;
+      for (const { at, size, offset } of slots) {
+        gl.enableVertexAttribArray(at);
+        gl.vertexAttribPointer(at, size, gl.FLOAT, false, floats * 4, offset);
       }
       draw();
-      for (const slot of slots) gl.disableVertexAttribArray(slot);
+      for (const { at } of slots) gl.disableVertexAttribArray(at);
     },
     dispose: () => gl.deleteBuffer(buffer),
   };

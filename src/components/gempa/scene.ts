@@ -1,6 +1,7 @@
 import { matrix, project } from '../../lib/gempa/camera';
 import { storyStats, yearOf, type Quake } from '../../lib/gempa/data';
 import type { Frame, Renderer } from './gl';
+import { GRAIN, motionAt } from './motion';
 import { link, PRECISION, uniforms, vertices } from './webgl';
 
 type SceneData = Parameters<Renderer['setData']>[0];
@@ -41,10 +42,11 @@ export function floodRadius(x: number, y: number, w: number, h: number, r: numbe
 // ---------------------------------------------------------------- shaders
 // Every shader outputs premultiplied colour: light with zero alpha adds up, solid parts cover.
 
-const GRAIN = `
+const GRAIN_AT = `
 uniform sampler2D uGrain;
+uniform vec2 uGrainAt;
 uniform float uGrainGain;
-float grain() { return (texture2D(uGrain, gl_FragCoord.xy / 256.0).r - 0.5) * uGrainGain; }
+float grain() { return (texture2D(uGrain, (gl_FragCoord.xy + uGrainAt) / ${GRAIN}.0).r - 0.5) * uGrainGain; }
 `;
 
 const LAND_VERT = `
@@ -66,7 +68,7 @@ uniform sampler2D uLand;
 uniform float uSheet;
 uniform float uLine;
 uniform float uAlpha;
-${GRAIN}
+${GRAIN_AT}
 void main() {
   vec3 m = texture2D(uLand, vUv).rgb;
   float fill = m.r;
@@ -124,7 +126,7 @@ void main() {
   vReach = vSolid + 1.0 + uSpread * uDensity;
   vAcross = aCorner.y * vReach;
   vAlong = aCorner.x;
-  vShow = smoothstep(0.0, 24.0 * uDensity, len);
+  vShow = smoothstep(0.0, 24.0 * uDensity, len) * min(1.0, (uYear - aQuake.x) / 0.6);
   gl_Position = vec4((mix(from, to, aCorner.x) + vec2(-dir.y, dir.x) * vAcross) / uHalf, 0.0, 1.0);
 }
 `;
@@ -205,8 +207,8 @@ void main() {
     return;
   }
   float r = uDensity * max(1.3, uFocal / c.w * aQuake.y) * (1.0 + 0.13 * uFall);
-  float glow = 3.0 * r + 2.0 * uDensity;
   float born = min(1.0, age / 0.6);
+  float glow = (3.0 * r + 2.0 * uDensity) * born;
   r *= born * (2.0 - born) * (1.0 + 0.5 * sin(3.14159 * born));
   if (aQuake.z > 0.5 && uFlood > 0.0) r = uFlood;
   vShow = aQuake.z > 0.5 ? 1.0 : uOthers;
@@ -214,7 +216,7 @@ void main() {
   float spread = min(1.0, age / 2.0);
   float ring = r + (2.5 * r + 9.0 * uDensity) * sqrt(spread);
   float ringShow = (1.0 - spread) * (1.0 - spread) * uRings;
-  float extent = uCores > 0.5 ? r + 1.0 : max(r + glow, ringShow > 0.0 ? ring + 2.0 * uDensity : 0.0);
+  float extent = uCores > 0.5 ? r + 1.0 : max(max(1.0, r + glow), ringShow > 0.0 ? ring + 2.0 * uDensity : 0.0);
   vUnit = aCorner;
   vSize = vec3(r, r + glow, 1.0) / extent;
   vRing = vec2(ring / extent, ringShow);
@@ -233,7 +235,7 @@ uniform mediump float uDensity;
 uniform float uAlpha;
 uniform float uEnergy;
 uniform mediump float uCores;
-${GRAIN}
+${GRAIN_AT}
 void main() {
   float d = length(vUnit);
   float inside = (vSize.x - d) / vSize.z;
@@ -248,7 +250,7 @@ void main() {
   }
   float halo = clamp((vSize.y - d) / (vSize.y - vSize.x), 0.0, 1.0);
   float ring = clamp(uDensity * 0.7 + 0.5 - abs(d - vRing.x) / vSize.z, 0.0, 1.0) * vRing.y;
-  vec3 light = mix(vec3(1.0, 0.16, 0.04), vec3(1.0, 0.31, 0.12), halo) * halo * (0.2 + 0.28 * halo);
+  vec3 light = mix(vec3(1.0, 0.16, 0.05), vec3(1.0, 0.29, 0.16), halo) * halo * (0.2 + 0.28 * halo);
   light += vec3(1.0, 0.72, 0.6) * ring * 0.8;
   gl_FragColor = vec4(light, 0.0) * vShow * uAlpha;
 }
@@ -256,9 +258,10 @@ void main() {
 
 // ---------------------------------------------------------------- geometry
 
-// Two triangles per square: corners 0 1 2 and 2 1 3.
 const CORNERS = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
-const squareIndices = (order: number[]) => order.flatMap((i) => [0, 1, 2, 2, 1, 3].map((c) => i * 4 + c));
+/** Two triangles per square. */
+const SQUARE = [0, 1, 2, 2, 1, 3];
+const squareIndices = (order: number[]) => order.flatMap((i) => SQUARE.map((c) => i * 4 + c));
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 type Segment = { from: number[]; to: number[]; year: number; size: number };
@@ -308,14 +311,14 @@ export function createScene(gl: WebGLRenderingContext, grain: WebGLTexture) {
   const cloud = vertices(gl, cloudProgram, { aPos: 3, aYear: 1 });
   const quakes = vertices(gl, quakeProgram, { aPos: 3, aCorner: 2, aQuake: 3 });
 
-  const land = uniforms(gl, landProgram, ['uMatrix', 'uDepth', 'uLand', 'uSheet', 'uLine', 'uAlpha', 'uGrain', 'uGrainGain']);
+  const land = uniforms(gl, landProgram, ['uMatrix', 'uDepth', 'uLand', 'uSheet', 'uLine', 'uAlpha', 'uGrain', 'uGrainAt', 'uGrainGain']);
   const line = uniforms(gl, lineProgram, [
     'uMatrix', 'uHalf', 'uFall', 'uYear', 'uDensity', 'uFocal', 'uWidth', 'uSpread', 'uTop', 'uBottom', 'uGlow',
   ]);
   const dust = uniforms(gl, cloudProgram, ['uMatrix', 'uFall', 'uYear', 'uDensity', 'uFocal', 'uAlpha']);
   const dot = uniforms(gl, quakeProgram, [
     'uMatrix', 'uHalf', 'uFall', 'uYear', 'uDensity', 'uFocal', 'uRings', 'uFlood', 'uOthers', 'uAlpha', 'uEnergy', 'uCores',
-    'uGrain', 'uGrainGain',
+    'uGrain', 'uGrainAt', 'uGrainGain',
   ]);
 
   // The whole map first, then only the part with Indonesia in it, which is all the sheets need.
@@ -327,6 +330,9 @@ export function createScene(gl: WebGLRenderingContext, grain: WebGLTexture) {
 
   let spots: number[][] = [];
   let order: number[] = [];
+  let indices = new Uint16Array(0);
+  /** What the uploaded draw order was sorted for. */
+  let sortedFor = '';
   let top = 0;
   let topSize = 0;
   let lastYear = 0;
@@ -339,6 +345,8 @@ export function createScene(gl: WebGLRenderingContext, grain: WebGLTexture) {
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pen ? copy : image);
+    // Gives the 8 MB back now instead of at some later collection.
+    copy.width = copy.height = 0;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -355,11 +363,14 @@ export function createScene(gl: WebGLRenderingContext, grain: WebGLTexture) {
   return {
     setData(d: SceneData) {
       if (!d.story.length) return;
+      setLand(d.land);
       top = d.story.indexOf(storyStats(d.story).top);
       topSize = sizeOf(d.story[top].m);
       lastYear = yearOf(d.story[d.story.length - 1].t);
       spots = d.story.map((q) => [q.lon, q.lat, q.d]);
       order = range(spots.length);
+      indices = new Uint16Array(spots.length * 6);
+      sortedFor = '';
 
       const info = (q: Quake) => [yearOf(q.t), sizeOf(q.m)];
       quakes.fill(
@@ -377,7 +388,6 @@ export function createScene(gl: WebGLRenderingContext, grain: WebGLTexture) {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lineOrder);
       const lines = Math.max(deep.length, gridLines.length);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(squareIndices(range(lines))), gl.STATIC_DRAW);
-      setLand(d.land);
     },
 
     /** Draws over whatever is on the canvas. */
@@ -393,6 +403,7 @@ export function createScene(gl: WebGLRenderingContext, grain: WebGLTexture) {
       const alpha = clamp01(f.scene) * others;
       const gain = density / 3;
       const tilt = 1 - ease(20, 75, cam.pitch);
+      const grainAt = motionAt(f.time, f.shake).grain;
 
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -431,6 +442,7 @@ export function createScene(gl: WebGLRenderingContext, grain: WebGLTexture) {
         gl.uniformMatrix4fv(land.uMatrix, false, m);
         gl.uniform1i(land.uLand, 0);
         gl.uniform1i(land.uGrain, 1);
+        gl.uniform2f(land.uGrainAt, ...grainAt);
         gl.uniform1f(land.uGrainGain, gain);
         gl.uniform1f(land.uLine, 0.9 * density);
         plane.use(() => {
@@ -471,16 +483,25 @@ export function createScene(gl: WebGLRenderingContext, grain: WebGLTexture) {
         cloud.use(() => gl.drawArrays(gl.POINTS, 0, cloud.count));
       }
 
-      farToNear(m, spots, fall, order);
       let flood = 0;
       if (energy > 0) {
         const [lon, lat, d] = spots[top];
         const p = project(cam, view, lon, lat, d * fall);
         const size = Math.max(1.3, p.scale * topSize) * (1 + 0.13 * fall);
         flood = density * floodRadius(p.x, p.y, view.w, view.h, size, energy);
-        // The growing dot covers everything, including quakes nearer to the camera.
-        order.push(...order.splice(order.indexOf(top), 1));
       }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, quakeOrder);
+      const sortFor = `${energy > 0}|${fall}|${m.join()}`;
+      if (sortFor !== sortedFor) {
+        sortedFor = sortFor;
+        farToNear(m, spots, fall, order);
+        // The growing dot covers everything, including quakes nearer to the camera.
+        if (energy > 0) order.push(...order.splice(order.indexOf(top), 1));
+        order.forEach((quake, i) => SQUARE.forEach((corner, c) => (indices[i * 6 + c] = quake * 4 + corner)));
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.DYNAMIC_DRAW);
+      }
+      // Once the others are gone, only the Aceh dot at the end of the list is left to draw.
+      const first = others > 0 ? 0 : order.length - 1;
       gl.useProgram(quakeProgram);
       gl.uniformMatrix4fv(dot.uMatrix, false, m);
       gl.uniform2f(dot.uHalf, ...half);
@@ -495,14 +516,15 @@ export function createScene(gl: WebGLRenderingContext, grain: WebGLTexture) {
       gl.uniform1f(dot.uAlpha, clamp01(f.scene));
       gl.uniform1f(dot.uEnergy, energy);
       gl.uniform1i(dot.uGrain, 1);
+      gl.uniform2f(dot.uGrainAt, ...grainAt);
       gl.uniform1f(dot.uGrainGain, gain);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, quakeOrder);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(squareIndices(order)), gl.STREAM_DRAW);
       quakes.use(() => {
         // All the light first, then the dots, so a crowded area glows without burning its dots away.
         for (const cores of [0, 1]) {
+          // Light that adds up runs out of red first and turns yellow; screening it ends in the pale tone.
+          gl.blendFunc(gl.ONE, cores ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE_MINUS_SRC_COLOR);
           gl.uniform1f(dot.uCores, cores);
-          gl.drawElements(gl.TRIANGLES, order.length * 6, gl.UNSIGNED_SHORT, 0);
+          gl.drawElements(gl.TRIANGLES, (order.length - first) * 6, gl.UNSIGNED_SHORT, first * 12);
         }
       });
     },
