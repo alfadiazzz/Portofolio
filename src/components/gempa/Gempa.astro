@@ -28,9 +28,20 @@ const heroInk = locale === 'en' ? 2.3 : 2.56;
       var main = document.currentScript.parentElement;
       var still = false;
       try {
-        still = matchMedia('(prefers-reduced-motion: reduce)').matches || !window.WebGLRenderingContext;
+        still = matchMedia('(prefers-reduced-motion: reduce)').matches || !window.WebGLRenderingContext ||
+          !window.CSS || !CSS.supports('height', '1svh') || !CSS.supports('width', '1cqw');
       } catch (e) {}
       main.setAttribute('data-gempa-state', still ? 'still' : 'loading');
+      // The module asks for these two files last; this starts them with the page.
+      if (!still)
+        [['fetch', '/gempa/quakes.json'], ['image', '/gempa/land.webp']].forEach(function (file) {
+          var link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = file[0];
+          if (link.as === 'fetch') link.crossOrigin = 'anonymous';
+          link.href = file[1];
+          document.head.appendChild(link);
+        });
       // If the module never arrives, the hidden texts have to come back.
       setTimeout(function () {
         if (!main.hasAttribute('data-gempa-ready')) main.setAttribute('data-gempa-state', 'still');

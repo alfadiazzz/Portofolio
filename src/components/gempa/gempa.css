@@ -249,6 +249,10 @@ html[data-theme-lock] {
   z-index: -1;
   background: var(--patch);
 }
+/* The canvas reaches the bottom of the largest viewport, so the patch must too, or its end shows as a line. */
+.gempa[data-gempa-state^='l'] :is(.g-map, .g-tilt, .g-dive) .g-inner::before {
+  bottom: calc(100svh - 100lvh);
+}
 .g-map {
   --patch: linear-gradient(#120302d9, #12030299 22%, transparent 40%), linear-gradient(transparent 84%, #120302b3);
 }

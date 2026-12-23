@@ -38,11 +38,14 @@ describe('gempa renderer', () => {
     expect(changes).toBeLessThanOrEqual(12);
   });
 
-  it('kerapatan kanvas dibatasi 1,5 di laptop dan 1 di HP', () => {
+  it('kerapatan kanvas dibatasi 1,5, dan 1 di HP yang layarnya kasar atau lambat', () => {
     expect(bufferSize(1440, 900, 2)).toEqual([2160, 1350]);
     expect(bufferSize(1440, 900, 1)).toEqual([1440, 900]);
-    expect(bufferSize(390, 844, 3)).toEqual([390, 844]);
-    expect(bufferSize(844, 390, 3)).toEqual([844, 390]);
+    expect(bufferSize(390, 844, 3)).toEqual([585, 1266]);
+    expect(bufferSize(844, 390, 2)).toEqual([1266, 585]);
+    expect(bufferSize(390, 844, 1.5)).toEqual([390, 844]);
+    expect(bufferSize(390, 844, 3, true)).toEqual([390, 844]);
+    expect(bufferSize(1440, 900, 2, true)).toEqual([2160, 1350]);
     expect(bufferSize(0, 0, 2)).toBeNull();
   });
 

@@ -5,6 +5,7 @@ import { parseQuakes, placeName, storyStats, yearOf, type Quake, type QuakeFile 
 import type { Locale } from '../../lib/i18n';
 import { magnitude, placeLabel, SINCE } from './copy';
 import { createRenderer, type Frame } from './gl';
+import { createPace } from './pace';
 import {
   calmAt, ease, FLOOD, progressRange, sceneAt, sceneIdAt, SCENES, shakeGain, textAt,
   type Mark, type Progress, type SceneId,
@@ -22,6 +23,9 @@ const AFTER = { scene: 0, energy: 0, field: 0.5, ember: 0.4 };
 const CLEAR = 40;
 /** Where the depth scale stands on the map. */
 const SCALE_AT = [133, -7] as const;
+
+/** Set once a phone turns out too slow for the sharper picture, and kept for the rest of the visit. */
+let lean = false;
 
 type Data = { story: Quake[]; cloud: Quake[]; land: HTMLImageElement };
 
@@ -182,7 +186,7 @@ function play(root: HTMLElement, start: Place | null, onFail: () => void): Playi
     const h = canvas.clientHeight;
     kind = w < 768 ? 'phone' : 'desktop';
     view = { w, h, f: KEYS[kind].f, ex: KEYS[kind].ex };
-    renderer!.resize(w, h, devicePixelRatio);
+    renderer!.resize(w, h, devicePixelRatio, lean);
     const small = w < 768 || Math.min(w, h) < 480;
     if (small !== light) {
       light = small;
@@ -309,12 +313,21 @@ function play(root: HTMLElement, start: Place | null, onFail: () => void): Playi
   let time = 0;
   let before = 0;
   let raf = 0;
+  const pace = createPace();
+  /** Whether the frame before this one was drawn, so the time between them is the cost of drawing. */
+  let drew = false;
 
   function frame(stamp: number) {
     raf = requestAnimationFrame(frame);
     // Hidden tabs get no frames; the cap keeps the story from jumping when the tab returns.
     const dt = Math.min(0.1, before ? (stamp - before) / 1000 : 0);
+    if (data && !lean && pace.tooSlow(drew && before ? stamp - before : null)) {
+      lean = true;
+      renderer!.resize(view.w, view.h, devicePixelRatio, lean);
+      dirty = true;
+    }
     before = stamp;
+    drew = false;
     const y = scrollY;
     const moved = y !== lastY || dirty;
     if (moved) ScrollTrigger.update();
@@ -337,6 +350,7 @@ function play(root: HTMLElement, start: Place | null, onFail: () => void): Playi
 
     const running = calm < 1 && !covered && y < methodTop;
     if (!moved && !dirty && !running) return;
+    drew = true;
     time += dt * (1 - calm);
     const scene = sceneAt(p, kind, path);
     const picture = { ...scene, view, ...(ended ? AFTER : { scene: scene.scene * arrival }) };
@@ -361,6 +375,8 @@ function play(root: HTMLElement, start: Place | null, onFail: () => void): Playi
 
   // ---------------------------------------------------------------- lifecycle
 
+  // The gap across a hidden tab is no frame time.
+  const onHide = () => (before = 0);
   const onShake = () => tremor?.jolt();
   const onLost = () => fail();
   // Keyboard focus can land on a link whose text has faded out: bring its screen back.
@@ -381,6 +397,7 @@ function play(root: HTMLElement, start: Place | null, onFail: () => void): Playi
     cancelAnimationFrame(raf);
     resized?.disconnect();
     removeEventListener('resize', measure);
+    document.removeEventListener('visibilitychange', onHide);
     canvas.removeEventListener('webglcontextlost', onLost);
     shakeButton.removeEventListener('click', onShake);
     root.removeEventListener('focusin', onFocus);
@@ -407,6 +424,7 @@ function play(root: HTMLElement, start: Place | null, onFail: () => void): Playi
     addEventListener('resize', measure);
     resized = new ResizeObserver(measure);
     for (const el of [canvas, ...Object.values(inners)]) resized.observe(el);
+    document.addEventListener('visibilitychange', onHide);
     canvas.addEventListener('webglcontextlost', onLost);
     shakeButton.addEventListener('click', onShake);
     root.addEventListener('focusin', onFocus);
@@ -417,6 +435,9 @@ function play(root: HTMLElement, start: Place | null, onFail: () => void): Playi
   }
   return { stop, giveUp: fail };
 }
+
+/** The layout of the moving story needs both units; the inline script in Gempa.astro asks the same. */
+const fitsBrowser = () => !!window.CSS?.supports?.('height', '1svh') && CSS.supports('width', '1cqw');
 
 /** Turns the static page into the scroll-driven story, or leaves the still images where that cannot work. */
 export function mountGempa(root: HTMLElement): () => void {
@@ -448,13 +469,13 @@ export function mountGempa(root: HTMLElement): () => void {
     }
   };
   const onChange = () => {
-    if (!reduce.matches) start();
-    else if (playing) playing.giveUp();
+    if (reduce.matches) playing?.giveUp();
+    else if (fitsBrowser()) start();
   };
 
   reduce.addEventListener('change', onChange);
   if (root.dataset.gempaState !== 'still') {
-    if (reduce.matches) goStill();
+    if (reduce.matches || !fitsBrowser()) goStill();
     else start();
   }
   memory.place = memory.spot = null;

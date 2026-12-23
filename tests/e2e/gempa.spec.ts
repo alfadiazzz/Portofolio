@@ -131,19 +131,21 @@ test.describe('cerita bergerak', () => {
     });
   }
 
-  // [width, largest height, smallest height]: they differ while a phone shows its address bar, which this
-  // browser cannot do, so `svh` is replaced by pixels.
+  // A phone with an address bar has a smallest and a largest height. This browser has one, so `svh` becomes pixels.
+  const shrinkSmallest = (page: Page, height: number) =>
+    page.route(/\/gempa\/$|\.css(\?|$)/, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(/([\d.]+)svh/g, (_, n: string) => `${(Number(n) * height) / 100}px`);
+      await route.fulfill({ response, body });
+    });
+
+  // [width, largest height, smallest height]
   for (const [width, large, small] of [
     [390, 664, 664], [360, 612, 612], [393, 656, 656], [412, 783, 783], [390, 745, 664], [430, 834, 751], [360, 640, 560],
   ] as const) {
     test(`titik terdalam dan labelnya di atas teks di ${width}x${large}, terkecil ${small}`, async ({ page }) => {
       await page.setViewportSize({ width, height: large });
-      if (small !== large)
-        await page.route(/\/gempa\/$|\.css(\?|$)/, async (route) => {
-          const response = await route.fetch();
-          const body = (await response.text()).replace(/([\d.]+)svh/g, (_, n: string) => `${(Number(n) * small) / 100}px`);
-          await route.fulfill({ response, body });
-        });
+      if (small !== large) await shrinkSmallest(page, small);
       await page.goto('/gempa/');
       await state(page, 'live');
       await page.locator('[data-scene="dive"]').evaluate((s, vh) => {
@@ -170,6 +172,74 @@ test.describe('cerita bergerak', () => {
       expect(found.overlaps).toBe(0);
     });
   }
+
+  test('penggelapan di HP mencapai tepi bawah kanvas saat bilah alamat bersembunyi', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 745 });
+    await shrinkSmallest(page, 664);
+    await page.goto('/gempa/');
+    await state(page, 'live');
+    for (const id of ['map', 'tilt', 'dive'])
+      expect(await page.locator(`[data-scene="${id}"] .g-inner`).evaluate((e) => parseFloat(getComputedStyle(e, '::before').height)), id).toBeCloseTo(745, 0);
+  });
+
+  for (const [gap, density] of [[2, 1.5], [40, 1]] as const)
+    test(`HP rapat dengan jarak bingkai ${gap} ms menggambar pada kerapatan ${density}`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+      const page = await ctx.newPage();
+      await page.addInitScript((ms) => {
+        const real = requestAnimationFrame.bind(window);
+        let now = 0;
+        let queued = 0;
+        window.requestAnimationFrame = (callback) =>
+          real((stamp) => {
+            // Everything that runs in one real frame shares its made-up time.
+            if (stamp !== queued) now += ms;
+            queued = stamp;
+            callback(now);
+          });
+      }, gap);
+      await page.goto('/gempa/');
+      await state(page, 'live');
+      const drawn = () => page.locator('[data-gempa-canvas]').evaluate((c) => (c as HTMLCanvasElement).width / c.clientWidth);
+      if (density === 1) await expect.poll(drawn, slow).toBe(1);
+      else {
+        await page.waitForTimeout(4000);
+        expect(await drawn()).toBeCloseTo(1.5, 1);
+      }
+      await ctx.close();
+    });
+
+  test('peramban tanpa svh atau cqw mendapat gambar diam, juga setelah setelan gerak berubah', async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = CSS.supports.bind(CSS) as (...args: string[]) => boolean;
+      CSS.supports = ((...args: string[]) => !args.join().includes('cqw') && real(...args)) as typeof CSS.supports;
+    });
+    await page.goto('/gempa/');
+    await expect(main(page)).toHaveAttribute('data-gempa-ready', '', slow);
+    await expect(main(page)).toHaveAttribute('data-gempa-state', 'still');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.waitForTimeout(500);
+    await expect(main(page)).toHaveAttribute('data-gempa-state', 'still');
+  });
+
+  test('data dan peta diminta lebih awal, masing-masing satu kali', async ({ page }) => {
+    const urls: string[] = [];
+    const warnings: string[] = [];
+    page.on('request', (r) => urls.push(new URL(r.url()).pathname));
+    page.on('console', (m) => /preload/i.test(m.text()) && warnings.push(m.text()));
+    await page.goto('/gempa/');
+    await state(page, 'live');
+    // The browser complains about an unused preload a few seconds after loading.
+    await page.waitForTimeout(5000);
+
+
+    for (const file of ['/gempa/quakes.json', '/gempa/land.webp']) {
+      expect(urls.filter((u) => u === file), file).toHaveLength(1);
+      await expect(page.locator(`link[rel="preload"][href="${file}"]`)).toHaveCount(1);
+    }
+    expect(warnings).toEqual([]);
+  });
 
   test('layar 2004 tidak bergerak, juga tepat setelah tombol guncang ditekan', async ({ page }) => {
     await page.goto('/gempa/');

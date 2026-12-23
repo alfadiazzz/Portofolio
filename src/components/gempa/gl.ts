@@ -21,18 +21,18 @@ export type Frame = {
 };
 
 export type Renderer = {
-  /** CSS pixels; the density cap is applied here. */
-  resize(w: number, h: number, dpr: number): void;
+  /** CSS pixels; the density cap is applied here. `lean` asks for the fewest pixels on a phone. */
+  resize(w: number, h: number, dpr: number, lean?: boolean): void;
   draw(f: Frame): void;
   setData(d: { story: Quake[]; cloud: Quake[]; land: ImageBitmap | HTMLImageElement }): void;
   dispose(): void;
 };
 
 /** Drawing buffer size, or null when there is nothing to draw on. Breakpoints match gempa.css. */
-export function bufferSize(w: number, h: number, dpr: number): [number, number] | null {
+export function bufferSize(w: number, h: number, dpr: number, lean = false): [number, number] | null {
   if (!(w > 0 && h > 0)) return null;
   const phone = w < 768 || h <= 480;
-  const density = Math.min(dpr || 1, phone ? 1 : 1.5);
+  const density = Math.min(dpr || 1, phone && (lean || dpr < 2) ? 1 : 1.5);
   return [Math.max(1, Math.round(w * density)), Math.max(1, Math.round(h * density))];
 }
 
@@ -215,9 +215,9 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
   let disposed = false;
 
   return {
-    resize(w, h, dpr) {
+    resize(w, h, dpr, lean) {
       if (disposed) return;
-      const size = bufferSize(w, h, dpr);
+      const size = bufferSize(w, h, dpr, lean);
       visible = size !== null;
       if (size) density = size[0] / w;
       // Assigning a size clears the canvas even when it is the same size.
