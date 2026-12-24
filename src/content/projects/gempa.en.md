@@ -4,8 +4,8 @@ featured: true
 order: 2
 kind: "data"
 group: false
-image: "/projects/gempa.png"
-card: "/projects/gempa-card.webp"
+image: "/projects/gempa-en.png"
+card: "/projects/gempa-card-en.webp"
 stack:
   - "WebGL"
   - "TypeScript"

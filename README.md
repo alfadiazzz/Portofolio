@@ -245,7 +245,7 @@ Datanya beku. Build dan browser pengunjung tidak pernah menghubungi USGS; yang d
 |---|---|---|
 | `node scripts/gempa-data.mjs` | `public/gempa/quakes.json` | tanggal akhir atau batas data berubah (butuh internet) |
 | `node scripts/gempa-land.mjs` | `public/gempa/land.webp` | wilayah atau gaya peta berubah |
-| `node scripts/gempa-stills.mjs` | `public/gempa/still-*.webp` dan `public/projects/gempa.png`, `gempa-card.webp` | data, peta, atau tampilan adegan berubah (butuh `npm run build` dulu) |
+| `node scripts/gempa-stills.mjs` | `public/gempa/still-*.webp` dan sampul `public/projects/gempa*.png`, `gempa-card*.webp` (ID dan EN) | data, peta, atau tampilan adegan berubah (butuh `npm run build` dulu) |
 
 ### Memperbarui data gempa
 

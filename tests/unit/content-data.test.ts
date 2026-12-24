@@ -70,7 +70,9 @@ describe('content files', () => {
     for (const slug of PROJECT_SLUGS) {
       const { id, en } = pair(slug);
       for (const key of ['kind', 'featured', 'order', 'image', 'card', 'stack', 'group', 'links']) {
-        expect(en.data[key], `${slug}: ${key}`).toEqual(id.data[key]);
+        // A picture with a word in it may have an English version, named with `-en`.
+        const value = key === 'image' || key === 'card' ? en.data[key]?.replace(/-en(?=\.\w+$)/, '') : en.data[key];
+        expect(value, `${slug}: ${key}`).toEqual(id.data[key]);
       }
     }
   });
