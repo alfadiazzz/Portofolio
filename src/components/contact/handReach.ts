@@ -3,7 +3,6 @@
  *
  * - Scroll parallax: back < arm < front, written to the individual `translate`/`scale` properties so
  *   the pose `transform` rules in contact.css stay untouched. Phones (<768px) move only the arm.
- * - Hands: the same scroll progress scrubs the Blender sprite sheets, relaxed → reaching.
  * - Grip: at ~70% of the section's entry `data-state` goes closed → open; scrolling back closes it.
  *   While open the envelope floats and spins on Y (individual `translate`/`rotate` properties).
  * - "Send message" / the envelope: spin settles facing front → `flap-open` → the letter slides out
@@ -35,20 +34,9 @@ export function layerMotion(p: number, mobile: boolean) {
   const layer = (dy: number, s0: number) => ({ y: q * dy, scale: 1 - q * (1 - s0) });
   return {
     back: mobile ? null : layer(36, 0.97),
-    arm: mobile ? layer(42, 1) : layer(82, 1),
-    front: mobile ? null : layer(144, 0.88),
-    /** Outward horizontal retraction (%) of each 3D hand at entry progress `p` (converges to 0 at `p = 1`). */
-    handShiftPct: q * (mobile ? 16 : 22),
+    arm: mobile ? layer(48, 0.92) : layer(90, 0.86),
+    front: mobile ? null : layer(150, 0.84),
   };
-}
-
-/** Sprite sheet of each hand: 20 frames stacked in one column, 0 = relaxed, last = reaching. */
-export const HAND_FRAMES = 20;
-
-/** Sheet frame at entry progress `p`: the fingers stretch out between 45% and 95% of the entry. */
-export function handFrame(p: number) {
-  const k = Math.max(0, Math.min(1, (p - 0.45) / 0.5));
-  return Math.round(k * (HAND_FRAMES - 1));
 }
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -60,8 +48,6 @@ export function initHandReach(section: HTMLElement): () => void {
   const stage = q('[data-hand-stage]');
   const back = q('[data-hand-layer="back"]');
   const arm = q('[data-hand-layer="arm"]');
-  const humanHand = q('[data-hand-human]');
-  const robotHand = q('[data-hand-robot]');
   const front = q('[data-hand-layer="front"]');
   const envelope = q('[data-envelope]') as HTMLElement;
   const flap = q('[data-envelope-flap]');
@@ -388,15 +374,16 @@ export function initHandReach(section: HTMLElement): () => void {
   // Smooth pose swaps: the CSS rules define each pose; these transitions move between them.
   const transitions: [HTMLElement | null, string][] = [
     [arm, `transform 0.75s ${EASE}`],
-    [humanHand, `transform 0.85s ${EASE}`],
-    [robotHand, `transform 0.85s ${EASE}`],
     [front, `opacity 0.6s ${EASE}`],
     [envelope, `transform 0.75s ${EASE}, filter 0.6s ease, clip-path 0.75s ${EASE}`],
     [flap, `transform 0.5s ${EASE}, z-index 0s linear 0.25s`],
     [letter, `transform 0.5s ${EASE}`],
   ];
   for (const [el, t] of transitions) if (el) el.style.transition = t;
-  section.querySelectorAll<SVGElement>('.hand-orbit-inner, .hand-orb').forEach((el) => {
+  section.querySelectorAll<HTMLElement>('.hand-svg').forEach((el) => {
+    el.style.transition = 'opacity 0.45s ease, visibility 0.45s';
+  });
+  section.querySelectorAll<SVGElement>('.hand-orbit-inner').forEach((el) => {
     el.style.transition = 'opacity 0.6s ease';
   });
 
@@ -410,15 +397,11 @@ export function initHandReach(section: HTMLElement): () => void {
     const set = (el: HTMLElement | null, v: { y: number; scale: number } | null) => {
       if (!el) return;
       el.style.translate = v ? `0 ${v.y.toFixed(1)}px` : '';
-      el.style.scale = v && v.scale !== 1 ? v.scale.toFixed(4) : '';
+      el.style.scale = v ? v.scale.toFixed(4) : '';
     };
     set(back, m.back);
     set(arm, m.arm);
     set(front, m.front);
-    const dx = m.handShiftPct;
-    arm?.style.setProperty('--frame', String(handFrame(proxy.p)));
-    if (humanHand) humanHand.style.translate = dx > 0.05 ? `${(-dx).toFixed(2)}% 0` : '';
-    if (robotHand) robotHand.style.translate = dx > 0.05 ? `${dx.toFixed(2)}% 0` : '';
   };
   const parallax = gsap.to(proxy, {
     p: 1,

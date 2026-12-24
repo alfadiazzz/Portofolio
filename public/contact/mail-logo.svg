@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none">
+  <defs>
+    <linearGradient id="ml-card" x1="20" y1="24" x2="140" y2="138" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1b202d" />
+      <stop offset="55%" stop-color="#11141c" />
+      <stop offset="100%" stop-color="#0b0d12" />
+    </linearGradient>
+    <linearGradient id="ml-border" x1="18" y1="30" x2="142" y2="130" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d6ff3f" />
+      <stop offset="55%" stop-color="#f2f0ea" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#d6ff3f" stop-opacity="0.85" />
+    </linearGradient>
+    <radialGradient id="ml-aura" cx="80" cy="80" r="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d6ff3f" stop-opacity="0.28" />
+      <stop offset="68%" stop-color="#d6ff3f" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#d6ff3f" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Ambient radial halo behind the envelope -->
+  <circle cx="80" cy="80" r="72" fill="url(#ml-aura)" />
+
+  <!-- Subtle corner HUD ticks -->
+  <path
+    d="M16 42 V32 H26 M134 32 H144 V42 M144 118 V128 H134 M26 128 H16 V118"
+    stroke="#d6ff3f"
+    stroke-opacity="0.65"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Main envelope body -->
+  <rect
+    x="22"
+    y="38"
+    width="116"
+    height="84"
+    rx="16"
+    fill="url(#ml-card)"
+    stroke="url(#ml-border)"
+    stroke-width="2"
+  />
+
+  <!-- Inner glass bevel -->
+  <rect
+    x="27"
+    y="43"
+    width="106"
+    height="74"
+    rx="12"
+    stroke="#f2f0ea"
+    stroke-opacity="0.12"
+    stroke-width="1"
+  />
+
+  <!-- Lower envelope fold creases -->
+  <path
+    d="M28 114 L64 82 M132 114 L96 82"
+    stroke="#f2f0ea"
+    stroke-opacity="0.28"
+    stroke-width="1.6"
+    stroke-linecap="round"
+  />
+
+  <!-- Glowing lime top flap -->
+  <path
+    d="M26 48 L74.5 84.5 C77.8 87 82.2 87 85.5 84.5 L134 48"
+    stroke="#d6ff3f"
+    stroke-width="2.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Center lime seal node -->
+  <circle cx="80" cy="85" r="5" fill="#0b0d12" stroke="#d6ff3f" stroke-width="2" />
+  <circle cx="80" cy="85" r="1.8" fill="#d6ff3f" />
+</svg>

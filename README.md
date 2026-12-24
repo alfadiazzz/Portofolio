@@ -94,7 +94,7 @@ src/
     work/                        kartu proyek, filter, halaman studi kasus
     sections/                    stack, keahlian, sorotan, pengalaman, acara, sertifikat, testimoni, marquee, footer
     about/                       bagian Tentang + kartu lanyard
-    contact/                     bagian Kontak: dua tangan (HandReach) + form Web3Forms
+    contact/                     bagian Kontak + form Web3Forms
     gempa/                       halaman gempa: teks, gaya, WebGL, dan pengatur gulir
   content/<koleksi>/             ISI SITUS: satu file per item per bahasa (<slug>.id.* dan <slug>.en.*)
   content.config.ts              skema setiap koleksi
@@ -177,21 +177,6 @@ Kodenya di `src/lib/smooth-scroll.ts`, dipasang untuk semua halaman dari
 
 Kelas CSS yang dibutuhkan Lenis ada di `src/styles/global.css`. Tes: `tests/unit/smooth-scroll.test.ts`
 (kurva dan angka kecepatan) dan `tests/e2e/shell.spec.ts`.
-
-### Tangan di bagian Kontak (Blender)
-
-Tangan manusia dan tangan robot dimodelkan dan dirender sepenuhnya oleh `scripts/blender/hands.py`
-(tanpa aset luar): 20 frame per tangan, dari mengepal sampai telapak terbuka ke arah penonton. `scripts/hand-sprites.mjs`
-menyusunnya menjadi `public/contact/hand-*.webp`, dan `handReach.ts` memilih frame dari posisi gulir.
-Untuk merender ulang (ganti `human` dengan `robot` untuk tangan satunya):
-
-```bash
-blender -b --factory-startup -P scripts/blender/hands.py -- human FOLDER_FRAME 20 1200 96
-node scripts/hand-sprites.mjs FOLDER_FRAME
-```
-
-Kalau pose atau kameranya berubah, salin rasio sel yang dicetak skrip kedua ke `--cell` di
-`contact.css`, lalu setel `--tip` sampai kedua tangan sejajar dengan amplop.
 
 ### Potret hero (WebGL)
 
