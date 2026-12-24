@@ -26,8 +26,10 @@ function swapNow(theme: Theme): void {
 // ---- heatmap transition ----------------------------------------------------------------------
 // The new theme is revealed cell by cell, like a heatmap filling in: square cells grow from the
 // toggle outwards (with a little jitter), each flashing an accent shade as it flips. Built on the
-// View Transitions API: the live new page (::view-transition-new(root)) is masked by an SVG of the
-// revealed cells, and a canvas with the flashes rides above it in its own transition group.
+// View Transitions API: the live new page (::view-transition-new(root)) is clipped per frame to a
+// path of the revealed cells, and a canvas with the flashes rides above it in its own transition
+// group. A clip path, not a mask image: Safari decodes each new mask image asynchronously, so the
+// new page stayed hidden until after the cells had finished.
 
 /** Total length (ms) and the share of it one cell takes to grow. */
 export const HEAT = { duration: 1000, cell: 0.16, spread: 0.72, jitter: 0.12 } as const;
@@ -158,9 +160,9 @@ export function toggleTheme(origin?: Element | null): Theme {
       }
     }
     if (ctx) ctx.globalAlpha = 1;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d || 'M0 0'}"/></svg>`;
-    const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-    style.textContent = `html.theme-vt::view-transition-new(root){-webkit-mask-image:${url};mask-image:${url}}`;
+    // Fully revealed: no clip at all (also the state the final frame leaves behind).
+    const clip = p >= 1 ? 'none' : `path('${d || 'M0 0'}')`;
+    style.textContent = `html.theme-vt::view-transition-new(root){-webkit-clip-path:${clip};clip-path:${clip}}`;
   };
 
   frame(0);
@@ -191,13 +193,10 @@ export function toggleTheme(origin?: Element | null): Theme {
   }
   running = { vt, target: next };
   vt.finished.catch(() => {}).finally(cleanup);
+  // The transition is kept alive for HEAT.duration by a CSS animation on the new page (global.css,
+  // `theme-keep`); the clip itself is driven per frame here.
   vt.ready
     .then(() => {
-      // Keeps the transition alive for the whole fill; the mask itself is driven per frame below.
-      const keep = html.animate(
-        { opacity: [1, 1] },
-        { duration: HEAT.duration, pseudoElement: '::view-transition-new(root)' },
-      );
       const t0 = performance.now();
       const tick = (now: number) => {
         if (running?.vt !== vt) return;
@@ -206,7 +205,6 @@ export function toggleTheme(origin?: Element | null): Theme {
         if (p < 1) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
-      return keep.finished;
     })
     .catch(() => {});
   return next;

@@ -416,22 +416,28 @@ html.reveal-on [data-reveal-sec]:not(.is-in)::after {
   }
 }
 
-/* Theme switch: heatmap grid reveal from the toggle (src/lib/theme.ts). The new page is masked
+/* Theme switch: heatmap grid reveal from the toggle (src/lib/theme.ts). The new page is clipped
    per frame by an inline style; the cell flashes are a canvas in their own transition group. */
 html.theme-vt::view-transition-old(root),
 html.theme-vt::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
 }
 html.theme-vt::view-transition-old(root) {
   z-index: 0;
 }
 html.theme-vt::view-transition-new(root) {
   z-index: 1;
+  /* Holds the transition open while theme.ts clips the new page cell by cell. Matches HEAT.duration. */
+  animation: theme-keep 1s linear both;
+}
+@keyframes theme-keep {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .theme-heat {
   position: fixed;
