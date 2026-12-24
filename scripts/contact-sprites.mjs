@@ -1,7 +1,8 @@
 /**
  * Packs the Blender frames of the Contact scene into sprite sheets (public/contact/*.webp).
  *   node scripts/contact-sprites.mjs FRAMES_DIR   (frames come from scripts/blender/contact.py)
- * One column per sheet, so neighbouring frames never bleed in from the side.
+ * One column per sheet, so neighbouring frames never bleed in from the side; the last two rows of a frame stay
+ * empty, or the forearm would show as a thin line above the next frame.
  */
 import sharp from 'sharp';
 import { readdirSync } from 'node:fs';
@@ -23,7 +24,7 @@ for (const [part, { frames, widths, flop = false, crop = [0, 1] }] of Object.ent
   for (const [suffix, cw] of Object.entries(widths)) {
     const rh = Math.round((cw * ch) / w);
     const cells = await Promise.all(
-      files.map((f) => sharp(join(dir, f)).extract({ left: 0, top, width: w, height: ch }).flop(flop).resize(cw, rh, { fit: 'fill' }).png().toBuffer()),
+      files.map((f) => sharp(join(dir, f)).extract({ left: 0, top, width: w, height: ch }).flop(flop).resize(cw, rh - 2, { fit: 'fill' }).png().toBuffer()),
     );
     const out = `public/contact/${part === 'hand' ? 'hand' : `envelope-${part}`}${suffix}.webp`;
     const info = await sharp({ create: { width: cw, height: rh * frames, channels: 4, background: '#0000' } })
