@@ -178,6 +178,18 @@ Kodenya di `src/lib/smooth-scroll.ts`, dipasang untuk semua halaman dari
 Kelas CSS yang dibutuhkan Lenis ada di `src/styles/global.css`. Tes: `tests/unit/smooth-scroll.test.ts`
 (kurva dan angka kecepatan) dan `tests/e2e/shell.spec.ts`.
 
+### Tangan robot dan surat di bagian Kontak (Blender)
+
+Keduanya dimodelkan dan dirender oleh `scripts/blender/contact.py` (tanpa aset luar), lalu disusun
+`scripts/contact-sprites.mjs` menjadi `public/contact/*.webp`. `handReach.ts` memilih frame lewat `--frame`:
+tangan membuka (20), surat berputar (40), tutup surat membuka (10), dan kantong depan yang menutupi form (1).
+Untuk merender ulang, jalankan satu per satu untuk `hand` (lebar 1000), `flap`, `pocket`, dan `spin` (lebar 640):
+
+```bash
+blender -b --factory-startup -P scripts/blender/contact.py -- hand FOLDER_FRAME 1000 64
+node scripts/contact-sprites.mjs FOLDER_FRAME
+```
+
 ### Potret hero (WebGL)
 
 Potret di kanan hero adalah pulau React `src/components/hero/RibbonReveal.tsx` (dimuat saat

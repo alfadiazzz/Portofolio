@@ -258,7 +258,7 @@
   margin-bottom: 0.5rem;
 }
 
-/* ---- Stage: canvas 640x520 shared by every hand SVG; the wrist enters at bottom centre ---- */
+/* ---- Stage: canvas 640x520, the frame of the hand render; the wrist enters at bottom centre ---- */
 .hand-stage {
   --stage-w: min(100%, 34rem);
   position: relative;
@@ -289,21 +289,46 @@
   z-index: 4;
 }
 .hand-backdrop-svg,
-.hand-sparkles-svg,
-.hand-svg {
+.hand-sparkles-svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
 }
-.hand-svg {
-  object-fit: contain;
+/* Blender sprite sheets (scripts/blender/contact.py): one column of --n frames, --frame picks one */
+.cell {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sheet {
+  display: block;
+  width: 100%;
+  height: calc(var(--n) * 100%);
+  max-width: none;
   -webkit-user-drag: none;
+  transform: translate3d(0, calc(var(--frame, 0) * -100% / var(--n)), 0);
+}
+.hand-cell {
+  inset: 0;
+}
+.hand-sheet {
+  --n: 20;
+}
+.flap-sheet {
+  --n: 10;
+}
+.pocket-sheet {
+  --n: 1;
+}
+.spin-sheet {
+  --n: 40;
 }
 
-/* ---- Envelope (layers: back → letter → front pocket → flap) ----
-   Its box is the open pose: centred over the palm, floating just above it. */
+/* ---- Envelope (layers: spin | back with the flap → letter → front pocket) ----
+   Its box is the open pose: centred over the palm, floating just above it. `spin` is the closed envelope;
+   the other two replace it while the flap is open, so the letter can slide out between them. */
 .envelope {
   position: absolute;
   z-index: 3;
@@ -313,30 +338,29 @@
   aspect-ratio: 240 / 160;
   perspective: 700px;
 }
-.env-img {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  display: block;
-  pointer-events: none;
-  -webkit-user-drag: none;
+/* the render shows 28x30 cm around the 24x16 cm envelope, with room above for the open flap */
+.env-cell {
+  left: calc(-2 / 24 * 100%);
+  top: calc(-12 / 16 * 100%);
+  width: calc(28 / 24 * 100%);
+  height: calc(30 / 16 * 100%);
+}
+.env-spin {
+  z-index: 4;
+  top: calc(-1 / 16 * 100%);
+  height: calc(18 / 16 * 100%);
 }
 .env-back {
   z-index: 1;
-  height: 100%;
 }
 .env-front {
   z-index: 3;
-  height: 100%;
 }
-/* Flap hinge = its top edge, on the body's top edge. */
-.env-flap {
-  z-index: 4;
-  height: auto;
-  aspect-ratio: 240 / 100;
-  transform-origin: 50% 0;
-  transform: rotateX(0deg);
+[data-envelope]:not([data-envelope-state='flap-open'], [data-envelope-state='letter-out']) .env-back,
+[data-envelope]:not([data-envelope-state='flap-open'], [data-envelope-state='letter-out']) .env-front,
+[data-envelope][data-envelope-state='flap-open'] .env-spin,
+[data-envelope][data-envelope-state='letter-out'] .env-spin {
+  visibility: hidden;
 }
 
 /* ---- Letter = the form, as a sheet of dark ruled paper ---- */
@@ -485,22 +509,13 @@
    Hand pose (section data-state). No data-state = closed. `opening` (old
    contract) is drawn like open until the logic layer stops setting it.
    ========================================================================== */
-.hand-closed,
-.hand-open,
-.hand-fingers {
-  opacity: 0;
-  visibility: hidden;
-}
-[data-hand-section]:not([data-state]) .hand-closed,
-[data-hand-section][data-state='closed'] .hand-closed,
-[data-hand-section][data-state='open'] .hand-open,
-[data-hand-section][data-state='opening'] .hand-open {
-  opacity: 1;
-  visibility: visible;
+[data-hand-section][data-state='open'] .hand-sheet,
+[data-hand-section][data-state='opening'] .hand-sheet {
+  --frame: 19;
 }
 
-/* closed: hand a touch lower, envelope smaller and upright, its lower part tucked behind
-   the thumb and the curled fingers (clip follows their outline in the 640x520 frame). */
+/* closed: hand a touch lower, envelope smaller and upright, standing in the fist: it sits
+   under the arm layer, so the curled fingers cover its lower part. */
 [data-hand-section]:not([data-state]) .hand-layer-arm,
 [data-hand-section][data-state='closed'] .hand-layer-arm {
   transform: translate3d(0, 3%, 0) scale(0.98);
@@ -508,7 +523,7 @@
 [data-hand-section]:not([data-state]) .envelope,
 [data-hand-section][data-state='closed'] .envelope {
   transform: translate(-4%, 55%) scale(0.78) rotate(-3deg);
-  clip-path: polygon(0 0, 100% 0, 100% 71%, 86% 74%, 70% 71%, 55% 74%, 40% 76%, 26% 66%, 12% 56%, 0 50%);
+  z-index: 1;
   filter: drop-shadow(0 0 14px rgba(214, 255, 63, 0.28));
 }
 [data-hand-section]:not([data-state]) .hand-layer-front,
@@ -528,7 +543,6 @@
 [data-hand-section][data-state='open'] .envelope,
 [data-hand-section][data-state='opening'] .envelope {
   transform: translate(0, 0) scale(1) rotate(-5deg);
-  clip-path: none;
   filter:
     drop-shadow(0 18px 26px rgba(0, 0, 0, 0.55))
     drop-shadow(0 0 22px rgba(214, 255, 63, 0.38));
@@ -547,10 +561,9 @@
    ========================================================================== */
 
 /* flap-open: flap swings up behind the letter, letter rises halfway out */
-[data-envelope][data-envelope-state='flap-open'] .env-flap,
-[data-envelope][data-envelope-state='letter-out'] .env-flap {
-  z-index: 0;
-  transform: rotateX(180deg);
+[data-envelope][data-envelope-state='flap-open'] .flap-sheet,
+[data-envelope][data-envelope-state='letter-out'] .flap-sheet {
+  --frame: 9;
 }
 [data-envelope][data-envelope-state='flap-open'] .letter {
   transform: translateY(-42%);
@@ -571,7 +584,6 @@
   z-index: 20;
   transform: none;
   filter: none;
-  clip-path: none;
   perspective: none;
 }
 [data-envelope][data-envelope-state='letter-out'] .letter {
@@ -598,8 +610,14 @@ html.js [data-envelope]:not([data-envelope-state='letter-out']) .letter-body,
 html.js [data-envelope]:not([data-envelope-state='letter-out']) .letter-close {
   visibility: hidden;
 }
+/* closed, or the flap still in front of the pocket (data-flap-front, set by the logic layer): no letter to see */
+html.js [data-envelope]:not([data-envelope-state='flap-open'], [data-envelope-state='letter-out']) .letter,
+[data-envelope][data-flap-front] .letter,
+[data-envelope][data-flap-front] .env-front {
+  opacity: 0;
+}
 
-/* Light theme: hand and envelope stay dark (they are drawn dark), with a soft shadow */
+/* Light theme: hand and envelope stay dark (they are rendered dark), with a soft shadow */
 [data-theme='light'] .hand-layer-arm {
   filter: drop-shadow(0 18px 32px rgba(17, 17, 16, 0.18));
 }
@@ -650,7 +668,7 @@ html:not(.js) .envelope {
   display: contents;
 }
 html:not(.js) .hand-layer,
-html:not(.js) .env-img {
+html:not(.js) .env-spin {
   grid-row: 3;
   grid-column: 1;
   position: relative;
@@ -660,19 +678,18 @@ html:not(.js) .hand-layer {
   width: var(--stage-w);
   aspect-ratio: 640 / 520;
 }
-/* envelope in the grip: 28% of the stage wide, centred, its top 30% of the stage width down */
-html:not(.js) .env-img {
-  z-index: 3;
+/* envelope in the grip: 28% of the stage wide, behind the fingers */
+html:not(.js) .env-spin {
+  z-index: 1;
   align-self: start;
-  width: calc(var(--stage-w) * 0.28);
-  margin-top: calc(var(--stage-w) * 0.3);
-  transform: none;
+  width: calc(var(--stage-w) * 0.28 * 28 / 24);
+  height: auto;
+  aspect-ratio: 28 / 18;
+  margin-top: calc(var(--stage-w) * 0.2);
 }
 html:not(.js) .env-back,
 html:not(.js) .env-front {
-  height: auto;
-  aspect-ratio: 240 / 160;
-  clip-path: polygon(0 0, 100% 0, 100% 71%, 86% 74%, 70% 71%, 55% 74%, 40% 76%, 26% 66%, 12% 56%, 0 50%);
+  display: none;
 }
 html:not(.js) .hand-layer-front {
   z-index: 4;

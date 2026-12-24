@@ -5,6 +5,8 @@
  *   the pose `transform` rules in contact.css stay untouched. Phones (<768px) move only the arm.
  * - Grip: at ~70% of the section's entry `data-state` goes closed → open; scrolling back closes it.
  *   While open the envelope floats and spins on Y (individual `translate`/`rotate` properties).
+ * - The hand and the envelope are Blender sprite sheets: `--frame` picks the frame, contact.css holds the
+ *   resting frame of every state.
  * - "Send message" / the envelope: spin settles facing front → `flap-open` → the letter slides out
  *   and grows into the centred form (`letter-out`, a modal dialog), focus on Name.
  * - ×, Escape or a click on the dimmed backdrop reverses it and returns focus to "Send message".
@@ -25,6 +27,9 @@ export const OPEN_AT = 0.7;
 export const SENT_HOLD_MS = 1400;
 
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+/** Letter in the envelope: rises once the flap is out of the way, drops back before it closes. */
+const LETTER_OUT = `transform 0.4s ${EASE} 0.28s, opacity 0.12s ease`;
+const LETTER_IN = `transform 0.3s ${EASE}, opacity 0.12s ease`;
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]):not([tabindex="-1"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -39,6 +44,37 @@ export function layerMotion(p: number, mobile: boolean) {
   };
 }
 
+/** Frames in the envelope's spin sheet (one full turn). */
+export const SPIN_FRAMES = 40;
+
+/** Nearest rendered frame for a turn of `ry` degrees, and the few degrees CSS still has to turn it by. */
+export function spinFrame(ry: number) {
+  const step = 360 / SPIN_FRAMES;
+  const n = Math.round(ry / step);
+  return { frame: ((n % SPIN_FRAMES) + SPIN_FRAMES) % SPIN_FRAMES, rest: ry - n * step };
+}
+
+/** Plays a sprite sheet between two frames; it can be turned around halfway. */
+function sheetPlayer(el: HTMLElement | null, onFrame?: (f: number) => void) {
+  const s = { f: 0 };
+  return (to: number, duration: number) =>
+    tween(
+      gsap.to(s, {
+        f: to,
+        duration,
+        ease: 'power1.inOut',
+        overwrite: true,
+        onStart: () => apply(),
+        onUpdate: () => apply(),
+      }),
+    );
+  function apply() {
+    const f = Math.round(s.f);
+    el?.style.setProperty('--frame', String(f));
+    onFrame?.(f);
+  }
+}
+
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const tween = (t: gsap.core.Animation) => new Promise<void>((r) => t.eventCallback('onComplete', () => r()));
 
@@ -50,7 +86,7 @@ export function initHandReach(section: HTMLElement): () => void {
   const arm = q('[data-hand-layer="arm"]');
   const front = q('[data-hand-layer="front"]');
   const envelope = q('[data-envelope]') as HTMLElement;
-  const flap = q('[data-envelope-flap]');
+  const spinSheet = q('.spin-sheet');
   const letter = q('[data-letter]') as HTMLElement;
   const sendBtn = q<HTMLButtonElement>('[data-send-message]') as HTMLButtonElement;
   const closeBtn = q<HTMLButtonElement>('[data-letter-close]');
@@ -107,9 +143,16 @@ export function initHandReach(section: HTMLElement): () => void {
     closeBtn;
 
   // ---- State helpers ----
+  const playHand = sheetPlayer(q('[data-hand-sheet]'));
+  // while the flap still hangs in front of the pocket, the letter and the pocket layer stay hidden
+  const playFlap = sheetPlayer(q('.flap-sheet'), (f) => envelope.toggleAttribute('data-flap-front', f < 5));
+  const setPose = (s: HandState) => {
+    section.dataset.state = s;
+    if (!reduce) void playHand(s === 'open' ? 19 : 0, 0.75);
+  };
   const setHand = (s: HandState) => {
     if (section.dataset.state === s) return;
-    section.dataset.state = s;
+    setPose(s);
     if (s === 'open') startFloat();
     else stopFloat();
   };
@@ -124,7 +167,9 @@ export function initHandReach(section: HTMLElement): () => void {
   // ---- Float/spin (no-ops under reduced motion) ----
   const spinState = { ry: 0, y: 0 };
   const applySpin = () => {
-    envelope.style.rotate = spinState.ry ? `y ${spinState.ry.toFixed(2)}deg` : '';
+    const { frame, rest } = spinFrame(spinState.ry);
+    spinSheet?.style.setProperty('--frame', String(frame));
+    envelope.style.rotate = spinState.ry ? `y ${rest.toFixed(2)}deg` : '';
     envelope.style.translate = spinState.y ? `0 ${spinState.y.toFixed(2)}px` : '';
   };
   let spin: gsap.core.Tween | null = null;
@@ -195,14 +240,15 @@ export function initHandReach(section: HTMLElement): () => void {
       return;
     }
     if (section.dataset.state !== 'open') {
-      section.dataset.state = 'open';
+      setPose('open');
       await wait(650);
       if (my !== seq) return;
     }
     await stopFloat(0.5);
     if (my !== seq) return;
     setEnv('flap-open');
-    await wait(520);
+    void playFlap(9, 0.5);
+    await wait(700);
     if (my !== seq) return;
     // slide further out of the pocket, then FLIP into the centred dialog
     letter.style.transition = 'none';
@@ -234,17 +280,37 @@ export function initHandReach(section: HTMLElement): () => void {
     if (my === seq) busy = false;
   }
 
+  /** Letter back into the pocket, flap down over it. */
+  async function shut(my: number) {
+    letter.style.transition = LETTER_IN;
+    letter.style.transform = 'none';
+    await wait(180);
+    if (my !== seq) return;
+    await playFlap(0, 0.45);
+    if (my !== seq) return;
+    setEnv('closed');
+    letter.style.transform = '';
+    letter.style.transition = LETTER_OUT;
+    busy = false;
+    syncGrip();
+    if (section.dataset.state === 'open') startFloat();
+  }
+
   async function closeLetter() {
     if (opening && !isOut) {
       // still on the way out of the envelope: just put everything back
       interrupt();
-      opening = busy = false;
-      letter.style.transition = `transform 0.5s ${EASE}`;
-      setEnv('closed');
+      opening = false;
       setDialog(false);
       sendBtn.focus({ preventScroll: true });
-      syncGrip();
-      if (section.dataset.state === 'open') startFloat();
+      if (envelope.dataset.envelopeState === 'closed') {
+        busy = false;
+        syncGrip();
+        if (section.dataset.state === 'open') startFloat();
+      } else {
+        busy = true;
+        await shut(seq);
+      }
       return;
     }
     if (!isOut) return;
@@ -279,13 +345,7 @@ export function initHandReach(section: HTMLElement): () => void {
       ),
     );
     if (my !== seq) return;
-    letter.style.transition = `transform 0.5s ${EASE}`;
-    setEnv('closed');
-    await wait(520);
-    if (my !== seq) return;
-    busy = false;
-    syncGrip();
-    if (section.dataset.state === 'open') startFloat();
+    await shut(my);
   }
 
   on(sendBtn, 'click', () => void (isOut ? closeLetter() : openLetter()));
@@ -375,14 +435,10 @@ export function initHandReach(section: HTMLElement): () => void {
   const transitions: [HTMLElement | null, string][] = [
     [arm, `transform 0.75s ${EASE}`],
     [front, `opacity 0.6s ${EASE}`],
-    [envelope, `transform 0.75s ${EASE}, filter 0.6s ease, clip-path 0.75s ${EASE}`],
-    [flap, `transform 0.5s ${EASE}, z-index 0s linear 0.25s`],
-    [letter, `transform 0.5s ${EASE}`],
+    [envelope, `transform 0.75s ${EASE}, filter 0.6s ease, z-index 0s linear 0.3s`],
+    [letter, LETTER_OUT],
   ];
   for (const [el, t] of transitions) if (el) el.style.transition = t;
-  section.querySelectorAll<HTMLElement>('.hand-svg').forEach((el) => {
-    el.style.transition = 'opacity 0.45s ease, visibility 0.45s';
-  });
   section.querySelectorAll<SVGElement>('.hand-orbit-inner').forEach((el) => {
     el.style.transition = 'opacity 0.6s ease';
   });

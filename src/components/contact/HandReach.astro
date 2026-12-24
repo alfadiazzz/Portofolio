@@ -94,13 +94,21 @@ const links = [
     </div>
 
     <div data-hand-layer="arm" class="hand-layer hand-layer-arm" aria-hidden="true">
-      <img class="hand-svg hand-closed" data-hand-closed src="/contact/hand-closed.svg" alt="" width="640" height="520" loading="lazy" decoding="async" />
-      <img class="hand-svg hand-open" data-hand-open src="/contact/hand-open.svg" alt="" width="640" height="520" loading="lazy" decoding="async" />
-      <img class="hand-svg hand-fingers" data-hand-fingers src="/contact/hand-fingers.svg" alt="" width="640" height="520" loading="lazy" decoding="async" />
+      <div class="cell hand-cell">
+        <picture>
+          <source media="(max-width: 767.98px)" srcset="/contact/hand-sm.webp" />
+          <img class="sheet hand-sheet" data-hand-sheet src="/contact/hand.webp" alt="" loading="lazy" decoding="async" />
+        </picture>
+      </div>
     </div>
 
     <div class="envelope" data-envelope data-envelope-state={envelopeState}>
-      <img class="env-img env-back" data-envelope-back src="/contact/envelope-back.svg" alt="" width="240" height="160" aria-hidden="true" loading="lazy" decoding="async" />
+      <div class="cell env-cell env-back" data-envelope-back aria-hidden="true">
+        <picture>
+          <source media="(max-width: 767.98px)" srcset="/contact/envelope-flap-sm.webp" />
+          <img class="sheet flap-sheet" src="/contact/envelope-flap.webp" alt="" loading="lazy" decoding="async" />
+        </picture>
+      </div>
       <div class="letter" id="contact-letter" data-letter style={`--letter-sending: ${sendingText}`}>
         <div class="letter-head">
           <span class="letter-to"><span class="letter-dot" aria-hidden="true"></span>{t(locale, 'contact.letterTo')}</span>
@@ -122,8 +130,18 @@ const links = [
           }
         </div>
       </div>
-      <img class="env-img env-front" data-envelope-front src="/contact/envelope-front.svg" alt="" width="240" height="160" aria-hidden="true" loading="lazy" decoding="async" />
-      <img class="env-img env-flap" data-envelope-flap src="/contact/envelope-flap.svg" alt="" width="240" height="100" aria-hidden="true" loading="lazy" decoding="async" />
+      <div class="cell env-cell env-front" data-envelope-front aria-hidden="true">
+        <picture>
+          <source media="(max-width: 767.98px)" srcset="/contact/envelope-pocket-sm.webp" />
+          <img class="sheet pocket-sheet" src="/contact/envelope-pocket.webp" alt="" loading="lazy" decoding="async" />
+        </picture>
+      </div>
+      <div class="cell env-cell env-spin" data-envelope-spin aria-hidden="true">
+        <picture>
+          <source media="(max-width: 767.98px)" srcset="/contact/envelope-spin-sm.webp" />
+          <img class="sheet spin-sheet" src="/contact/envelope-spin.webp" alt="" loading="lazy" decoding="async" />
+        </picture>
+      </div>
     </div>
 
     <div data-hand-layer="front" class="hand-layer hand-layer-front" aria-hidden="true">
