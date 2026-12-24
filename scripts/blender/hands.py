@@ -20,7 +20,9 @@ FRAMES = int(argv[2]) if len(argv) > 2 else 20
 WIDTH = int(argv[3]) if len(argv) > 3 else 1000
 SAMPLES = int(argv[4]) if len(argv) > 4 else 96
 ONLY = int(argv[5]) if len(argv) > 5 else None
-ASPECT = 0.45
+ASPECT = 0.62
+# arm swing, relaxed -> reaching: degrees towards the camera, degrees up, centimetres inwards
+YAW, LIFT, PUSH = (6, 50), (0, 5), (-2, 10)
 
 # ---------------------------------------------------------------- skeleton
 FINGERS = {  # MCP position in the hand frame, phalanx lengths, radii at MCP/PIP/DIP/tip
@@ -35,19 +37,19 @@ CHAINS = {**FINGERS, 'thumb': THUMB}
 # (abduction, MCP, PIP, DIP) in degrees, relaxed -> reaching
 POSES = {
     'human': {
-        'arm': (-6, -11), 'hand': (21, 7),
-        'index': ((-2, 26, 34, 18), (-4, 0, 14, 7)),
-        'middle': ((0, 37, 40, 22), (0, 17, 26, 13)),
-        'ring': ((2, 44, 44, 24), (3, 28, 32, 16)),
-        'pinky': ((5, 48, 44, 24), (8, 36, 32, 16)),
+        'arm': (-6, -11), 'hand': (21, 2),
+        'index': ((-2, 26, 34, 18), (-6, -2, 12, 7)),
+        'middle': ((0, 37, 40, 22), (0, 11, 22, 12)),
+        'ring': ((2, 44, 44, 24), (4, 20, 28, 14)),
+        'pinky': ((5, 48, 44, 24), (10, 28, 30, 15)),
         'thumb': ((0, 2, 18, 20), (0, -8, 8, 10)),
     },
     'robot': {
-        'arm': (-9, -16), 'hand': (22, 5),
+        'arm': (-9, -16), 'hand': (22, 1),
         'index': ((-2, 30, 46, 26), (-3, -4, 13, 8)),
-        'middle': ((0, 48, 56, 34), (0, 38, 42, 24)),
-        'ring': ((2, 56, 60, 36), (3, 52, 50, 28)),
-        'pinky': ((4, 60, 56, 34), (6, 60, 52, 28)),
+        'middle': ((0, 48, 56, 34), (0, 26, 36, 22)),
+        'ring': ((2, 56, 60, 36), (4, 40, 44, 26)),
+        'pinky': ((4, 60, 56, 34), (8, 50, 48, 28)),
         'thumb': ((0, 6, 26, 30), (0, -4, 14, 16)),
     },
 }
@@ -85,6 +87,14 @@ def pose(t, who=WHICH):
             m[f'{name}{j}'] = cur.copy()
             cur = cur @ Matrix.Translation((lens[j], 0, 0))
     return m
+
+
+def root(t):
+    """Swings the whole arm about the elbow, out of the picture plane and towards the viewer."""
+    k = t * t * (3 - 2 * t)
+    yaw, lift, push = (a + (b - a) * k for a, b in (YAW, LIFT, PUSH))
+    e = Matrix.Translation((-30, 0, 0))
+    return Matrix.Translation((push, 0, 0)) @ e @ rz(-yaw) @ ry(-lift) @ e.inverted()
 
 
 # ---------------------------------------------------------------- scene helpers
@@ -134,11 +144,11 @@ def area(loc, target, size, power, color=(1, 1, 1)):
 
 def camera(center, width):
     c = bpy.data.cameras.new('c')
-    c.lens, c.sensor_width, c.clip_end = 100, 36, 1000
+    c.lens, c.sensor_width, c.clip_end = 50, 36, 1000  # short enough for real foreshortening
     o = bpy.data.objects.new('c', c)
     bpy.context.collection.objects.link(o)
     dist = width * c.lens / c.sensor_width
-    el, az = math.radians(14), math.radians(6)
+    el, az = math.radians(11), math.radians(3)
     o.location = Vector(center) + dist * Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
     look_at(o, center)
     bpy.context.scene.camera = o
@@ -197,7 +207,7 @@ def finger_sdf(p, name, m):
     return d
 
 
-ARM = [(-38, 4.1, 3.7), (-26, 3.95, 3.4), (-15, 3.35, 2.7), (-7, 2.8, 2.05), (-2, 2.6, 1.72), (2, 2.7, 1.55), (6, 2.4, 1.1)]
+ARM = [(-62, 4.1, 3.7), (-26, 3.95, 3.4), (-15, 3.35, 2.7), (-7, 2.8, 2.05), (-2, 2.6, 1.72), (2, 2.7, 1.55), (6, 2.4, 1.1)]
 
 
 def smooth_interp(x, xs, ys):
@@ -261,7 +271,7 @@ def ss(a, b, x):
 def build_human():
     import openvdb
     m = pose(1)
-    arr, lo, step = fine_sdf(m, (-36, -9, -16), (22, 7, 6))
+    arr, lo, step = fine_sdf(m, (-40, -9, -16), (22, 7, 6))
     g = openvdb.FloatGrid(1.0)
     g.copyFromArray(arr)
     pts, tris, quads = g.convertToPolygons(isovalue=0.0, adaptivity=0.0)
@@ -327,6 +337,11 @@ def build_human():
         red += np.exp(-(((h[:, 0] - mcp[0]) / 0.9) ** 2 + ((h[:, 1] - mcp[1]) / 0.8) ** 2)) * ss(0.4, 1.2, h[:, 2]) * 0.8
     red += ss(0.2, -0.8, nor @ np.array(m['hand'].to_3x3() @ Vector((0, 0, 1)), 'f4')) * wh * 0.45
     v += nor * disp[:, None]
+    # the forearm is plain past the elbow: stretch it so its end stays out of frame when it swings
+    q = local(v, m['arm'])
+    q[:, 0] = np.where(q[:, 0] < -28, -28 + (q[:, 0] + 28) * 7, q[:, 0])
+    am = np.array(m['arm'], 'f4')
+    v = (q @ am[:3, :3].T + am[:3, 3]).astype('f4')
     W /= np.maximum(W.sum(1, keepdims=True), 1e-6)
 
     me.vertices.foreach_set('co', v.ravel())
@@ -345,7 +360,7 @@ def build_human():
         mt = pose(t)
         out = np.zeros((n, 3), 'f4')
         for b in bones:
-            M = np.array(mt[b], 'f4') @ inv[b]
+            M = np.array(root(t) @ mt[b], 'f4') @ inv[b]
             out += W[:, bi[b], None] * (v1 @ M.T)[:, :3]
         me.vertices.foreach_set('co', out.ravel())
         me.update()
@@ -550,10 +565,10 @@ def build_robot():
     cyl('hand', steel, (0, -1.92, 0), (0, -2.02, 0), 0.42, seg=6, bevel=0.02)
 
     # forearm: chassis, upper and lower armour with a dark gap showing pistons and cables
-    loft('arm', dark, [(-36, 0, 0, 2.6, 2.2), (-6, 0, 0, 2.2, 1.6), (-1.6, 0, 0, 1.4, 1.0)], 3.5)
-    up = [(-36, 0, 0.55, 4.0, 3.3), (-22, 0, 0.55, 3.9, 3.1), (-9, 0, 0.45, 3.2, 2.35), (-3.4, 0, 0.35, 2.6, 1.75), (-2.3, 0, 0.3, 2.3, 1.4)]
+    loft('arm', dark, [(-110, 0, 0, 2.6, 2.2), (-6, 0, 0, 2.2, 1.6), (-1.6, 0, 0, 1.4, 1.0)], 3.5)
+    up = [(-110, 0, 0.55, 4.0, 3.3), (-22, 0, 0.55, 3.9, 3.1), (-9, 0, 0.45, 3.2, 2.35), (-3.4, 0, 0.35, 2.6, 1.75), (-2.3, 0, 0.3, 2.3, 1.4)]
     loft('arm', white, up, 2.8, 8, 172, 0.22, 64)
-    loft('arm', white, [(-36, 0, -0.6, 3.9, 3.2), (-22, 0, -0.6, 3.7, 3.0), (-13.2, 0, -0.5, 3.2, 2.45)], 2.8, 186, 354, 0.22, 64)
+    loft('arm', white, [(-110, 0, -0.6, 3.9, 3.2), (-22, 0, -0.6, 3.7, 3.0), (-13.2, 0, -0.5, 3.2, 2.45)], 2.8, 186, 354, 0.22, 64)
     loft('arm', white, [(-12.9, 0, -0.5, 3.18, 2.43), (-7.5, 0, -0.45, 2.75, 1.95), (-5.2, 0, -0.4, 2.3, 1.5)], 2.8, 186, 354, 0.22, 64)
     loft('arm', grey, [(-15.6, 0, 0.5, 3.66, 2.78), (-14.8, 0, 0.5, 3.62, 2.74)], 2.8, 6, 174, 0.12, 64)
     for y in (-2.55, 2.55):
@@ -569,7 +584,7 @@ def build_robot():
 
     def apply(t):
         for b, mt in pose(t).items():
-            rig[b].matrix_world = mt
+            rig[b].matrix_world = root(t) @ mt
 
     return apply
 
@@ -577,7 +592,7 @@ def build_robot():
 # ---------------------------------------------------------------- render
 sc = reset()
 apply = build_human() if WHICH == 'human' else build_robot()
-camera((-1.4, 0, -3.6), 45)
+camera((-1.8, 0, -4.5), 56)
 C = (4, 0, 0)
 area((-6, -45, 48), C, 22, 21000, (1.0, 0.95, 0.88))
 area((40, -30, 12), C, 20, 3500, (0.86, 0.92, 1.0))

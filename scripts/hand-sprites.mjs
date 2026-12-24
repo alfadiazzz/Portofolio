@@ -23,6 +23,7 @@ for (const who of ['human', 'robot']) {
         if (data[(y * w + x) * 4 + 3] > 12) {
           top = Math.min(top, y);
           bottom = Math.max(bottom, y);
+          if (x === w - 1) throw new Error(`${files[n]}: fingertips are cut off by the frame`);
           if (n === raw.length - 1 && x > tip.x) tip = { x, y };
         }
   });

@@ -242,7 +242,7 @@
 
 .hand-section {
   --stage-h: clamp(14.5rem, 27vw, 24.5rem);
-  --hand-w: 41.5vw;
+  --hand-w: 54vw;
   --env-w: clamp(9.25rem, 15vw, 13.5rem);
   position: relative;
   display: flex;
@@ -253,7 +253,7 @@
 @media (max-width: 767.98px) {
   .hand-section {
     --stage-h: clamp(10.5rem, 45vw, 14rem);
-    --hand-w: 37vw;
+    --hand-w: 51vw;
     --env-w: clamp(6.75rem, 30vw, 8.75rem);
   }
 }
@@ -286,11 +286,11 @@
   z-index: 1;
 }
 .hand-layer-arm {
-  z-index: 2;
+  z-index: 4; /* the hands come forward, in front of the envelope (3) */
   transform-origin: 50% 50%;
 }
 .hand-layer-front {
-  z-index: 4;
+  z-index: 5;
 }
 .hand-backdrop-svg,
 .hand-sparkles-svg {
@@ -313,16 +313,17 @@
     drop-shadow(0 22px 34px rgba(0, 0, 0, 0.62))
     drop-shadow(0 0 24px rgba(155, 180, 230, 0.1));
 }
-/* --cell and --tip (index fingertip height in the last frame) are printed by scripts/hand-sprites.mjs */
+/* --cell is printed by scripts/hand-sprites.mjs; --tip is the height in the cell that lines up with the
+   envelope's centre (set by eye so both hands sit level) */
 .hand-human {
-  --cell: 1000 / 348;
-  --tip: 44.5%;
+  --cell: 1000 / 319;
+  --tip: 48%;
   left: -1.5vw;
   transform-origin: 0% var(--tip);
 }
 .hand-robot {
-  --cell: 1000 / 335;
-  --tip: 35.3%;
+  --cell: 1000 / 343;
+  --tip: 30.6%;
   right: -1.5vw;
   transform-origin: 100% var(--tip);
 }
@@ -344,7 +345,7 @@
 }
 
 /* ---- Envelope (layers: back → letter → front pocket → flap) ----
-   Centred between the reaching human and robotic index fingertips at y = 44% of the stage. */
+   Centred at y = 44% of the stage; the hands reach forward over its edges. */
 .envelope {
   position: absolute;
   z-index: 3;
