@@ -4,7 +4,7 @@
  * - Scroll parallax: back < arm < front, written to the individual `translate`/`scale` properties so
  *   the pose `transform` rules in contact.css stay untouched. Phones (<768px) move only the arm.
  * - Grip: at ~70% of the section's entry `data-state` goes closed → open; scrolling back closes it.
- *   While open the envelope floats and spins on Y (individual `translate`/`rotate` properties).
+ *   While open the envelope floats and spins on Y (cross-faded render frames, see spinView).
  * - The hand and the envelope are Blender sprite sheets: `--frame` picks the frame, contact.css holds the
  *   resting frame of every state.
  * - "Send message" / the envelope: spin settles facing front → `flap-open` → the letter slides out
@@ -44,14 +44,37 @@ export function layerMotion(p: number, mobile: boolean) {
   };
 }
 
-/** Frames in the envelope's spin sheet (one full turn). */
-export const SPIN_FRAMES = 40;
+/** Angle of each frame of the envelope's spin: every 5 degrees, but every 1 around edge-on, where the outline
+ * changes fastest (same list in scripts/blender/contact.py). */
+export const SPIN = Array.from({ length: 360 }, (_, a) => a).filter((a) => a % 5 === 0 || Math.abs((a % 180) - 90) < 5);
+/** The spin sheet holds them in columns of this many. */
+const SPIN_ROWS = 22;
+/** Render camera distance (70 cm) over the width of a cell (28 cm). */
+const SPIN_DEPTH = 70 / 28;
+/** Envelope thickness over its width: keeps the edge-on view from collapsing to nothing. */
+const SPIN_EDGE = 1.2 / 24;
 
-/** Nearest rendered frame for a turn of `ry` degrees, and the few degrees CSS still has to turn it by. */
-export function spinFrame(ry: number) {
-  const step = 360 / SPIN_FRAMES;
-  const n = Math.round(ry / step);
-  return { frame: ((n % SPIN_FRAMES) + SPIN_FRAMES) % SPIN_FRAMES, rest: ry - n * step };
+/**
+ * How to draw the envelope at `ry` degrees from two rendered frames: the frame just before it and the one
+ * after it (shown at opacity `mix`). Each is stretched to the real angle: `sx` narrows or widens it and `px`
+ * is its perspective term (per cell width), so both outlines coincide and only the light is cross-faded.
+ */
+export function spinView(ry: number) {
+  const turn = ((ry % 360) + 360) % 360;
+  const n = SPIN.findLastIndex((a) => a <= turn);
+  const next = SPIN[n + 1] ?? 360;
+  const [c, s] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+  const from = (k: number) => {
+    const a = ((SPIN[k] ?? 0) * Math.PI) / 180;
+    const [cn, sn] = [Math.cos(a), Math.sin(a)];
+    const width = (x: number, y: number) => Math.abs(x) + SPIN_EDGE * Math.abs(y);
+    return {
+      frame: k,
+      sx: width(c, s) / width(cn, sn),
+      px: (s - sn) / (SPIN_DEPTH * (cn < 0 ? -1 : 1) * Math.max(Math.abs(cn), SPIN_EDGE)),
+    };
+  };
+  return { a: from(n), b: from((n + 1) % SPIN.length), mix: (turn - SPIN[n]!) / (next - SPIN[n]!) };
 }
 
 /** Plays a sprite sheet between two frames; it can be turned around halfway. */
@@ -81,12 +104,11 @@ const tween = (t: gsap.core.Animation) => new Promise<void>((r) => t.eventCallba
 export function initHandReach(section: HTMLElement): () => void {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const q = <T extends Element = HTMLElement>(sel: string) => section.querySelector<T>(sel);
-  const stage = q('[data-hand-stage]');
   const back = q('[data-hand-layer="back"]');
   const arm = q('[data-hand-layer="arm"]');
   const front = q('[data-hand-layer="front"]');
   const envelope = q('[data-envelope]') as HTMLElement;
-  const spinSheet = q('.spin-sheet');
+  const spinCells = [...section.querySelectorAll<HTMLElement>('.spin-cell')];
   const letter = q('[data-letter]') as HTMLElement;
   const sendBtn = q<HTMLButtonElement>('[data-send-message]') as HTMLButtonElement;
   const closeBtn = q<HTMLButtonElement>('[data-letter-close]');
@@ -167,9 +189,16 @@ export function initHandReach(section: HTMLElement): () => void {
   // ---- Float/spin (no-ops under reduced motion) ----
   const spinState = { ry: 0, y: 0 };
   const applySpin = () => {
-    const { frame, rest } = spinFrame(spinState.ry);
-    spinSheet?.style.setProperty('--frame', String(frame));
-    envelope.style.rotate = spinState.ry ? `y ${rest.toFixed(2)}deg` : '';
+    const { a, b, mix } = spinView(spinState.ry);
+    const w = spinCells[0]?.offsetWidth || 1;
+    [a, b].forEach(({ frame, sx, px }, i) => {
+      const cell = spinCells[i];
+      if (!cell) return;
+      cell.style.setProperty('--col', String(Math.floor(frame / SPIN_ROWS)));
+      cell.style.setProperty('--row', String(frame % SPIN_ROWS));
+      cell.style.transform = spinState.ry ? `matrix3d(${sx.toFixed(5)},0,0,${(px / w).toFixed(8)},0,1,0,0,0,0,1,0,0,0,0,1)` : '';
+    });
+    if (spinCells[1]) spinCells[1].style.opacity = mix.toFixed(3);
     envelope.style.translate = spinState.y ? `0 ${spinState.y.toFixed(2)}px` : '';
   };
   let spin: gsap.core.Tween | null = null;
@@ -177,8 +206,8 @@ export function initHandReach(section: HTMLElement): () => void {
   let inView = true;
   function startFloat() {
     if (reduce || spin || isOut || busy) return;
-    if (stage) stage.style.perspective = '900px';
     spin = gsap.to(spinState, { ry: '+=360', duration: 7, ease: 'none', repeat: -1, onUpdate: applySpin });
+    gsap.fromTo(spin, { timeScale: 0 }, { timeScale: 1, duration: 1.4, ease: 'sine.inOut' }); // no jolt at the start
     bob = gsap.to(spinState, { y: -10, duration: 1.8, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 0.3, onUpdate: applySpin });
     if (!inView) {
       spin.pause();
@@ -187,6 +216,7 @@ export function initHandReach(section: HTMLElement): () => void {
   }
   /** Stops the spin and turns the envelope to face front. */
   function stopFloat(duration = 0.6) {
+    if (spin) gsap.killTweensOf(spin);
     spin?.kill();
     bob?.kill();
     spin = bob = null;
@@ -256,7 +286,6 @@ export function initHandReach(section: HTMLElement): () => void {
     if (my !== seq) return;
     const first = letter.getBoundingClientRect();
     gsap.set(letter, { clearProps: 'transform' });
-    if (stage) stage.style.perspective = '';
     spinState.ry = spinState.y = 0;
     applySpin();
     setEnv('letter-out');
@@ -329,7 +358,6 @@ export function initHandReach(section: HTMLElement): () => void {
     letter.style.transition = 'none';
     const first = letter.getBoundingClientRect();
     setEnv('flap-open');
-    if (stage) stage.style.perspective = '900px';
     const last = letter.getBoundingClientRect();
     await tween(
       gsap.fromTo(

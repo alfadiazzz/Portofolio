@@ -1,9 +1,9 @@
 """Models and renders the Contact scene: the robot hand and the envelope, nothing imported.
 
-  blender -b --factory-startup -P scripts/blender/contact.py -- PART OUT_DIR [width] [samples] [only_frame]
+  blender -b --factory-startup -P scripts/blender/contact.py -- PART OUT_DIR [width] [samples] [only_frames, e.g. 3,4]
 
 PART: hand   20 frames, fist -> open palm with the fingers towards the viewer
-      spin   40 frames, the closed envelope turning once around its vertical axis
+      spin   88 frames, the closed envelope turning once around its vertical axis (SPIN)
       flap   10 frames, the flap swinging open (frame 0 = spin frame 0)
       pocket  1 frame, only the front pocket: it covers the lower part of the letter (the form)
 Units are centimetres. The hand is modelled along +X, back of the hand +Z, thumb side -Y.
@@ -18,10 +18,12 @@ from mathutils import Matrix, Vector
 
 argv = sys.argv[sys.argv.index('--') + 1:]
 PART, OUT = argv[0], argv[1]
-FRAMES = {'hand': 20, 'spin': 40, 'flap': 10, 'pocket': 1}[PART]
+# degrees: every 5, but every 1 around edge-on, where the outline changes fastest (same list in handReach.ts)
+SPIN = [a for a in range(360) if a % 5 == 0 or abs(a % 180 - 90) < 5]
+FRAMES = {'hand': 20, 'spin': len(SPIN), 'flap': 10, 'pocket': 1}[PART]
 WIDTH = int(argv[2]) if len(argv) > 2 else 1000
 SAMPLES = int(argv[3]) if len(argv) > 3 else 96
-ONLY = int(argv[4]) if len(argv) > 4 else None
+ONLY = {int(f) for f in argv[4].split(',')} if len(argv) > 4 else None
 # hand: the 640x520 stage of the page. envelope: 28x30 cm around the 24x16 cm envelope, see .env-cell in contact.css
 ASPECT = 520 / 640 if PART == 'hand' else 30 / 28
 
@@ -492,7 +494,7 @@ def build_envelope():
 
     def apply(f):
         if PART == 'spin':
-            body.rotation_euler.z = 2 * math.pi * f / FRAMES  # same way round as CSS rotateY
+            body.rotation_euler.z = math.radians(SPIN[f])  # same way round as CSS rotateY
         elif PART == 'flap':
             k = f / (FRAMES - 1)
             hinge.rotation_euler.x = -math.pi * k * k * (3 - 2 * k)
@@ -526,7 +528,7 @@ else:
 for loc, size, power, color in lights:
     area(loc, (0, 0, 0), size, power, color)
 for f in range(FRAMES):
-    if ONLY is not None and f != ONLY:
+    if ONLY is not None and f not in ONLY:
         continue
     apply(f)
     sc.render.filepath = f'{OUT}/{PART}-{f:02d}.png'

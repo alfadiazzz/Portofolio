@@ -136,11 +136,17 @@ const links = [
           <img class="sheet pocket-sheet" src="/contact/envelope-pocket.webp" alt="" loading="lazy" decoding="async" />
         </picture>
       </div>
-      <div class="cell env-cell env-spin" data-envelope-spin aria-hidden="true">
-        <picture>
-          <source media="(max-width: 767.98px)" srcset="/contact/envelope-spin-sm.webp" />
-          <img class="sheet spin-sheet" src="/contact/envelope-spin.webp" alt="" loading="lazy" decoding="async" />
-        </picture>
+      <div class="env-cell env-spin" data-envelope-spin aria-hidden="true">
+        {
+          [0, 1].map(() => (
+            <div class="cell spin-cell">
+              <picture>
+                <source media="(max-width: 767.98px)" srcset="/contact/envelope-spin-sm.webp" />
+                <img class="sheet spin-sheet" src="/contact/envelope-spin.webp" alt="" loading="lazy" decoding="async" />
+              </picture>
+            </div>
+          ))
+        }
       </div>
     </div>
 

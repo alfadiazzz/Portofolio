@@ -182,7 +182,7 @@ Kelas CSS yang dibutuhkan Lenis ada di `src/styles/global.css`. Tes: `tests/unit
 
 Keduanya dimodelkan dan dirender oleh `scripts/blender/contact.py` (tanpa aset luar), lalu disusun
 `scripts/contact-sprites.mjs` menjadi `public/contact/*.webp`. `handReach.ts` memilih frame lewat `--frame`:
-tangan membuka (20), surat berputar (40), tutup surat membuka (10), dan kantong depan yang menutupi form (1).
+tangan membuka (20), surat berputar (88), tutup surat membuka (10), dan kantong depan yang menutupi form (1).
 Untuk merender ulang, jalankan satu per satu untuk `hand` (lebar 1000), `flap`, `pocket`, dan `spin` (lebar 640):
 
 ```bash

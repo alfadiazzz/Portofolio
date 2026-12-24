@@ -43,7 +43,11 @@ test('the envelope spins in 3D while the hand is open', async ({ page }) => {
   await page.goto('/en/');
   await toContact(page);
   await expect(page.locator(section)).toHaveAttribute('data-state', 'open');
-  await expect.poll(() => page.locator(envelope).evaluate((el) => el.style.rotate)).toMatch(/^y /);
+  const cell = page.locator(`${envelope} .spin-cell`).first();
+  await expect.poll(() => cell.evaluate((el) => el.style.transform)).toMatch(/^matrix3d/);
+  const row = () => cell.evaluate((el) => el.style.getPropertyValue('--row'));
+  const before = await row();
+  await expect.poll(row).not.toBe(before);
 });
 
 test('Send message opens the hand first, then the letter; Escape puts it back and refocuses the button', async ({ page }) => {
@@ -161,7 +165,7 @@ test.describe('reduced motion', () => {
     await expect(page.locator(section)).toHaveAttribute('data-state', 'open');
     expect(await page.evaluate(() => scrollY)).toBe(0);
     expect(await page.locator(`${section} [data-hand-layer="front"]`).evaluate((el) => el.style.translate)).toBe('');
-    expect(await page.locator(envelope).evaluate((el) => el.style.rotate)).toBe('');
+    expect(await page.locator(`${envelope} .spin-cell`).first().evaluate((el) => el.style.transform)).toBe('');
     await page.locator(send).click();
     await expect(page.locator(envelope)).toHaveAttribute('data-envelope-state', 'letter-out', { timeout: 500 });
     await expect(page.locator('#contact-letter .letter-body')).toBeVisible();

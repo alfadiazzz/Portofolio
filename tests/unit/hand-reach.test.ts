@@ -1,15 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { SPIN_FRAMES, spinFrame } from '../../src/components/contact/handReach';
+import { SPIN, spinView } from '../../src/components/contact/handReach';
 
-describe('spinFrame', () => {
-  it('frame plus remainder always adds up to the real angle, within half a step', () => {
-    const step = 360 / SPIN_FRAMES;
-    for (let ry = -400; ry <= 800; ry += 1.7) {
-      const { frame, rest } = spinFrame(ry);
-      expect(frame).toBeGreaterThanOrEqual(0);
-      expect(frame).toBeLessThan(SPIN_FRAMES);
-      expect(Math.abs(rest)).toBeLessThanOrEqual(step / 2 + 1e-9);
-      expect((((frame * step + rest - ry) % 360) + 540) % 360).toBeCloseTo(180);
+/** On-screen width of the envelope's frame `f` once stretched, from the same width model as the render. */
+const drawn = (v: { frame: number; sx: number }) => {
+  const a = (SPIN[v.frame]! / 180) * Math.PI;
+  return v.sx * (Math.abs(Math.cos(a)) + 0.05 * Math.abs(Math.sin(a)));
+};
+
+describe('spinView', () => {
+  it('draws a rendered angle as that frame, untouched', () => {
+    const { a, mix } = spinView(SPIN[7]!);
+    expect(a.frame).toBe(7);
+    expect(a.sx).toBeCloseTo(1);
+    expect(a.px).toBeCloseTo(0);
+    expect(mix).toBeCloseTo(0);
+  });
+
+  it('keeps both frames on one outline and never jumps between neighbouring angles', () => {
+    let prev = spinView(-0.25);
+    for (let ry = 0; ry <= 720; ry += 0.25) {
+      const v = spinView(ry);
+      expect(v.a.frame).toBeLessThan(SPIN.length);
+      expect(v.b.frame).toBe((v.a.frame + 1) % SPIN.length);
+      expect(drawn(v.a)).toBeCloseTo(drawn(v.b), 6);
+      expect(Math.abs(drawn(v.a) - drawn(prev.a))).toBeLessThan(0.006);
+      prev = v;
     }
   });
 });

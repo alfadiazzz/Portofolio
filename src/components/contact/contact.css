@@ -322,8 +322,19 @@
 .pocket-sheet {
   --n: 1;
 }
+/* two copies: this frame and the next one, cross-faded and stretched to the exact angle by handReach.ts */
+.spin-cell {
+  inset: 0;
+  will-change: transform, opacity;
+}
+.spin-cell + .spin-cell {
+  opacity: 0;
+}
+/* 88 frames in 4 columns of 22 */
 .spin-sheet {
-  --n: 40;
+  width: 400%;
+  height: 2200%;
+  transform: translate3d(calc(var(--col, 0) * -100% / 4), calc(var(--row, 0) * -100% / 22), 0);
 }
 
 /* ---- Envelope (layers: spin | back with the flap → letter → front pocket) ----
@@ -336,10 +347,11 @@
   top: 16%;
   width: 36%;
   aspect-ratio: 240 / 160;
-  perspective: 700px;
 }
 /* the render shows 28x30 cm around the 24x16 cm envelope, with room above for the open flap */
 .env-cell {
+  position: absolute;
+  pointer-events: none;
   left: calc(-2 / 24 * 100%);
   top: calc(-12 / 16 * 100%);
   width: calc(28 / 24 * 100%);
@@ -347,8 +359,8 @@
 }
 .env-spin {
   z-index: 4;
-  top: calc(-1 / 16 * 100%);
-  height: calc(18 / 16 * 100%);
+  top: calc(-2 / 16 * 100%);
+  height: calc(20 / 16 * 100%);
 }
 .env-back {
   z-index: 1;
@@ -570,7 +582,7 @@
 }
 
 /* letter-out: the letter leaves the envelope and becomes the form, centred over everything,
-   page dimmed behind it. Ancestors drop transform/filter/perspective so `fixed` means the viewport. */
+   page dimmed behind it. Ancestors drop transform/filter so `fixed` means the viewport. */
 .hand-section:has([data-envelope-state='letter-out']) {
   z-index: 60;
 }
@@ -584,7 +596,6 @@
   z-index: 20;
   transform: none;
   filter: none;
-  perspective: none;
 }
 [data-envelope][data-envelope-state='letter-out'] .letter {
   position: fixed;
@@ -684,8 +695,8 @@ html:not(.js) .env-spin {
   align-self: start;
   width: calc(var(--stage-w) * 0.28 * 28 / 24);
   height: auto;
-  aspect-ratio: 28 / 18;
-  margin-top: calc(var(--stage-w) * 0.2);
+  aspect-ratio: 28 / 20;
+  margin-top: calc(var(--stage-w) * 0.188);
 }
 html:not(.js) .env-back,
 html:not(.js) .env-front {
