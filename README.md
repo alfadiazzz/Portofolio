@@ -181,7 +181,7 @@ Kelas CSS yang dibutuhkan Lenis ada di `src/styles/global.css`. Tes: `tests/unit
 ### Tangan di bagian Kontak (Blender)
 
 Tangan manusia dan tangan robot dimodelkan dan dirender sepenuhnya oleh `scripts/blender/hands.py`
-(tanpa aset luar): 20 frame per tangan, dari rileks sampai menjulur ke depan. `scripts/hand-sprites.mjs`
+(tanpa aset luar): 20 frame per tangan, dari mengepal sampai telapak terbuka ke arah penonton. `scripts/hand-sprites.mjs`
 menyusunnya menjadi `public/contact/hand-*.webp`, dan `handReach.ts` memilih frame dari posisi gulir.
 Untuk merender ulang (ganti `human` dengan `robot` untuk tangan satunya):
 

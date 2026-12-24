@@ -21,8 +21,10 @@ WIDTH = int(argv[3]) if len(argv) > 3 else 1000
 SAMPLES = int(argv[4]) if len(argv) > 4 else 96
 ONLY = int(argv[5]) if len(argv) > 5 else None
 ASPECT = 0.62
-# arm swing, relaxed -> reaching: degrees towards the camera, degrees up, centimetres inwards
-YAW, LIFT, PUSH = (6, 50), (0, 5), (-2, 10)
+# whole arm, relaxed -> reaching: degrees towards the camera, fingertips down, palm turned up; hand centre
+YAW, DIP, ROLL = (45, 86), (4, 20), (120, 178)
+HAND = (0, 6, -7), (7, -16, -3)
+SIDE = 42  # the wrist bends sideways so the forearm still enters from the edge of the picture
 
 # ---------------------------------------------------------------- skeleton
 FINGERS = {  # MCP position in the hand frame, phalanx lengths, radii at MCP/PIP/DIP/tip
@@ -37,20 +39,20 @@ CHAINS = {**FINGERS, 'thumb': THUMB}
 # (abduction, MCP, PIP, DIP) in degrees, relaxed -> reaching
 POSES = {
     'human': {
-        'arm': (-6, -11), 'hand': (21, 2),
-        'index': ((-2, 26, 34, 18), (-6, -2, 12, 7)),
-        'middle': ((0, 37, 40, 22), (0, 11, 22, 12)),
-        'ring': ((2, 44, 44, 24), (4, 20, 28, 14)),
-        'pinky': ((5, 48, 44, 24), (10, 28, 30, 15)),
-        'thumb': ((0, 2, 18, 20), (0, -8, 8, 10)),
+        'arm': (22, 34), 'hand': (0, 0),
+        'index': ((-2, 48, 60, 34), (-7, 4, 12, 7)),
+        'middle': ((0, 54, 64, 36), (-1, 8, 15, 9)),
+        'ring': ((2, 58, 66, 36), (4, 12, 18, 10)),
+        'pinky': ((5, 60, 64, 34), (11, 16, 20, 11)),
+        'thumb': ((0, 8, 24, 26), (0, -8, 6, 8)),
     },
     'robot': {
-        'arm': (-9, -16), 'hand': (22, 1),
-        'index': ((-2, 30, 46, 26), (-3, -4, 13, 8)),
-        'middle': ((0, 48, 56, 34), (0, 26, 36, 22)),
-        'ring': ((2, 56, 60, 36), (4, 40, 44, 26)),
-        'pinky': ((4, 60, 56, 34), (8, 50, 48, 28)),
-        'thumb': ((0, 6, 26, 30), (0, -4, 14, 16)),
+        'arm': (22, 34), 'hand': (0, 0),
+        'index': ((-2, 48, 60, 34), (-6, 4, 14, 9)),
+        'middle': ((0, 54, 64, 36), (0, 9, 18, 11)),
+        'ring': ((2, 58, 66, 36), (5, 14, 22, 13)),
+        'pinky': ((4, 60, 64, 34), (10, 18, 24, 14)),
+        'thumb': ((0, 8, 28, 30), (0, -4, 12, 14)),
     },
 }
 
@@ -75,7 +77,7 @@ def pose(t, who=WHICH):
     """Bone matrices in world space: origin at the joint, X along the bone, Z dorsal."""
     p = POSES[who]
     mix = lambda a, b, k: a + (b - a) * k
-    m = {'arm': ry(mix(*p['arm'], t)), 'hand': ry(mix(*p['hand'], t))}
+    m = {'arm': rz(-SIDE * t) @ ry(mix(*p['arm'], t)), 'hand': ry(mix(*p['hand'], t))}
     for i, (name, (base, lens, _)) in enumerate(CHAINS.items()):
         # fingers unfold one after another, index first
         k = min(1, max(0, (t - 0.05 * i) / (1 - 0.05 * 4))) if name != 'thumb' else t
@@ -90,11 +92,11 @@ def pose(t, who=WHICH):
 
 
 def root(t):
-    """Swings the whole arm about the elbow, out of the picture plane and towards the viewer."""
+    """Holds the hand out to the viewer: palm up, fingers towards the camera, moving closer."""
     k = t * t * (3 - 2 * t)
-    yaw, lift, push = (a + (b - a) * k for a, b in (YAW, LIFT, PUSH))
-    e = Matrix.Translation((-30, 0, 0))
-    return Matrix.Translation((push, 0, 0)) @ e @ rz(-yaw) @ ry(-lift) @ e.inverted()
+    yaw, dip, roll, x, y, z = (a + (b - a) * k for a, b in (YAW, DIP, ROLL, *zip(*HAND)))
+    turn = rz(-yaw) @ ry(dip) @ Matrix.Rotation(math.radians(roll), 4, 'X')
+    return Matrix.Translation((x, y, z)) @ turn @ Matrix.Translation((-7, 0, 0))
 
 
 # ---------------------------------------------------------------- scene helpers
@@ -271,7 +273,7 @@ def ss(a, b, x):
 def build_human():
     import openvdb
     m = pose(1)
-    arr, lo, step = fine_sdf(m, (-40, -9, -16), (22, 7, 6))
+    arr, lo, step = fine_sdf(m, (-38, -10, -10), (22, 24, 32))
     g = openvdb.FloatGrid(1.0)
     g.copyFromArray(arr)
     pts, tris, quads = g.convertToPolygons(isovalue=0.0, adaptivity=0.0)
@@ -592,7 +594,7 @@ def build_robot():
 # ---------------------------------------------------------------- render
 sc = reset()
 apply = build_human() if WHICH == 'human' else build_robot()
-camera((-1.8, 0, -4.5), 56)
+camera((-1.8, 0, -4.5), 50)
 C = (4, 0, 0)
 area((-6, -45, 48), C, 22, 21000, (1.0, 0.95, 0.88))
 area((40, -30, 12), C, 20, 3500, (0.86, 0.92, 1.0))

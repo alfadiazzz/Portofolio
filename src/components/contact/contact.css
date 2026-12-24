@@ -242,7 +242,7 @@
 
 .hand-section {
   --stage-h: clamp(14.5rem, 27vw, 24.5rem);
-  --hand-w: 54vw;
+  --hand-w: 50vw;
   --env-w: clamp(9.25rem, 15vw, 13.5rem);
   position: relative;
   display: flex;
@@ -253,7 +253,7 @@
 @media (max-width: 767.98px) {
   .hand-section {
     --stage-h: clamp(10.5rem, 45vw, 14rem);
-    --hand-w: 51vw;
+    --hand-w: 45vw;
     --env-w: clamp(6.75rem, 30vw, 8.75rem);
   }
 }
@@ -316,14 +316,14 @@
 /* --cell is printed by scripts/hand-sprites.mjs; --tip is the height in the cell that lines up with the
    envelope's centre (set by eye so both hands sit level) */
 .hand-human {
-  --cell: 1000 / 319;
-  --tip: 48%;
+  --cell: 1000 / 352;
+  --tip: 14%;
   left: -1.5vw;
   transform-origin: 0% var(--tip);
 }
 .hand-robot {
-  --cell: 1000 / 343;
-  --tip: 30.6%;
+  --cell: 1000 / 337;
+  --tip: 11%;
   right: -1.5vw;
   transform-origin: 100% var(--tip);
 }
@@ -345,7 +345,7 @@
 }
 
 /* ---- Envelope (layers: back → letter → front pocket → flap) ----
-   Centred at y = 44% of the stage; the hands reach forward over its edges. */
+   Centred at y = 44% of the stage; it floats above the two open palms, thumbs over its edges. */
 .envelope {
   position: absolute;
   z-index: 3;
