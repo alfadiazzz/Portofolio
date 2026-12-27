@@ -53,8 +53,8 @@ const ogLocaleAlt = locale === 'id' ? 'en_US' : 'id_ID';
 
 // Home pages: preload whichever hero image is on screen first. With motion allowed, a visit
 // without the intro opens on the alt (`hero-alt`, then burnt away); under reduced motion it is the
-// photo. The media queries mirror that check. A visit that plays the intro shows the photo through
-// the letter instead: the head script, which knows the session and the theme, preloads that photo
+// photo. The media queries mirror that check. A visit that plays the intro lands the photo
+// from the intro's strip instead: the head script, which knows the session and the theme, preloads that photo
 // itself from `introPhotoPreload` (the alt is still fetched, for the ribbon and cursor trail).
 const heroPreload = (img: HeroImage, media: string) => {
   const s = img.sources[0];
@@ -118,7 +118,7 @@ const introPhotoPreload = intro
         var d = document.documentElement;
         var w = window;
         d.classList.add('js');
-        // Intro clock: IntroA shortens the sequence when it starts late (slow load).
+        // Intro clock: the overlay's CSS and IntroStrip both run from it.
         try {
           w.__introT0 = performance.now();
         } catch (e) {}
@@ -152,7 +152,8 @@ const introPhotoPreload = intro
         } catch (e) {}
         // `hero-alt` (visits without the intro): the hero opens on the alternate image, which the
         // ribbon island then burns away to the photo (it removes the class when it takes over).
-        // With the intro, the photo itself shows through the letter: preload it (light or dark).
+        // With the intro, the photo itself is the middle of the strip: preload it (light or dark)
+        // and the sheet of small pictures beside it.
         if (!reduce && seen) d.classList.add('hero-alt');
         if (!reduce && !seen) {
           try {
@@ -169,18 +170,24 @@ const introPhotoPreload = intro
             } else l.href = p.href;
             l.setAttribute('data-intro-photo', '');
             document.head.appendChild(l);
+            var s = document.createElement('link');
+            s.rel = 'preload';
+            s.as = 'image';
+            s.href = '/intro/strip.webp';
+            document.head.appendChild(s);
           } catch (e) {}
         }
         if (!reduce) {
           setTimeout(function () {
             d.classList.remove('hero-enter', 'hero-alt');
-          }, seen ? 2500 : 5300);
+          }, seen ? 2500 : 8500);
         }
         if (seen) return;
         d.classList.add('intro-pending');
         if (reduce) d.classList.add('intro-reduced');
-        // Safety net: never keep the page covered if the intro script throws or fails to load.
-        setTimeout(function () {
+        // Safety net: never keep the page covered if the intro script fails to load (first timeout)
+        // or gets stuck while playing (second one).
+        var uncover = function () {
           if (!d.classList.contains('intro-pending')) return;
           try {
             sessionStorage.setItem('intro-seen', '1');
@@ -189,8 +196,12 @@ const introPhotoPreload = intro
               if (String(w.name).indexOf(MARK) === -1) w.name = w.name + MARK;
             } catch (e2) {}
           }
-          d.classList.remove('intro-pending', 'intro-reduced');
+          d.classList.remove('intro-pending', 'intro-reduced', 'intro-reveal');
+        };
+        setTimeout(function () {
+          if (reduce || !('introOn' in d.dataset)) uncover();
         }, reduce ? 300 : 3800);
+        setTimeout(uncover, 8000);
       })();
     </script>
   </head>

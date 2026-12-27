@@ -40,9 +40,9 @@ test('overlay plays once, then is gone and not shown again this session', async 
   await page.waitForTimeout(Math.max(0, 200 - (Date.now() - start)));
   await expect(page.locator(overlay)).toBeVisible();
   await expect(page.locator('html')).toHaveClass(/intro-pending/);
-  // poll often: expect()'s back-off would only look again after the 4 s budget
+  // poll often: expect()'s back-off could miss the budget
   await page.waitForFunction(() => !document.documentElement.classList.contains('intro-pending'), null, {
-    timeout: 4000 - (Date.now() - start),
+    timeout: 8000 - (Date.now() - start),
     polling: 50,
   });
   await expect(page.locator(overlay)).toBeHidden();
@@ -87,38 +87,31 @@ test('if the intro script never loads, the safety timeout uncovers the page', as
   await expect(page.locator('main h2').first()).toBeVisible();
 });
 
-test('slow script load: the first frame shows at once and the page is uncovered within 4 s', async ({ page }) => {
-  // No island script arrives before 1.5 s after navigation, like a slow phone connection.
+test('slow script load: the letter shows at once and the page is uncovered without the strip', async ({ page }) => {
+  // No island script arrives before 2.8 s after navigation, like a slow phone connection.
   let start = Date.now();
   await page.route(/\/_astro\/.*\.js$/, async (route) => {
-    await new Promise((r) => setTimeout(r, Math.max(0, start + 1500 - Date.now())));
+    await new Promise((r) => setTimeout(r, Math.max(0, start + 2800 - Date.now())));
     await route.continue();
-  });
-  // Page-side clock: when the overlay stops covering the page (intro-pending removed).
-  await page.addInitScript(() => {
-    const w = window as unknown as { __uncoveredAt?: number };
-    // documentElement does not exist yet when init scripts run: watch the whole document.
-    new MutationObserver(() => {
-      const html = document.documentElement;
-      if (w.__uncoveredAt === undefined && html.classList.contains('js') && !html.classList.contains('intro-pending'))
-        w.__uncoveredAt = performance.now();
-    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
   });
   start = Date.now();
   await page.goto('/', { waitUntil: 'commit' });
   await expect(page.locator('html')).toHaveClass(/intro-pending/);
-  // before any script has run, the CSS letter build already shows the slab (not a blank white page)
+  // before any script has run, the CSS opening already shows the full letter
   await expect
-    .poll(() => page.locator('.intro-cover-top').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).d), {
-      timeout: 1400,
-    })
-    .toBeLessThan(0.9);
-  // Measured on the page's own clock (from navigation start), so test-runner latency under a
-  // parallel run does not count against the 4 s budget.
+    .poll(() => page.locator('.intro-open').evaluate((el) => getComputedStyle(el).clipPath), { timeout: 2500 })
+    .toMatch(/^inset\(0(px|%)?( 0px)?\)$/);
+  await expect(page.locator('html')).toHaveClass(/intro-pending/);
   await expect(page.locator(overlay)).toBeHidden({ timeout: 6000 });
-  await expect(page.locator('html')).not.toHaveClass(/intro-pending/);
-  const at = await page.evaluate(() => (window as unknown as { __uncoveredAt?: number }).__uncoveredAt ?? Infinity);
-  expect(at).toBeLessThan(4000);
+  await expect(page.locator('.hero-visual')).toHaveCSS('opacity', '1');
+});
+
+test('if the pictures never load, the page is uncovered anyway', async ({ page }) => {
+  await page.route('**/intro/strip.webp', (route) => route.abort());
+  await page.goto('/');
+  await expect(page.locator(overlay)).toBeHidden({ timeout: 4000 });
+  await expect(page.locator('main h1')).toBeVisible();
+  await expect(page.locator('.hero-visual')).toHaveCSS('opacity', '1');
 });
 
 test('with storage blocked the theme toggle works and the intro plays only once, without errors', async ({ page }) => {
@@ -135,7 +128,7 @@ test('with storage blocked the theme toggle works and the intro plays only once,
   await page.goto('/');
   expect(await page.evaluate(() => { try { return typeof sessionStorage; } catch { return 'blocked'; } })).toBe('blocked');
   await expect(page.locator('html')).toHaveClass(/intro-pending/);
-  await expect(page.locator(overlay)).toBeHidden({ timeout: 4000 });
+  await expect(page.locator(overlay)).toBeHidden({ timeout: 8000 });
   await expect(page.locator('html')).not.toHaveClass(/intro-pending/);
   await hydrated(page);
 
@@ -179,7 +172,7 @@ test('the animation code is not loaded once the intro was seen', async ({ page }
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   expect(scripts.some((u) => /IntroGate/.test(u))).toBe(true);
-  expect(scripts.filter((u) => /IntroA/.test(u))).toEqual([]);
+  expect(scripts.filter((u) => /IntroStrip/.test(u))).toEqual([]);
 });
 
 test('intro photo is not requested once the intro was seen (project page has no hero)', async ({ page }) => {
@@ -198,7 +191,7 @@ test('intro photo is not requested once the intro was seen (project page has no 
   await expect(page.locator('.intro-photo')).toHaveCount(0);
 });
 
-test.describe('reduced-motion intro is plain white', () => {
+test.describe('reduced-motion intro is a plain screen', () => {
   test.use({ reducedMotion: 'reduce' });
   test('no photo inside the overlay', async ({ page }) => {
     await page.goto('/');
@@ -226,10 +219,16 @@ async function lumaAt(page: Page, x: number, y: number): Promise<number> {
   );
 }
 
+const phase = (page: Page, name: string) =>
+  page.waitForFunction((n) => document.querySelector('[data-intro]')?.getAttribute('data-phase') === n, name, {
+    timeout: 6000,
+    polling: 20,
+  });
+
 test.describe('hand-off to the live hero', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('the A starts blank, then its legs open onto the real hero, whose photo rises into place', async ({ page }) => {
+  test('the strip plays on the page background, then the photo lands on the live one', async ({ page }) => {
     await page.goto('/en/');
     await expect(page.locator(overlay)).toBeVisible();
     // the overlay never carries its own copy of the photo
@@ -238,84 +237,70 @@ test.describe('hand-off to the live hero', () => {
     await expect(page.locator('html')).not.toHaveClass(/hero-alt/);
     await expect(page.locator('link[rel="preload"][data-intro-photo]')).toHaveCount(1);
 
-    const photo = page.locator('[data-hero-photo]');
+    await phase(page, 'strip');
+    expect(await lumaAt(page, 8, 892)).toBeLessThan(30); // dark theme: no white flash
+
+    await phase(page, 'leave');
     const visual = page.locator('.hero-visual');
-    // while the letter is still small, the corners are the overlay's white
-    await page.waitForFunction(() => document.querySelector('[data-intro]')?.getAttribute('data-phase') === 'zoom', null, {
-      timeout: 4000,
-      polling: 20,
-    });
-    expect(await lumaAt(page, 8, 892)).toBeGreaterThan(200);
-    expect(await lumaAt(page, 1400, 892)).toBeGreaterThan(200);
+    await page.waitForFunction(() => document.documentElement.classList.contains('intro-reveal'), null, { polling: 20 });
+    // the photo is still on its way: the live one stays out of sight, and so does the nav's own mark
+    await expect(visual).toHaveCSS('opacity', '0');
+    await expect(page.locator('.pill-logo svg g')).toHaveCSS('visibility', 'hidden');
 
-    // fully zoomed (overlay not yet faded): the page shows through the letter, the photo still a
-    // little low and blurred
-    await page.waitForFunction(() => document.querySelector('[data-intro]')?.getAttribute('data-phase') === 'reveal', null, {
-      timeout: 4000,
-      polling: 20,
-    });
-    await expect(page.locator('html')).toHaveClass(/intro-pending/);
-    const during = (await photo.boundingBox())!;
-    expect(await page.locator('[data-ribbon]').getAttribute('data-face')).not.toBe('alt');
-    expect(await visual.evaluate((el) => getComputedStyle(el).filter)).toMatch(/blur/);
-    expect(await lumaAt(page, 8, 892)).toBeLessThan(200); // the corner is the page now, not white
-
-    await expect(page.locator(overlay)).toBeHidden({ timeout: 2000 });
-    const after = (await photo.boundingBox())!;
-    // it rose into its own place and sharpened; nothing is left on the element
-    expect(during.y).toBeGreaterThan(after.y + 4);
-    expect(await visual.evaluate((el) => [getComputedStyle(el).transform, getComputedStyle(el).filter])).toEqual([
-      'none',
-      'none',
-    ]);
+    await expect(page.locator(overlay)).toBeHidden({ timeout: 6000 });
+    await expect(visual).toHaveCSS('opacity', '1');
+    await expect(page.locator('.pill-logo svg g')).toHaveCSS('visibility', 'visible');
     await expect(page.locator('[data-ribbon]')).toHaveAttribute('data-face', 'photo', { timeout: 2000 });
-    const face = { x: after.x + after.width * 0.48, y: after.y + after.height * 0.22 };
-    const lum = await lumaAt(page, face.x, face.y);
-    expect(lum).toBeGreaterThan(60); // a photo pixel (skin), not the page background...
-    expect(lum).toBeLessThan(235); // ...nor white
+    const box = (await page.locator('[data-hero-photo]').boundingBox())!;
+    const lum = await lumaAt(page, box.x + box.width * 0.48, box.y + box.height * 0.22);
+    expect(lum).toBeGreaterThan(60); // a photo pixel (skin), not the page background
+    expect(lum).toBeLessThan(235);
   });
 
-  test('skipping mid-zoom leaves the photo in place and sharp', async ({ page }) => {
+  test('skipping while the photo is on its way leaves the live one in place', async ({ page }) => {
     await page.goto('/en/');
-    await page.waitForFunction(() => document.querySelector('[data-intro]')?.getAttribute('data-phase') === 'zoom', null, {
-      timeout: 4000,
-      polling: 20,
-    });
+    await phase(page, 'leave');
     await page.keyboard.press('Escape');
     await expect(page.locator(overlay)).toBeHidden({ timeout: 300 });
-    expect(
-      await page.locator('.hero-visual').evaluate((el) => [getComputedStyle(el).transform, getComputedStyle(el).filter]),
-    ).toEqual(['none', 'none']);
+    await expect(page.locator('.hero-visual')).toHaveCSS('opacity', '1');
+    await expect(page.locator('.hero-ch').last()).toBeVisible();
+    await expect(page.locator('html')).not.toHaveClass(/intro-reveal/);
   });
 
-  test('the ribbon waits for the intro, then the hero enters within 1.5 s of the intro ending', async ({ page }) => {
+  test('the light theme plays on its own background', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('theme', 'light'));
     await page.goto('/en/');
-    await expect(page.locator('html')).toHaveClass(/intro-pending/);
+    await phase(page, 'strip');
+    expect(await lumaAt(page, 8, 892)).toBeGreaterThan(220);
+  });
+
+  test('the name rises during the landing; the ribbon waits for the end', async ({ page }) => {
+    await page.goto('/en/');
     await expect(page.locator('html')).toHaveClass(/hero-enter/);
     const ribbon = page.locator('[data-ribbon]');
-    // hydrated during the intro, but holding its first sweep back
     await expect(ribbon).toHaveAttribute('data-ribbon', 'waiting', { timeout: 3000 });
-    // the name and the nav are hidden under the overlay
     expect(await page.locator('.hero-line-in').first().evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
 
+    await page.waitForFunction(() => document.documentElement.classList.contains('hero-letters'), null, {
+      timeout: 6000,
+      polling: 20,
+    });
+    await expect(page.locator('html')).toHaveClass(/intro-pending/);
+
     await page.waitForFunction(() => !document.documentElement.classList.contains('intro-pending'), null, { timeout: 4000 });
-    const ended = Date.now();
     await expect(ribbon).toHaveAttribute('data-ribbon', 'running');
     await page.waitForFunction(
-      () => {
-        const els = [
-          document.querySelector('.pill-wrap'),
-          ...document.querySelectorAll('.hero-line-in, .hero [data-enter]'),
-        ] as Element[];
-        return els.every((el) => {
+      () =>
+        [
+          document.querySelector('.pill-wrap')!,
+          ...document.querySelectorAll('.hero-line-in, .hero-ch, .hero [data-enter]'),
+        ].every((el) => {
           const cs = getComputedStyle(el);
           return cs.opacity === '1' && (cs.transform === 'none' || new DOMMatrix(cs.transform).isIdentity);
-        });
-      },
+        }),
       null,
       { timeout: 1500, polling: 50 },
     );
-    expect(Date.now() - ended).toBeLessThanOrEqual(1500);
     await expect(page.locator('main h1')).toBeVisible();
   });
 });

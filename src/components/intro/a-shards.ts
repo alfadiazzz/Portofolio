@@ -17,13 +17,3 @@ export const A_SHARDS: string[] = [
   // right leg
   '57,4 84.29,96 72.1,96 50.38,24.57',
 ];
-
-/** The open counter under the crossbar (where the hero photo shows through while the A grows). */
-export const A_COUNTER = '36.8,68.95 64.1,68.95 72.1,96 28.29,96';
-
-/**
- * Point the intro zooms into, in the same 100 x 100 box: on the crossbar wedge, just left of its
- * seam with the right leg, so the camera goes into the body of the letter (the legs and the
- * crossbar become the window onto the page) while the letter stays centred.
- */
-export const A_ZOOM_ORIGIN = { x: 57, y: 57 } as const;

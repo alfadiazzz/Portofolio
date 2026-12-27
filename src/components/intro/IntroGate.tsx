@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import IntroScene from './IntroScene';
-import type { IntroAProps } from './IntroA';
+import type { IntroStripProps } from './IntroStrip';
 import { t, type Locale } from '../../lib/i18n';
 import { introElapsed, markIntroSeen } from '../../lib/intro';
 
@@ -17,12 +17,12 @@ export function finishIntro(skipped = false) {
 
 /**
  * The CSS letter build starts when the overlay is first styled, which can trail the head script's
- * clock by ~0.1 s; line it up with that clock so the GSAP part (timed from the same clock) follows
+ * clock by ~0.1 s; line it up with that clock so the scripted part (timed from the same clock) follows
  * on seamlessly.
  */
 function syncLetterBuild(root: HTMLElement) {
   const ms = introElapsed() * 1000;
-  for (const el of root.querySelectorAll('.intro-cover, .intro-grow')) {
+  for (const el of root.querySelectorAll('.intro-line, .intro-open')) {
     for (const a of el.getAnimations?.() ?? []) {
       try {
         a.currentTime = ms;
@@ -46,13 +46,13 @@ function restoreFocus() {
 
 /**
  * Renders the intro overlay (visible only while <html> carries `intro-pending`, set by the head
- * script on the first home-page view of a session). The GSAP animation (IntroA) is imported
- * only when the intro actually plays; until then the overlay builds the letter in CSS.
+ * script on the first home-page view of a session). The animation (IntroStrip) is imported
+ * only when the intro actually plays; until then the overlay draws the letter in CSS.
  * The gate unmounts when the intro ends, is skipped, or the head script's safety timeout fires.
  */
 export default function IntroGate({ locale }: { locale: Locale }) {
   const [show, setShow] = useState(true);
-  const [Intro, setIntro] = useState<{ C: ComponentType<IntroAProps>; root: HTMLElement; elapsed: number } | null>(
+  const [Intro, setIntro] = useState<{ C: ComponentType<IntroStripProps>; root: HTMLElement; elapsed: number } | null>(
     null,
   );
   const done = useRef(false);
@@ -73,6 +73,7 @@ export default function IntroGate({ locale }: { locale: Locale }) {
     const root = document.querySelector<HTMLElement>('[data-intro]');
     root?.querySelector<HTMLButtonElement>('.intro-skip')?.focus({ preventScroll: true });
     if (root) syncLetterBuild(root);
+    html.dataset.introOn = ''; // the head script's early safety timeout stands down
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') finish(true);
@@ -93,7 +94,7 @@ export default function IntroGate({ locale }: { locale: Locale }) {
     // Reduced motion: the CSS fade and the head script's 300 ms timeout are all there is.
     let alive = true;
     if (root && !html.classList.contains('intro-reduced')) {
-      import('./IntroA')
+      import('./IntroStrip')
         .then((m) => {
           if (alive && html.classList.contains(PENDING)) setIntro({ C: m.default, root, elapsed: introElapsed() });
         })

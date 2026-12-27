@@ -21,6 +21,9 @@ const bullets = [
   { key: 'hero.study', icon: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5' },
   { key: 'hero.stack', icon: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14' },
 ] as const;
+
+/** One element per letter, so the name can rise letter by letter behind the intro (hero.css). */
+const name = ['SYAHRIAL', 'ALFADIAZ'];
 ---
 
 <section id="home" class="hero" aria-label={t(locale, 'hero.label')}>
@@ -50,8 +53,9 @@ const bullets = [
   </button>
   <div class="hero-copy">
     <h1 class="hero-name" aria-label="Syahrial Alfadiaz">
-      <span class="hero-line"><span class="hero-line-in" style="--i: 0">SYAHRIAL</span></span>
-      <span class="hero-line"><span class="hero-line-in" style="--i: 1">ALFADIAZ</span></span>
+      {name.map((word, i) => (
+        <span class="hero-line"><span class="hero-line-in" style={`--i: ${i}`}>{[...word].map((c, k) => <span class="hero-ch" style={`--c: ${i * name[0].length + k}`}>{c}</span>)}</span></span>
+      ))}
     </h1>
     <p class="hero-fullname" data-enter style="--i: 0">{t(locale, 'hero.fullname')}</p>
     <ul class="hero-bullets" data-hero-bullets>

@@ -307,6 +307,20 @@ html.hero-entering .hero [data-enter] {
   animation: hero-fade-up 0.3s cubic-bezier(0.33, 1, 0.68, 1)
     calc(var(--enter-base, 0s) + 0.25s + var(--i, 0) * 0.07s) backwards;
 }
+/* Behind the intro: the name rises letter by letter while the photo lands, the rest follows. */
+.hero-ch {
+  display: inline-block;
+}
+html.hero-letters.hero-entering .hero-line-in {
+  animation: none;
+}
+html.hero-letters.hero-entering .hero-ch {
+  animation: hero-rise 0.85s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--c) * 0.038s) backwards;
+}
+html.hero-letters.hero-entering .hero [data-enter] {
+  animation-duration: 0.6s;
+  animation-delay: calc(0.45s + var(--i, 0) * 0.07s);
+}
 @keyframes hero-drop {
   from {
     opacity: 0;

@@ -15,7 +15,8 @@
     "test:e2e:fixtures": "playwright test --trace off -c playwright.fixtures.config.ts",
     "typecheck": "tsc --noEmit",
     "lighthouse": "lighthouse http://127.0.0.1:4321/ --quiet --chrome-flags=\"--headless=new --no-sandbox\" --only-categories=performance,accessibility,best-practices,seo --output=html --output-path=./lighthouse-report.html",
-    "hero-images": "node scripts/hero-images.mjs"
+    "hero-images": "node scripts/hero-images.mjs",
+    "intro-strip": "node scripts/intro-strip.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^4.4.2",

@@ -89,7 +89,7 @@ src/
   components/
     hero/                        nama besar + potret WebGL (RibbonReveal.tsx, portrait-gl.ts,
                                  burn.ts untuk cadangan 2D, ribbon-paths.ts untuk pita di HP)
-    intro/                       animasi pembuka huruf A
+    intro/                       animasi pembuka: huruf A, deretan gambar, lalu foto hero
     shell/                       pill nav, tema, bahasa, hujan kode, bar bawah
     work/                        kartu proyek, filter, halaman studi kasus
     sections/                    stack, keahlian, sorotan, pengalaman, acara, sertifikat, testimoni, marquee, footer
