@@ -3,15 +3,17 @@
   "locale": "en",
   "order": 3,
   "title": "Data visualization & dashboards",
-  "description": "Presenting findings through interactive Streamlit dashboards and Plotly and matplotlib charts, including a province map of the minimum-wage ratio.",
+  "description": "Streamlit dashboards, a minimum-wage ratio map of 34 provinces, and an interactive data story about 215 major earthquakes.",
   "stack": [
     "Streamlit",
     "Plotly",
-    "matplotlib"
+    "matplotlib",
+    "WebGL"
   ],
   "projects": [
     "olist-ecommerce-analytics",
-    "eda-ipm-kemiskinan-ump"
+    "eda-ipm-kemiskinan-ump",
+    "gempa"
   ],
-  "draft": true
+  "draft": false
 }

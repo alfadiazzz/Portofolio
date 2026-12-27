@@ -3,7 +3,7 @@
   "locale": "en",
   "order": 1,
   "title": "Data cleaning & EDA",
-  "description": "Turning raw data into a sound base for analysis, for example BPS tables for 34 provinces (including merging the Papua split-off provinces back together) and Olist order data with explicit definitions for customers and time window. Then exploring it to find patterns and outliers.",
+  "description": "Checking how data is defined before looking for patterns. For example, merging the split-off Papua provinces into their parents in the BPS data, and identifying Olist customers by customer_unique_id so repeat buyers are counted.",
   "stack": [
     "Python",
     "pandas",
@@ -14,5 +14,5 @@
     "eda-ipm-kemiskinan-ump",
     "olist-ecommerce-analytics"
   ],
-  "draft": true
+  "draft": false
 }

@@ -2,14 +2,14 @@
   "slug": "machine-learning",
   "locale": "id",
   "order": 4,
-  "title": "Machine learning (dalam proses)",
-  "description": "Statistik dan machine learning masih dalam proses belajar. Yang sudah terdokumentasi di proyek baru statistik dasar: korelasi dan regresi linear sederhana untuk mencari provinsi yang menyimpang.",
+  "title": "Statistik & machine learning (dalam proses)",
+  "description": "Korelasi dan regresi linear sederhana untuk mencari provinsi yang menyimpang dari pola IPM dan kemiskinan. Machine learning masih saya pelajari.",
   "stack": [
-    "scikit-learn",
-    "TensorFlow"
+    "Python",
+    "pandas"
   ],
   "projects": [
     "eda-ipm-kemiskinan-ump"
   ],
-  "draft": true
+  "draft": false
 }

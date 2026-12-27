@@ -24,7 +24,7 @@ const id = {
 
   'heading.work': 'Studi kasus *pilihan*',
   'heading.stack': 'Tools & *teknologi* yang kupakai',
-  'heading.about': 'Membangun *sistem* dengan jelas & hidup',
+  'heading.about': 'Dari data mentah ke *temuan*',
   'heading.contact': 'Mulai *percakapan*',
 
   'eyebrow.work': '01 · KARYA PILIHAN',
@@ -170,7 +170,7 @@ const en: Record<StringKey, string> = {
 
   'heading.work': 'Featured *case studies*',
   'heading.stack': 'Tools & *technologies* I build with',
-  'heading.about': 'Crafting *systems* with clarity & motion',
+  'heading.about': 'From raw data to *findings*',
   'heading.contact': 'Start a *conversation*',
 
   'eyebrow.work': '01 · SELECTED WORKS',

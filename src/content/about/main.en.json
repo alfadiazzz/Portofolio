@@ -2,6 +2,6 @@
   "slug": "main",
   "locale": "en",
   "heading": "About me",
-  "draft": true,
-  "body": "I am Muhammad Syahrial Alfadiaz (Diaz), an Information Technology Education student at the Faculty of Computer Science, Universitas Brawijaya, in Malang.\n\nI am working toward becoming a data analyst and data scientist (in progress). My current focus is data cleaning, EDA and visualization, plus statistics and machine learning, which I am still learning. As a side quest, I build web apps with Laravel and React.\n\nMy motto: \"In God we trust. All others must bring data.\" (W. Edwards Deming)."
+  "draft": false,
+  "body": "I'm Muhammad Syahrial Alfadiaz (Diaz), an Information Technology Education student at the Faculty of Computer Science, Universitas Brawijaya, in Malang, Indonesia. I started in 2025.\n\nI analyze data with SQL and Python. Two of my findings: only 3.0% of Olist customers ordered again, and provinces with high human development don't necessarily have a high minimum wage relative to their poverty line.\n\nI'm still learning statistics and machine learning, and I also build web apps with Laravel and React. I'm currently looking for an internship or job in data."
 }

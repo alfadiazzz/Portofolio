@@ -329,28 +329,10 @@ tahun baru.
 
 ## Draf yang perlu ditinjau
 
-Teks berikut ditulis pembangun **hanya dari fakta** di README profil GitHub dan README proyek, dan
-ditandai `draft: true`. Penting: `draft: true` **hanya penanda tinjauan**; teksnya tetap tampil di
-situs apa adanya (tidak disembunyikan). Mohon baca dan koreksi; setelah kamu tinjau, set
-`draft: false` untuk menandai bahwa teks itu sudah diperiksa. Build produksi di Vercel menampilkan
-peringatan (bukan gagal) berisi daftar file yang masih `draft: true`.
-
-- `src/content/about/main.id.json`
-- `src/content/about/main.en.json`
-- `src/content/expertise/data-cleaning-eda.id.json`
-- `src/content/expertise/data-cleaning-eda.en.json`
-- `src/content/expertise/sql-analytics.id.json`
-- `src/content/expertise/sql-analytics.en.json`
-- `src/content/expertise/data-visualization.id.json`
-- `src/content/expertise/data-visualization.en.json`
-- `src/content/expertise/machine-learning.id.json`
-- `src/content/expertise/machine-learning.en.json`
-- `src/content/expertise/web-development.id.json`
-- `src/content/expertise/web-development.en.json`
-
-Hal yang perlu dicek khusus: nama panggilan "Diaz" di teks Tentang, stack scikit-learn/TensorFlow
-di keahlian machine learning (diambil dari badge profil, belum ada proyeknya), dan judul/stack
-keahlian web development yang masih umum.
+Teks Tentang dan Keahlian sudah ditinjau (`draft: false`). Kalau nanti ada teks baru yang belum
+diperiksa, tandai `draft: true` di filenya. Itu **hanya penanda tinjauan**: teksnya tetap tampil
+di situs, dan build produksi di Vercel menampilkan peringatan (bukan gagal) berisi daftar file
+yang masih `draft: true`.
 
 ## Keputusan pembangun yang perlu dikonfirmasi
 

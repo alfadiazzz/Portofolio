@@ -3,7 +3,7 @@
   "locale": "en",
   "order": 2,
   "title": "SQL analytics",
-  "description": "Answering business questions with SQL: CTEs, window functions (ROW_NUMBER, PERCENT_RANK), cohort analysis and RFM segmentation, with shared rules kept in one set of views.",
+  "description": "CTEs and window functions in DuckDB to measure revenue, repeat purchases by cohort, RFM segments, and the effect of late delivery on ratings.",
   "stack": [
     "SQL",
     "DuckDB"
@@ -11,5 +11,5 @@
   "projects": [
     "olist-ecommerce-analytics"
   ],
-  "draft": true
+  "draft": false
 }

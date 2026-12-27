@@ -3,15 +3,17 @@
   "locale": "id",
   "order": 3,
   "title": "Visualisasi data & dasbor",
-  "description": "Menyajikan temuan lewat dasbor Streamlit interaktif dan grafik Plotly serta matplotlib, termasuk peta rasio UMP per provinsi.",
+  "description": "Dasbor Streamlit, peta rasio UMP 34 provinsi, dan cerita data interaktif tentang 215 gempa besar.",
   "stack": [
     "Streamlit",
     "Plotly",
-    "matplotlib"
+    "matplotlib",
+    "WebGL"
   ],
   "projects": [
     "olist-ecommerce-analytics",
-    "eda-ipm-kemiskinan-ump"
+    "eda-ipm-kemiskinan-ump",
+    "gempa"
   ],
-  "draft": true
+  "draft": false
 }

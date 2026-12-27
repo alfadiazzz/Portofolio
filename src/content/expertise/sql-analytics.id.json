@@ -2,8 +2,8 @@
   "slug": "sql-analytics",
   "locale": "id",
   "order": 2,
-  "title": "SQL analytics",
-  "description": "Menjawab pertanyaan bisnis dengan SQL: CTE, window function (ROW_NUMBER, PERCENT_RANK), analisis kohort, dan segmentasi RFM, dengan aturan bersama di satu berkas view.",
+  "title": "Analisis SQL",
+  "description": "CTE dan window function di DuckDB untuk menghitung pendapatan, pembelian ulang per kohort, segmen RFM, dan dampak keterlambatan pada rating.",
   "stack": [
     "SQL",
     "DuckDB"
@@ -11,5 +11,5 @@
   "projects": [
     "olist-ecommerce-analytics"
   ],
-  "draft": true
+  "draft": false
 }
