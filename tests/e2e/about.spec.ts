@@ -16,7 +16,7 @@ async function lanyardReady(page: Page) {
 test('about: heading has italic em and body text renders', async ({ page }) => {
   await page.goto('/en/');
   const em = page.locator('#about h2 em');
-  await expect(em).toHaveText('systems');
+  await expect(em).toHaveText('findings');
   expect(await em.evaluate((e) => getComputedStyle(e).fontStyle)).toBe('italic');
   await expect(page.locator('#about')).toContainText('Universitas Brawijaya');
   await expect(page.locator('#about [data-lanyard-card]')).toContainText('Muhammad Syahrial Alfadiaz');
