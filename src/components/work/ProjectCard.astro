@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { t, type Locale } from '../../lib/i18n';
+import { projectSrcset } from '../../lib/project-image';
 import { projectLinks } from '../../lib/project-links';
 
 export interface Props {
@@ -26,6 +27,7 @@ const links = projectLinks(d.links, locale);
   <a class="work-card-media" href={href} tabindex="-1" aria-hidden="true">
     <img
       src={d.card ?? d.image}
+      {...projectSrcset(d.card ?? d.image, featured ? 'featured' : 'card')}
       alt=""
       width={featured ? 1600 : 800}
       height={featured ? 1000 : 500}

@@ -2,6 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import { render } from 'astro:content';
 import { t, type Locale } from '../../lib/i18n';
+import { projectSrcset } from '../../lib/project-image';
 import { projectLinks } from '../../lib/project-links';
 import './work.css';
 
@@ -44,7 +45,7 @@ const links = projectLinks(d.links, locale);
     }
   </p>
 
-  <img class="case-hero" src={d.image} alt={d.title} width="1600" height="1000" decoding="async" />
+  <img class="case-hero" src={d.image} {...projectSrcset(d.image, 'case')} alt={d.title} width="1600" height="1000" decoding="async" />
 
   {
     d.question && (

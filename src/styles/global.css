@@ -100,9 +100,6 @@ html.lenis {
   height: 100vh;
   z-index: 0;
   pointer-events: none;
-  /* As in the reference: the grid thins out above the bottom bar. */
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 90%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 90%);
 }
 
 /* Pill nav */
@@ -349,8 +346,8 @@ summary:focus-visible {
   }
 }
 html.reveal-on [data-reveal-item]:not([data-reveal-sec]):not(.is-in) {
+  /* No blur here: it cannot be seen at opacity 0, and Safari still pays for it on every frame. */
   opacity: 0;
-  filter: blur(8px);
   transform: translate3d(0, 34px, 0);
 }
 html.reveal-on [data-reveal-item].is-anim:not([data-reveal-sec]) {

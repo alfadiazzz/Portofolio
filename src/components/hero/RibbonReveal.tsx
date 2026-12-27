@@ -178,7 +178,8 @@ export default function RibbonReveal({
     const trailCanvas = document.createElement('canvas');
     trailCanvas.width = TRAIL_W;
     trailCanvas.height = TRAIL_H;
-    const trailCtx = trailCanvas.getContext('2d');
+    // Kept in main memory: it is uploaded to WebGL on every frame, and reading a GPU canvas back stalls the page.
+    const trailCtx = trailCanvas.getContext('2d', { willReadFrequently: true });
 
     // Mobile spline path (kept on < 768px per design, rendered through the FBM shader).
     const mobileSpine = buildSpine(RIBBON_MOBILE.points);

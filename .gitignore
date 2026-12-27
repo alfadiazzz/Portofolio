@@ -13,3 +13,5 @@ lighthouse-report*
 *.report.html
 # responsive hero images, generated from public/hero/*.png on every build/dev run
 public/hero/generated/
+# responsive project pictures, generated from public/projects/ on every build/dev run
+public/projects/generated/

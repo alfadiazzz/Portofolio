@@ -107,3 +107,18 @@ test('other pill shows only Kantor AI and announces the count', async ({ page })
   await expect(page.locator('#work [data-project-card][data-kind="web"]').first()).toBeHidden();
   await expect(page.locator('#work [data-filter-status]')).toHaveText(/^1 dari \d+ proyek$/);
 });
+
+test.describe('phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+
+  test('cards load a WebP copy, not the full screenshot', async ({ page }) => {
+    await page.goto('/#work');
+    const imgs = page.locator('#work [data-project-card] img');
+    for (let i = 0; i < (await imgs.count()); i++) {
+      await imgs.nth(i).scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => imgs.nth(i).evaluate((el: HTMLImageElement) => (el.complete && el.naturalWidth > 0 ? el.currentSrc : '')))
+        .toMatch(/\.webp$/);
+    }
+  });
+});
