@@ -5,7 +5,8 @@ import { useEffect, useRef } from 'react';
  * glyphs in square cells, each at its own dim level, with some cells left empty. The grid barely
  * moves (a few glyphs swap now and then); the life comes from short horizontal "decode" runs that
  * light up cell by cell, scramble while lit, then fade back and settle on a new glyph. Now and then
- * one lit glyph is teal. It does not fall. The bottom of the viewport fades out (CSS mask).
+ * one lit glyph is teal. It does not fall. The bottom of the viewport fades out: each row is drawn at
+ * its own strength (a CSS mask over the whole screen looks the same but Safari redoes it every frame).
  *
  * Cheap: only changed and lit cells are redrawn, ~16 fps (10 on phones), paused while the tab is
  * hidden, drawn once and left static under reduced motion.
@@ -13,6 +14,8 @@ import { useEffect, useRef } from 'react';
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789{}[]()<>=;:/\\|&*+-_#$%@!?.,'.split('');
 const EMPTY = 255;
 const FADE_MS = 450;
+/** Where the grid starts to thin out above the bottom bar, and where it is gone (share of the height). */
+const THIN = [0.76, 0.9] as const;
 const TEAL_DARK = '125,214,194';
 const TEAL_LIGHT = '13,138,122';
 
@@ -29,6 +32,7 @@ export default function CodeRain() {
     let cell = 18;
     let cols = 0;
     let rows = 0;
+    let strength = new Float32Array(0); // per row, 1 → 0 across THIN
     let chars = new Uint8Array(0);
     let level = new Uint8Array(0);
     // lit: 0..1 brightness; fading: ms left of the fade-out (0 = held at full or not lit).
@@ -73,7 +77,7 @@ export default function CodeRain() {
       const g = chars[i];
       if (g === EMPTY) return;
       const b = levels[level[i]];
-      const a = l > 0 ? b + (peak - b) * l : b;
+      const a = (l > 0 ? b + (peak - b) * l : b) * strength[(i / cols) | 0];
       ctx.fillStyle = `rgba(${l > 0 && tint[i] ? teal : rgb},${a.toFixed(3)})`;
       ctx.fillText(GLYPHS[g], x + cell / 2, y + cell / 2);
     };
@@ -96,7 +100,10 @@ export default function CodeRain() {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       cols = Math.ceil(curW / cell);
-      rows = Math.ceil(curH / cell);
+      rows = Math.ceil((curH * THIN[1]) / cell);
+      strength = Float32Array.from({ length: rows }, (_, r) =>
+        Math.max(0, Math.min(1, (THIN[1] - ((r + 0.5) * cell) / curH) / (THIN[1] - THIN[0]))),
+      );
       const n = cols * rows;
       chars = Uint8Array.from({ length: n }, rndCell);
       level = Uint8Array.from({ length: n }, rndLevel);

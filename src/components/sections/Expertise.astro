@@ -3,6 +3,7 @@ import { eyebrow } from '../../lib/eyebrow';
 import { getCollection } from 'astro:content';
 import { byLocale } from '../../lib/content';
 import { t, splitEmphasis, type Locale } from '../../lib/i18n';
+import { projectSrcset, projectThumb } from '../../lib/project-image';
 import './sections.css';
 
 export interface Props {
@@ -30,7 +31,7 @@ const eyebrowText = eyebrow(index, t(locale, 'nav.expertise'));
       items.map((x, i) => {
         const linked = x.projects.map((s) => projects.get(s)).filter((p) => p !== undefined);
         return (
-          <details class="exp-item" data-expertise-item open={i === 0} data-thumb={linked[0]?.image}>
+          <details class="exp-item" data-expertise-item open={i === 0} data-thumb={linked[0] && projectThumb(linked[0].image)}>
             <summary>
               <span class="exp-num">{String(i + 1).padStart(2, '0')}</span>
               <span class="exp-title">{x.title}</span>
@@ -48,7 +49,7 @@ const eyebrowText = eyebrow(index, t(locale, 'nav.expertise'));
                     {linked.map((p) => (
                       <li>
                         <a href={`${base}/projects/${p.slug}/`}>
-                          <img src={p.image} alt="" width="160" height="100" loading="lazy" decoding="async" />
+                          <img src={p.image} {...projectSrcset(p.image, 'thumb')} alt="" width="160" height="100" loading="lazy" decoding="async" />
                           <span>{p.title}</span>
                         </a>
                       </li>

@@ -102,21 +102,18 @@ void main() {
 }
 `;
 
-const FRAG_SRC = `
+const PRECISION = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
+`;
 
+/** The burn's noise never changes for a given canvas size, so it is drawn once into a texture (16 bits
+ * packed in red + green) instead of being computed for every pixel of every frame. */
+const NOISE_SRC = `${PRECISION}
 varying vec2 vUv;
-uniform sampler2D uPhoto;
-uniform sampler2D uAlt;
-uniform sampler2D uTrail;
-uniform vec4 uPhotoRect;
-uniform vec4 uAltRect;
-uniform float uProgress;
-uniform vec3 uGlow;
 
 float hash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -146,6 +143,25 @@ float fbm(vec2 p) {
   return v / 0.9375;
 }
 
+void main() {
+  float n = floor(clamp(fbm(vUv * vec2(4.2, 4.0) + 1.7), 0.0, 1.0) * 65535.0 + 0.5);
+  float hi = floor(n / 256.0);
+  gl_FragColor = vec4(hi / 255.0, (n - hi * 256.0) / 255.0, 0.0, 1.0);
+}
+`;
+
+const FRAG_SRC = `${PRECISION}
+varying vec2 vUv;
+uniform sampler2D uPhoto;
+uniform sampler2D uAlt;
+uniform sampler2D uTrail;
+uniform vec4 uPhotoRect;
+uniform vec4 uAltRect;
+uniform float uProgress;
+uniform vec3 uGlow;
+uniform sampler2D uNoise;
+uniform vec2 uSize;
+
 vec4 sampleContained(sampler2D tex, vec2 uv, vec4 rect) {
   vec2 tuv = (uv - rect.xy) / rect.zw;
   if (tuv.x < 0.0 || tuv.x > 1.0 || tuv.y < 0.0 || tuv.y > 1.0) {
@@ -158,7 +174,8 @@ void main() {
   vec4 photo = sampleContained(uPhoto, vUv, uPhotoRect);
   vec4 alt = sampleContained(uAlt, vUv, uAltRect);
 
-  float n = fbm(vUv * vec2(4.2, 4.0) + 1.7);
+  vec2 bytes = texture2D(uNoise, gl_FragCoord.xy / uSize).rg;
+  float n = (bytes.r * 65280.0 + bytes.g * 255.0) / 65535.0;
   float edge = 0.07;
   float threshold = uProgress * (1.0 + edge * 2.0) - edge;
   float revealed = 1.0 - smoothstep(threshold - edge * 0.35, threshold + edge * 0.35, n);
@@ -206,6 +223,26 @@ function compileShader(gl: WebGLRenderingContext, type: number, src: string): We
   return sh;
 }
 
+function createProgram(gl: WebGLRenderingContext, fragment: string): WebGLProgram | null {
+  const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+  const fs = compileShader(gl, gl.FRAGMENT_SHADER, fragment);
+  const prog = vs && fs ? gl.createProgram() : null;
+  if (prog && vs && fs) {
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    // one vertex buffer serves both programs
+    gl.bindAttribLocation(prog, 0, 'aPos');
+    gl.linkProgram(prog);
+  }
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (prog && !gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    gl.deleteProgram(prog);
+    return null;
+  }
+  return prog;
+}
+
 function createLinearTexture(gl: WebGLRenderingContext): WebGLTexture | null {
   const tex = gl.createTexture();
   if (!tex) return null;
@@ -239,27 +276,11 @@ export function createPortraitGL(canvas: HTMLCanvasElement): PortraitGL | null {
   }
   if (!gl) return null;
 
-  const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
-  const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
-  if (!vs || !fs) {
-    if (vs) gl.deleteShader(vs);
-    if (fs) gl.deleteShader(fs);
-    return null;
-  }
-
-  const prog = gl.createProgram();
-  if (!prog) {
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    return null;
-  }
-  gl.attachShader(prog, vs);
-  gl.attachShader(prog, fs);
-  gl.linkProgram(prog);
-  gl.deleteShader(vs);
-  gl.deleteShader(fs);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+  const prog = createProgram(gl, FRAG_SRC);
+  const noiseProg = createProgram(gl, NOISE_SRC);
+  if (!prog || !noiseProg) {
     gl.deleteProgram(prog);
+    gl.deleteProgram(noiseProg);
     return null;
   }
 
@@ -267,14 +288,22 @@ export function createPortraitGL(canvas: HTMLCanvasElement): PortraitGL | null {
   const texPhoto = createLinearTexture(gl);
   const texAlt = createLinearTexture(gl);
   const texTrail = createLinearTexture(gl);
-  if (!buf || !texPhoto || !texAlt || !texTrail) {
-    if (buf) gl.deleteBuffer(buf);
-    if (texPhoto) gl.deleteTexture(texPhoto);
-    if (texAlt) gl.deleteTexture(texAlt);
-    if (texTrail) gl.deleteTexture(texTrail);
+  const texNoise = createLinearTexture(gl);
+  const noiseTarget = gl.createFramebuffer();
+  const release = () => {
+    for (const t of [texPhoto, texAlt, texTrail, texNoise]) gl.deleteTexture(t);
+    gl.deleteFramebuffer(noiseTarget);
+    gl.deleteBuffer(buf);
     gl.deleteProgram(prog);
+    gl.deleteProgram(noiseProg);
+  };
+  if (!buf || !texPhoto || !texAlt || !texTrail || !texNoise || !noiseTarget) {
+    release();
     return null;
   }
+  // packed values must not be blended with their neighbours
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
 
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -283,7 +312,9 @@ export function createPortraitGL(canvas: HTMLCanvasElement): PortraitGL | null {
   gl.bindTexture(gl.TEXTURE_2D, texTrail);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
 
-  const aPos = gl.getAttribLocation(prog, 'aPos');
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
   const uPhoto = gl.getUniformLocation(prog, 'uPhoto');
   const uAlt = gl.getUniformLocation(prog, 'uAlt');
   const uTrail = gl.getUniformLocation(prog, 'uTrail');
@@ -291,6 +322,8 @@ export function createPortraitGL(canvas: HTMLCanvasElement): PortraitGL | null {
   const uAltRect = gl.getUniformLocation(prog, 'uAltRect');
   const uProgress = gl.getUniformLocation(prog, 'uProgress');
   const uGlow = gl.getUniformLocation(prog, 'uGlow');
+  const uNoise = gl.getUniformLocation(prog, 'uNoise');
+  const uSize = gl.getUniformLocation(prog, 'uSize');
 
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
@@ -298,6 +331,25 @@ export function createPortraitGL(canvas: HTMLCanvasElement): PortraitGL | null {
   let photoDims: [number, number] = [4, 5];
   let altDims: [number, number] = [4, 5];
   let disposed = false;
+
+  let noiseW = 0;
+  let noiseH = 0;
+  /** Draws the noise texture at the canvas size, only when that size changed. */
+  const drawNoise = () => {
+    const { width: w, height: h } = canvas;
+    if (w === noiseW && h === noiseH) return;
+    noiseW = w;
+    noiseH = h;
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, texNoise);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, noiseTarget);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texNoise, 0);
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(noiseProg);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
 
   return {
     setImages(photo, photoW, photoH, alt, altW, altH) {
@@ -316,14 +368,12 @@ export function createPortraitGL(canvas: HTMLCanvasElement): PortraitGL | null {
     },
     render(progress, glowRgb, boxW, boxH) {
       if (disposed || gl.isContextLost()) return;
+      drawNoise();
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
 
       gl.useProgram(prog);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.enableVertexAttribArray(aPos);
-      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, texPhoto);
@@ -336,6 +386,11 @@ export function createPortraitGL(canvas: HTMLCanvasElement): PortraitGL | null {
       gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(gl.TEXTURE_2D, texTrail);
       gl.uniform1i(uTrail, 2);
+
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, texNoise);
+      gl.uniform1i(uNoise, 3);
+      gl.uniform2f(uSize, canvas.width, canvas.height);
 
       const pRect = normalizedContainRect(photoDims[0], photoDims[1], boxW, boxH);
       const aRect = normalizedContainRect(altDims[0], altDims[1], boxW, boxH);
@@ -355,13 +410,7 @@ export function createPortraitGL(canvas: HTMLCanvasElement): PortraitGL | null {
     dispose() {
       if (disposed) return;
       disposed = true;
-      if (!gl.isContextLost()) {
-        gl.deleteTexture(texPhoto);
-        gl.deleteTexture(texAlt);
-        gl.deleteTexture(texTrail);
-        gl.deleteBuffer(buf);
-        gl.deleteProgram(prog);
-      }
+      if (!gl.isContextLost()) release();
     },
   };
 }

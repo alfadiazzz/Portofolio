@@ -66,8 +66,10 @@ export default defineConfig({
   vite: {
     build: {
       // CSS up to 40 KB is inlined (the whole site's CSS is ~50 KB raw, ~11 KB gzipped, split
-      // into a few chunks); other assets keep Vite's default 4 KB limit.
-      assetsInlineLimit: (file, content) => (file.endsWith('.css') ? content.length <= 40_000 : undefined),
+      // into a few chunks); fonts are never
+      // inlined (small subsets the page does not use would ride along in every page's HTML); other
+      // assets keep Vite's default 4 KB limit.
+      assetsInlineLimit: (file, content) => (file.endsWith('.css') ? content.length <= 40_000 : /\.woff2?$/.test(file) ? false : undefined),
     },
   },
   i18n: {
