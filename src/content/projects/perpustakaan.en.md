@@ -5,10 +5,11 @@ title: "Perpustakaan"
 kind: "web"
 featured: false
 order: 7
-summary: "A library management app with user and admin roles and JWT authentication. A group project."
+summary: "The core logic of a library in Laravel: books, stock and loans, with automated tests. No pages yet. A group project."
 stack:
   - "Laravel"
-  - "JWT"
+  - "PHP"
+  - "PHPUnit"
 role: "Group project"
 image: "/projects/perpustakaan.png"
 links:
@@ -16,13 +17,15 @@ links:
 group: true
 ---
 
-A library management app with user and admin roles and JWT authentication. Built as a group project.
+The core logic of a library in Laravel: books, stock, loans and returns. It holds the models, database tables and tests; there are no user-facing pages yet. A group project.
 
 ## Features
 
-- User and admin roles.
-- JWT authentication.
+- Book records: title, author and stock.
+- Borrowing a book lowers its stock and records the borrower's name and the date. A loan is refused when the book is out of stock.
+- Returning a book puts it back in stock. The same loan cannot be returned twice.
+- Automated tests for all four rules.
 
 ## Stack
 
-Laravel, JWT.
+Laravel, PHP, PHPUnit.
