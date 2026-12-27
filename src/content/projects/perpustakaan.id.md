@@ -5,10 +5,11 @@ title: "Perpustakaan"
 kind: "web"
 featured: false
 order: 7
-summary: "Aplikasi manajemen perpustakaan dengan peran pengguna dan admin serta autentikasi JWT. Proyek kelompok."
+summary: "Logika inti perpustakaan di Laravel: data buku, stok, dan peminjaman, dengan tes otomatis. Belum punya halaman. Proyek kelompok."
 stack:
   - "Laravel"
-  - "JWT"
+  - "PHP"
+  - "PHPUnit"
 role: "Proyek kelompok"
 image: "/projects/perpustakaan.png"
 links:
@@ -16,13 +17,15 @@ links:
 group: true
 ---
 
-Aplikasi manajemen perpustakaan dengan peran pengguna dan admin serta autentikasi JWT. Dikerjakan sebagai proyek kelompok.
+Logika inti perpustakaan di Laravel: data buku, stok, serta peminjaman dan pengembalian. Isinya model, tabel database, dan tes; halaman untuk pengguna belum dibuat. Proyek kelompok.
 
 ## Fitur
 
-- Peran pengguna dan admin.
-- Autentikasi JWT.
+- Data buku: judul, penulis, dan stok.
+- Meminjam buku mengurangi stok dan mencatat nama peminjam beserta tanggalnya. Peminjaman ditolak bila stok habis.
+- Mengembalikan buku menambah stok lagi. Peminjaman yang sama tidak bisa dikembalikan dua kali.
+- Tes otomatis untuk keempat aturan itu.
 
 ## Stack
 
-Laravel, JWT.
+Laravel, PHP, PHPUnit.
