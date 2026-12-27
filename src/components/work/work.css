@@ -325,6 +325,10 @@
 .case-body h2 {
   font-size: 1.8rem;
 }
+.case-body h3 {
+  font-size: 1.4rem;
+  line-height: 1.2;
+}
 .case-body a {
   color: var(--accent);
 }

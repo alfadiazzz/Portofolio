@@ -1,8 +1,9 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import { render } from 'astro:content';
 import { t, type Locale } from '../../lib/i18n';
 import { projectLinks } from '../../lib/project-links';
+import { splitCharts } from '../../lib/case-charts';
+import CaseChart from './CaseChart.astro';
 import './work.css';
 
 export interface Props {
@@ -11,7 +12,7 @@ export interface Props {
 }
 const { project, locale } = Astro.props;
 const d = project.data;
-const { Content } = await render(project);
+const parts = splitCharts(project.rendered?.html ?? '');
 const back = `${locale === 'en' ? '/en' : ''}/#work`;
 const ext = { target: '_blank', rel: 'noopener noreferrer' };
 const links = projectLinks(d.links, locale);
@@ -71,5 +72,14 @@ const links = projectLinks(d.links, locale);
     )
   }
 
-  <div class="case-body"><Content /></div>
+  <div class="case-body">
+    {
+      parts.map((part) => (
+        <>
+          <Fragment set:html={part.html} />
+          {part.chart && <CaseChart name={part.chart} locale={locale} />}
+        </>
+      ))
+    }
+  </div>
 </article>

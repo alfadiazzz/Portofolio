@@ -1,0 +1,206 @@
+{
+ "commit": "8aef1fe",
+ "revenue": 13181027.13,
+ "orders": 96211,
+ "monthly": [
+  {
+   "month": "2017-01",
+   "orders": 750,
+   "revenue": 111798.36
+  },
+  {
+   "month": "2017-02",
+   "orders": 1653,
+   "revenue": 234223.4
+  },
+  {
+   "month": "2017-03",
+   "orders": 2546,
+   "revenue": 359198.85
+  },
+  {
+   "month": "2017-04",
+   "orders": 2303,
+   "revenue": 340669.68
+  },
+  {
+   "month": "2017-05",
+   "orders": 3546,
+   "revenue": 489338.25
+  },
+  {
+   "month": "2017-06",
+   "orders": 3135,
+   "revenue": 421923.37
+  },
+  {
+   "month": "2017-07",
+   "orders": 3872,
+   "revenue": 481604.52
+  },
+  {
+   "month": "2017-08",
+   "orders": 4193,
+   "revenue": 554699.7
+  },
+  {
+   "month": "2017-09",
+   "orders": 4150,
+   "revenue": 607399.67
+  },
+  {
+   "month": "2017-10",
+   "orders": 4478,
+   "revenue": 648247.65
+  },
+  {
+   "month": "2017-11",
+   "orders": 7289,
+   "revenue": 987765.37
+  },
+  {
+   "month": "2017-12",
+   "orders": 5513,
+   "revenue": 726033.19
+  },
+  {
+   "month": "2018-01",
+   "orders": 7069,
+   "revenue": 924645.0
+  },
+  {
+   "month": "2018-02",
+   "orders": 6555,
+   "revenue": 826437.13
+  },
+  {
+   "month": "2018-03",
+   "orders": 7003,
+   "revenue": 953356.25
+  },
+  {
+   "month": "2018-04",
+   "orders": 6798,
+   "revenue": 973534.09
+  },
+  {
+   "month": "2018-05",
+   "orders": 6749,
+   "revenue": 977544.69
+  },
+  {
+   "month": "2018-06",
+   "orders": 6099,
+   "revenue": 856077.86
+  },
+  {
+   "month": "2018-07",
+   "orders": 6159,
+   "revenue": 867953.46
+  },
+  {
+   "month": "2018-08",
+   "orders": 6351,
+   "revenue": 838576.64
+  }
+ ],
+ "topCategories": [
+  {
+   "name": "health_beauty",
+   "revenue": 1229557.5
+  },
+  {
+   "name": "watches_gifts",
+   "revenue": 1163465.91
+  },
+  {
+   "name": "bed_bath_table",
+   "revenue": 1022955.77
+  },
+  {
+   "name": "sports_leisure",
+   "revenue": 952840.4
+  },
+  {
+   "name": "computers_accessories",
+   "revenue": 888055.59
+  }
+ ],
+ "topState": {
+  "name": "SP",
+  "revenue": 5055587.13
+ },
+ "customers": 93104,
+ "repeatCustomers": 2789,
+ "medianDaysToSecond": 29,
+ "retention": {
+  "month1Mean": 0.004756,
+  "bestMonth": 0.007163
+ },
+ "deliveredOrders": 96203,
+ "lateRate": 0.067888,
+ "ratings": [
+  {
+   "bucket": "on time",
+   "orders": 89672,
+   "rating": 4.2914
+  },
+  {
+   "bucket": "1-3 days late",
+   "orders": 1869,
+   "rating": 3.2907
+  },
+  {
+   "bucket": "4-7 days late",
+   "orders": 1802,
+   "rating": 2.1055
+  },
+  {
+   "bucket": "8-14 days late",
+   "orders": 1478,
+   "rating": 1.6715
+  },
+  {
+   "bucket": "15+ days late",
+   "orders": 1382,
+   "rating": 1.7269
+  }
+ ],
+ "segments": [
+  {
+   "name": "New High-Value",
+   "customers": 14405,
+   "revenue": 3858009.42
+  },
+  {
+   "name": "At Risk",
+   "customers": 13606,
+   "revenue": 3779790.64
+  },
+  {
+   "name": "Others",
+   "customers": 18048,
+   "revenue": 2346286.4
+  },
+  {
+   "name": "Lost",
+   "customers": 22539,
+   "revenue": 1262089.29
+  },
+  {
+   "name": "Promising",
+   "customers": 21717,
+   "revenue": 1209496.34
+  },
+  {
+   "name": "Loyal",
+   "customers": 1592,
+   "revenue": 401143.56
+  },
+  {
+   "name": "Champions",
+   "customers": 1197,
+   "revenue": 324211.48
+  }
+ ]
+}
