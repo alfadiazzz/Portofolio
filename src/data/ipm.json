@@ -1,0 +1,360 @@
+{
+ "commit": "6302908",
+ "year": 2024,
+ "provinces": [
+  {
+   "name": "Aceh",
+   "region": "Sumatera",
+   "hdi": 74.03,
+   "poverty": 14.23,
+   "wage": 3460672,
+   "ratio": 5.2337
+  },
+  {
+   "name": "Bali",
+   "region": "Bali–Nusa Tenggara",
+   "hdi": 77.76,
+   "poverty": 4.0,
+   "wage": 2813672,
+   "ratio": 4.9492
+  },
+  {
+   "name": "Banten",
+   "region": "Jawa",
+   "hdi": 74.48,
+   "poverty": 5.84,
+   "wage": 2727812,
+   "ratio": 4.1696
+  },
+  {
+   "name": "Bengkulu",
+   "region": "Sumatera",
+   "hdi": 73.39,
+   "poverty": 13.56,
+   "wage": 2507079,
+   "ratio": 3.7358
+  },
+  {
+   "name": "DI Yogyakarta",
+   "region": "Jawa",
+   "hdi": 81.55,
+   "poverty": 10.83,
+   "wage": 2125898,
+   "ratio": 3.5288
+  },
+  {
+   "name": "DKI Jakarta",
+   "region": "Jawa",
+   "hdi": 83.08,
+   "poverty": 4.3,
+   "wage": 5067381,
+   "ratio": 6.1401
+  },
+  {
+   "name": "Gorontalo",
+   "region": "Sulawesi",
+   "hdi": 71.23,
+   "poverty": 14.57,
+   "wage": 3025100,
+   "ratio": 6.3955
+  },
+  {
+   "name": "Jambi",
+   "region": "Sumatera",
+   "hdi": 73.43,
+   "poverty": 7.1,
+   "wage": 3037121,
+   "ratio": 4.6717
+  },
+  {
+   "name": "Jawa Barat",
+   "region": "Jawa",
+   "hdi": 74.43,
+   "poverty": 7.46,
+   "wage": 2057495,
+   "ratio": 3.9261
+  },
+  {
+   "name": "Jawa Tengah",
+   "region": "Jawa",
+   "hdi": 73.88,
+   "poverty": 10.47,
+   "wage": 2036947,
+   "ratio": 4.0176
+  },
+  {
+   "name": "Jawa Timur",
+   "region": "Jawa",
+   "hdi": 74.09,
+   "poverty": 9.79,
+   "wage": 2165244,
+   "ratio": 4.0387
+  },
+  {
+   "name": "Kalimantan Barat",
+   "region": "Kalimantan",
+   "hdi": 70.13,
+   "poverty": 6.32,
+   "wage": 2702616,
+   "ratio": 4.5383
+  },
+  {
+   "name": "Kalimantan Selatan",
+   "region": "Kalimantan",
+   "hdi": 73.03,
+   "poverty": 4.11,
+   "wage": 3282812,
+   "ratio": 5.1883
+  },
+  {
+   "name": "Kalimantan Tengah",
+   "region": "Kalimantan",
+   "hdi": 72.73,
+   "poverty": 5.17,
+   "wage": 3261616,
+   "ratio": 5.2273
+  },
+  {
+   "name": "Kalimantan Timur",
+   "region": "Kalimantan",
+   "hdi": 78.83,
+   "poverty": 5.78,
+   "wage": 3360858,
+   "ratio": 4.03
+  },
+  {
+   "name": "Kalimantan Utara",
+   "region": "Kalimantan",
+   "hdi": 73.02,
+   "poverty": 6.32,
+   "wage": 3361653,
+   "ratio": 3.935
+  },
+  {
+   "name": "Kepulauan Bangka Belitung",
+   "region": "Sumatera",
+   "hdi": 73.33,
+   "poverty": 4.55,
+   "wage": 3640000,
+   "ratio": 4.0071
+  },
+  {
+   "name": "Kepulauan Riau",
+   "region": "Sumatera",
+   "hdi": 77.97,
+   "poverty": 5.37,
+   "wage": 3402492,
+   "ratio": 4.3222
+  },
+  {
+   "name": "Lampung",
+   "region": "Sumatera",
+   "hdi": 71.81,
+   "poverty": 10.69,
+   "wage": 2716497,
+   "ratio": 4.6313
+  },
+  {
+   "name": "Maluku",
+   "region": "Maluku–Papua",
+   "hdi": 71.57,
+   "poverty": 16.05,
+   "wage": 2949953,
+   "ratio": 4.1345
+  },
+  {
+   "name": "Maluku Utara",
+   "region": "Maluku–Papua",
+   "hdi": 71.03,
+   "poverty": 6.32,
+   "wage": 3200000,
+   "ratio": 5.294
+  },
+  {
+   "name": "Nusa Tenggara Barat",
+   "region": "Bali–Nusa Tenggara",
+   "hdi": 70.93,
+   "poverty": 12.91,
+   "wage": 2444067,
+   "ratio": 4.5709
+  },
+  {
+   "name": "Nusa Tenggara Timur",
+   "region": "Bali–Nusa Tenggara",
+   "hdi": 67.39,
+   "poverty": 19.48,
+   "wage": 2186826,
+   "ratio": 4.1474
+  },
+  {
+   "name": "Papua",
+   "region": "Maluku–Papua",
+   "hdi": 61.77,
+   "poverty": 26.41,
+   "wage": 4024270,
+   "ratio": 5.0785
+  },
+  {
+   "name": "Papua Barat",
+   "region": "Maluku–Papua",
+   "hdi": 67.86,
+   "poverty": 19.82,
+   "wage": 3393000,
+   "ratio": 4.3822
+  },
+  {
+   "name": "Riau",
+   "region": "Sumatera",
+   "hdi": 74.79,
+   "poverty": 6.67,
+   "wage": 3294625,
+   "ratio": 4.7249
+  },
+  {
+   "name": "Sulawesi Barat",
+   "region": "Sulawesi",
+   "hdi": 68.2,
+   "poverty": 11.21,
+   "wage": 2914958,
+   "ratio": 6.4082
+  },
+  {
+   "name": "Sulawesi Selatan",
+   "region": "Sulawesi",
+   "hdi": 74.05,
+   "poverty": 8.06,
+   "wage": 3434298,
+   "ratio": 7.4784
+  },
+  {
+   "name": "Sulawesi Tengah",
+   "region": "Sulawesi",
+   "hdi": 71.56,
+   "poverty": 11.77,
+   "wage": 2736698,
+   "ratio": 4.5545
+  },
+  {
+   "name": "Sulawesi Tenggara",
+   "region": "Sulawesi",
+   "hdi": 73.48,
+   "poverty": 11.21,
+   "wage": 2885964,
+   "ratio": 6.237
+  },
+  {
+   "name": "Sulawesi Utara",
+   "region": "Sulawesi",
+   "hdi": 75.03,
+   "poverty": 7.25,
+   "wage": 3545000,
+   "ratio": 7.2241
+  },
+  {
+   "name": "Sumatera Barat",
+   "region": "Sumatera",
+   "hdi": 74.49,
+   "poverty": 5.97,
+   "wage": 2811449,
+   "ratio": 3.9686
+  },
+  {
+   "name": "Sumatera Selatan",
+   "region": "Sumatera",
+   "hdi": 72.3,
+   "poverty": 10.97,
+   "wage": 3456874,
+   "ratio": 6.2376
+  },
+  {
+   "name": "Sumatera Utara",
+   "region": "Sumatera",
+   "hdi": 74.02,
+   "poverty": 7.99,
+   "wage": 2809915,
+   "ratio": 4.3739
+  }
+ ],
+ "trend": {
+  "slope": -0.897547,
+  "intercept": 75.530717
+ },
+ "correlation": {
+  "poverty": -0.6846,
+  "ratio": -0.0661,
+  "povertyChangeVsHdiChange": -0.546,
+  "povertyChangeVsWageChange": -0.1964
+ },
+ "median": [
+  {
+   "year": 2015,
+   "hdi": 68.83,
+   "poverty": 10.03,
+   "realWage": 2127322.0,
+   "ratio": 4.6739
+  },
+  {
+   "year": 2016,
+   "hdi": 69.44,
+   "poverty": 9.88,
+   "realWage": 2384829.0,
+   "ratio": 4.9178
+  },
+  {
+   "year": 2017,
+   "hdi": 69.97,
+   "poverty": 9.8,
+   "realWage": null,
+   "ratio": null
+  },
+  {
+   "year": 2018,
+   "hdi": 70.65,
+   "poverty": 9.14,
+   "realWage": 2591924.0,
+   "ratio": 5.0677
+  },
+  {
+   "year": 2019,
+   "hdi": 71.23,
+   "poverty": 8.76,
+   "realWage": 2726200.0,
+   "ratio": 5.1738
+  },
+  {
+   "year": 2020,
+   "hdi": 71.43,
+   "poverty": 8.73,
+   "realWage": 2974055.0,
+   "ratio": 5.2203
+  },
+  {
+   "year": 2021,
+   "hdi": 71.65,
+   "poverty": 8.89,
+   "realWage": 2919353.0,
+   "ratio": 5.0342
+  },
+  {
+   "year": 2022,
+   "hdi": 72.19,
+   "poverty": 8.53,
+   "realWage": 2802343.0,
+   "ratio": 4.7739
+  },
+  {
+   "year": 2023,
+   "hdi": 72.78,
+   "poverty": 8.43,
+   "realWage": 2953005.0,
+   "ratio": 4.6708
+  },
+  {
+   "year": 2024,
+   "hdi": 73.41,
+   "poverty": 8.03,
+   "realWage": 2987526.0,
+   "ratio": 4.5627
+  }
+ ]
+}

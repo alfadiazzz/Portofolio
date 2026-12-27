@@ -1,0 +1,218 @@
+---
+import { caseChart } from '../../lib/case-charts';
+import { t, type Locale } from '../../lib/i18n';
+import './case-chart.css';
+
+interface Props {
+  name: string;
+  locale: Locale;
+}
+const { name, locale } = Astro.props;
+const c = caseChart(name, locale);
+const at = (x: number, y: number) => `left:${x.toFixed(2)}%;bottom:${y.toFixed(2)}%`;
+const tip = (pair: [string, string]) => ({ 'data-tip-name': pair[0], 'data-tip-value': pair[1] });
+---
+
+<figure class={`chart chart--${c.kind}`} data-chart={name}>
+  <figcaption>
+    <p class="chart-title">{c.title}</p>
+    <p class="chart-note">{c.note}</p>
+  </figcaption>
+
+  {
+    c.kind === 'bars' && c.legend && (
+      <ul class="chart-legend" aria-hidden="true">
+        <li><i class="chart-key" />{c.legend[0]}</li>
+        <li><i class="chart-key is-hot" />{c.legend[1]}</li>
+      </ul>
+    )
+  }
+  {
+    c.kind === 'people' && (
+      <ul class="chart-legend" aria-hidden="true">
+        <li><i class="chart-key is-hot" />{c.legend[0]}</li>
+        <li><i class="chart-key" />{c.legend[1]}</li>
+      </ul>
+    )
+  }
+  {
+    c.kind === 'strips' && (
+      <ul class="chart-legend" aria-hidden="true">
+        <li><i class="chart-key is-mean" />{c.meanName}</li>
+      </ul>
+    )
+  }
+
+  <div class="chart-draw" role="img" aria-label={c.summary}>
+    {
+      c.kind === 'columns' && (
+        <div class="chart-plot" data-plot="x">
+          {c.ticks.map((k) => <span class="chart-grid-y" style={`bottom:${k.at}%`}><b>{k.label}</b></span>)}
+          <div class="chart-columns">
+            {c.bars.map((b) => (
+              <span class:list={['chart-column', { 'is-hot': b.hot }]} {...tip(b.tip)}>
+                <i data-mark style={`height:${b.size.toFixed(2)}%`}>{b.label && <b class="chart-label">{b.label}</b>}</i>
+                {b.axis && <b class="chart-axis-x">{b.axis}</b>}
+              </span>
+            ))}
+          </div>
+        </div>
+      )
+    }
+    {
+      c.kind === 'people' && (
+        <div class="chart-people">
+          {Array.from({ length: 100 }, (_, i) => <i class:list={{ 'is-hot': i < c.hot }} />)}
+        </div>
+      )
+    }
+    {
+      c.kind === 'bars' && (
+        <div class="chart-bars">
+          {c.rows.map((r) => (
+            <div class="chart-bar-row">
+              <p>{r.name}{r.hint && <small>{r.hint}</small>}</p>
+              {r.bars.map((b) => (
+                <div class="chart-bar">
+                  <span><i class:list={{ 'is-hot': b.hot }} style={`width:${b.size.toFixed(2)}%`} /></span>
+                  <b>{b.value}</b>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )
+    }
+    {
+      c.kind === 'scatter' && (
+        <>
+          <p class="chart-axis-name">↑ {c.yName}</p>
+          <div class="chart-plot" data-plot="xy">
+            {c.yTicks.map((k) => <span class="chart-grid-y" style={`bottom:${k.at}%`}><b>{k.label}</b></span>)}
+            {c.xTicks.map((k) => <b class="chart-axis-x" style={`left:${k.at}%`}>{k.label}</b>)}
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+              <line class="chart-trend" x1={c.line[0]} y1={100 - c.line[1]} x2={c.line[2]} y2={100 - c.line[3]} />
+              {c.gap && <line class="chart-gap" x1={c.gap.x} x2={c.gap.x} y1={100 - c.gap.from} y2={100 - c.gap.to} />}
+            </svg>
+            {c.marks.map((m) => (
+              <i data-mark class:list={['chart-dot', { 'is-hot': m.hot }]} style={at(m.x, m.y)} {...tip(m.tip)}>
+                {m.label && <b class="chart-label" data-side={m.side}>{m.label}</b>}
+              </i>
+            ))}
+          </div>
+          <p class="chart-axis-name chart-axis-name--x">{c.xName} →</p>
+        </>
+      )
+    }
+    {
+      c.kind === 'strips' && (
+        <>
+          <div class="chart-strips">
+            {c.rows.map((r) => (
+              <div class="chart-strip">
+                <p>{r.name}<small>{r.hint}</small></p>
+                <div class="chart-plot" data-plot="xy">
+                  {c.ticks.map((k) => <span class="chart-grid-x" style={`left:${k.at}%`} />)}
+                  <span class="chart-mean" style={`left:${r.mean.toFixed(2)}%`} />
+                  {r.marks.map((m) => (
+                    <i data-mark class:list={['chart-dot', { 'is-hot': m.hot }]} style={at(m.x, m.y)} {...tip(m.tip)}>
+                      {m.label && <b class="chart-label" data-side={m.side}>{m.label}</b>}
+                    </i>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <div class="chart-strip chart-strip--axis">
+              <div class="chart-plot">{c.ticks.map((k) => <b class="chart-axis-x" style={`left:${k.at}%`}>{k.label}</b>)}</div>
+            </div>
+          </div>
+          <p class="chart-axis-name chart-axis-name--x">{c.axisName} →</p>
+        </>
+      )
+    }
+    {
+      c.kind === 'line' && (
+        <>
+          <p class="chart-axis-name">↑ {c.yName}</p>
+          <div class="chart-plot" data-plot="x">
+            {c.yTicks.map((k) => <span class="chart-grid-y" style={`bottom:${k.at}%`}><b>{k.label}</b></span>)}
+            {c.xTicks.map((k) => <b class="chart-axis-x" style={`left:${k.at}%`}>{k.label}</b>)}
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+              {c.paths.map((p) => <path d={p.d} class:list={['chart-line', { 'is-dashed': p.dashed }]} />)}
+            </svg>
+            {c.marks.map((m) => (
+              <i data-mark class="chart-dot is-hot" style={at(m.x, m.y)} {...tip(m.tip)}>
+                {m.label && <b class="chart-label" data-side={m.side}>{m.label}</b>}
+              </i>
+            ))}
+          </div>
+        </>
+      )
+    }
+  </div>
+
+  <div class="chart-foot">
+    <details>
+      <summary>{t(locale, 'chart.table')}</summary>
+      <div class="chart-table" tabindex="0" role="region" aria-label={c.title}>
+        <table>
+          <thead><tr>{c.table.head.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+          <tbody>
+            {c.table.rows.map(([first, ...rest]) => <tr><th scope="row">{first}</th>{rest.map((v) => <td>{v}</td>)}</tr>)}
+          </tbody>
+        </table>
+      </div>
+    </details>
+    <a href={c.source.href} target="_blank" rel="noopener noreferrer">{t(locale, 'chart.source')}: {c.source.label} ↗</a>
+  </div>
+</figure>
+
+<script>
+  // Hovering, or touching on a phone, names the nearest mark. The same numbers are in the table.
+  for (const plot of document.querySelectorAll<HTMLElement>('.chart-plot[data-plot]')) {
+    const marks = [...plot.querySelectorAll<HTMLElement>('[data-tip-name]')];
+    const box = document.createElement('div');
+    box.className = 'chart-tip';
+    box.hidden = true;
+    const name = document.createElement('span');
+    const value = document.createElement('b');
+    box.append(value, name);
+    plot.append(box);
+    let active: HTMLElement | undefined;
+
+    const hide = () => {
+      active?.classList.remove('is-active');
+      active = undefined;
+      box.hidden = true;
+    };
+    const show = (e: PointerEvent) => {
+      const onlyX = plot.dataset.plot === 'x';
+      let best = Infinity;
+      let next: HTMLElement | undefined;
+      let spot = new DOMRect();
+      for (const mark of marks) {
+        const r = (mark.querySelector('[data-mark]') ?? mark).getBoundingClientRect();
+        const distance = Math.hypot(e.clientX - (r.left + r.width / 2), onlyX ? 0 : e.clientY - (r.top + r.height / 2));
+        if (distance < best) [best, next, spot] = [distance, mark, r];
+      }
+      if (!next) return;
+      if (next !== active) {
+        active?.classList.remove('is-active');
+        active = next;
+        active.classList.add('is-active');
+        name.textContent = next.dataset.tipName!;
+        value.textContent = next.dataset.tipValue!;
+        box.hidden = false;
+      }
+      const area = plot.getBoundingClientRect();
+      const half = box.offsetWidth / 2;
+      const x = Math.min(Math.max(spot.left + spot.width / 2 - area.left, half), Math.max(area.width - half, half));
+      box.style.left = `${x}px`;
+      box.style.top = `${spot.top - area.top - 10}px`;
+    };
+    plot.addEventListener('pointermove', show);
+    plot.addEventListener('pointerdown', show);
+    plot.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && hide());
+    document.addEventListener('pointerdown', (e) => !plot.contains(e.target as Node) && hide());
+  }
+</script>

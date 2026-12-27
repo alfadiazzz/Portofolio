@@ -1,0 +1,113 @@
+"""Export the numbers behind the two data case studies to src/data/*.json.
+
+Usage (needs pandas and pyarrow):
+  python scripts/case-study-data.py <olist-ecommerce-analytics clone> <eda-ipm-kemiskinan-ump clone>
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+OUT = Path(__file__).resolve().parents[1] / "src/data"
+
+
+def commit(repo: Path) -> str:
+    return subprocess.check_output(["git", "-C", str(repo), "rev-parse", "--short", "HEAD"], text=True).strip()
+
+
+def write(name: str, data: dict) -> None:
+    OUT.mkdir(exist_ok=True)
+    (OUT / name).write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+def olist(repo: Path) -> dict:
+    read = lambda name: pd.read_parquet(repo / f"app/data/{name}.parquet")
+    total = lambda df: df[df.year == "All"]
+    monthly = read("sales_monthly")
+    kpi = total(read("kpis")).iloc[0]
+    repeat = read("repeat_summary").iloc[0]
+    cohort = read("retention_cohort")
+    later = cohort[cohort.months_since_first > 0]
+    delivery = total(read("delivery_summary")).iloc[0]
+    ratings = total(read("delivery_vs_rating")).sort_values("bucket_order")
+    categories = total(read("sales_by_category")).nlargest(5, "revenue")
+    states = total(read("sales_by_state")).nlargest(1, "revenue")
+    return {
+        "commit": commit(repo),
+        "revenue": round(float(kpi.revenue), 2),
+        "orders": int(kpi.orders),
+        "monthly": [
+            {"month": str(m.month)[:7], "orders": int(m.orders), "revenue": round(m.revenue, 2)}
+            for m in monthly.itertuples()
+        ],
+        "topCategories": [{"name": c.category, "revenue": round(c.revenue, 2)} for c in categories.itertuples()],
+        "topState": {"name": states.iloc[0].customer_state, "revenue": round(float(states.iloc[0].revenue), 2)},
+        "customers": int(repeat.customers),
+        "repeatCustomers": int(repeat.repeat_customers),
+        "medianDaysToSecond": int(repeat.median_days_to_second),
+        "retention": {
+            "month1Mean": round(float(later[later.months_since_first == 1].retention_pct.mean()), 6),
+            "bestMonth": round(float(later.retention_pct.max()), 6),
+        },
+        "deliveredOrders": int(delivery.delivered_orders),
+        "lateRate": round(float(delivery.late_rate), 6),
+        "ratings": [
+            {"bucket": r.late_bucket, "orders": int(r.orders), "rating": round(r.avg_rating, 4)}
+            for r in ratings.itertuples()
+        ],
+        "segments": [
+            {"name": s.segment, "customers": int(s.customers), "revenue": round(s.revenue, 2)}
+            for s in read("rfm_segments").itertuples()
+        ],
+    }
+
+
+def ipm(repo: Path) -> dict:
+    panel = pd.read_csv(repo / "data/processed/panel.csv")
+    first, last = int(panel.tahun.min()), int(panel.tahun.max())
+    now = panel[panel.tahun == last]
+    slope, intercept = np.polyfit(now.ipm, now.miskin_pct, 1)
+    median = panel.groupby("tahun")[["ipm", "miskin_pct", "ump_riil", "ump_rasio_gk"]].median()
+    a, b = (panel[panel.tahun == y].set_index("provinsi") for y in (first, last))
+    poverty_change = b.miskin_pct - a.miskin_pct
+    num = lambda v, d: None if pd.isna(v) else round(float(v), d)
+    return {
+        "commit": commit(repo),
+        "year": last,
+        "provinces": [
+            {
+                "name": p.provinsi,
+                "region": p.wilayah,
+                "hdi": num(p.ipm, 2),
+                "poverty": num(p.miskin_pct, 2),
+                "wage": int(p.ump),
+                "ratio": num(p.ump_rasio_gk, 4),
+            }
+            for p in now.itertuples()
+        ],
+        "trend": {"slope": round(float(slope), 6), "intercept": round(float(intercept), 6)},
+        "correlation": {
+            "poverty": num(now.ipm.corr(now.miskin_pct), 4),
+            "ratio": num(now.ipm.corr(now.ump_rasio_gk), 4),
+            "povertyChangeVsHdiChange": num(poverty_change.corr(b.ipm - a.ipm), 4),
+            "povertyChangeVsWageChange": num(poverty_change.corr(b.ump_riil / a.ump_riil - 1), 4),
+        },
+        "median": [
+            {
+                "year": int(y),
+                "hdi": num(m.ipm, 2),
+                "poverty": num(m.miskin_pct, 2),
+                "realWage": num(m.ump_riil, 0),
+                "ratio": num(m.ump_rasio_gk, 4),
+            }
+            for y, m in median.iterrows()
+        ],
+    }
+
+
+if __name__ == "__main__":
+    write("olist.json", olist(Path(sys.argv[1])))
+    write("ipm.json", ipm(Path(sys.argv[2])))
