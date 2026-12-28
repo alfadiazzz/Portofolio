@@ -30,7 +30,7 @@ test('all cards are visible without JavaScript', async ({ browser }) => {
 test('web pill hides the data cards; all restores', async ({ page }) => {
   await page.goto('/');
   const data = page.locator('#work [data-project-card][data-kind="data"]');
-  expect(await data.count()).toBe(3);
+  expect(await data.count()).toBe(4);
   const pill = page.locator('#work [data-filter="web"]');
   await pill.scrollIntoViewIfNeeded(); // client:visible hydrates on scroll
   await expect(async () => {
@@ -40,6 +40,7 @@ test('web pill hides the data cards; all restores', async ({ page }) => {
   await expect(data.first()).toBeHidden();
   await expect(data.nth(1)).toBeHidden();
   await expect(data.nth(2)).toBeHidden();
+  await expect(data.nth(3)).toBeHidden();
   await expect(page.locator('#work [data-project-card][data-kind="web"]').first()).toBeVisible();
   await page.locator('#work [data-filter="all"]').click();
   await expect(data.first()).toBeVisible();
@@ -85,7 +86,7 @@ for (const [prefix, title, label] of [['', 'Gempa', 'Buka ceritanya'], ['/en', '
 
 test('no horizontal overflow at 360px on home work and project page', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  for (const url of ['/', '/projects/olist-ecommerce-analytics/', '/projects/gempa/', '/en/projects/gempa/']) {
+  for (const url of ['/', '/projects/olist-ecommerce-analytics/', '/projects/gempa/', '/en/projects/gempa/', '/projects/tani-99/', '/en/projects/sillo/']) {
     await page.goto(url);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(over, url).toBeLessThanOrEqual(0);

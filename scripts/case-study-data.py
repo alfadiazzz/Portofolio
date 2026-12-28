@@ -1,9 +1,10 @@
-"""Export the numbers behind the two data case studies to src/data/*.json.
+"""Export the numbers behind the data case studies to src/data/*.json.
 
-Usage (needs pandas and pyarrow):
-  python scripts/case-study-data.py <olist-ecommerce-analytics clone> <eda-ipm-kemiskinan-ump clone>
+Usage (needs pandas and pyarrow), with a clone of each repository; only the ones named are exported:
+  python scripts/case-study-data.py olist=<olist-ecommerce-analytics> ipm=<eda-ipm-kemiskinan-ump> judol=<deteksi-judol>
 """
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -108,6 +109,45 @@ def ipm(repo: Path) -> dict:
     }
 
 
+def judol(repo: Path) -> dict:
+    summary = pd.read_csv(repo / "hasil/ringkasan.csv").set_index(["model", "ujian", "ukuran"])
+    counts = json.loads((repo / "hasil/data.json").read_text(encoding="utf-8"))
+    readme = (repo / "README.md").read_text(encoding="utf-8")
+    comma = lambda text: float(text.replace(",", "."))
+    # Both models set to flag about 1% of ordinary comments: the raw comments this needs are not in the repository.
+    gap, bert, light = re.search(r"menjadi ([\d,]+) poin \(([\d,]+)% lawan ([\d,]+)%\)", readme).groups()
+
+    def model(name: str) -> dict:
+        value = lambda test, measure: round(float(summary.loc[(name, test, measure), "nilai"]), 6)
+        other = []
+        for fold in range(5):
+            p = pd.read_csv(repo / f"hasil/prediksi/{name}_acak_{fold}.csv")
+            p = p[p.set == "jogja"]
+            flagged = p.skor >= 0.5
+            other.append({"flagged": int(flagged[p.label == 0].sum()), "caught": int(flagged[p.label == 1].sum())})
+        return {
+            "f1": {"random": value("acak", "f1"), "video": value("video", "f1"), "site": value("situs", "f1")},
+            "precisionNewSites": value("situs", "presisi"),
+            "recallSeen": value("acak", "recall_bersitus"),
+            "recallNew": value("situs", "recall_bersitus"),
+            "disguiseDrop": max(value("penyamaran", f"turun_{way}") for way in ("angka", "spasi", "mirip")),
+            "otherSource": other,
+        }
+
+    return {
+        "commit": commit(repo),
+        "comments": counts["latih"]["bersih"],
+        "promotions": counts["latih"]["promo"],
+        "chat": {"ordinary": counts["jogja"]["bukan"], "promotions": counts["jogja"]["promo"]},
+        "light": model("baseline"),
+        "indobert": model("indobert"),
+        "sameStrictness": {"light": comma(light), "indobert": comma(bert), "gap": comma(gap)},
+    }
+
+
+EXPORTS = {"olist": olist, "ipm": ipm, "judol": judol}
+
 if __name__ == "__main__":
-    write("olist.json", olist(Path(sys.argv[1])))
-    write("ipm.json", ipm(Path(sys.argv[2])))
+    for arg in sys.argv[1:]:
+        name, path = arg.split("=", 1)
+        write(f"{name}.json", EXPORTS[name](Path(path)))

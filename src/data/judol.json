@@ -1,0 +1,80 @@
+{
+ "commit": "3269d74",
+ "comments": 8934,
+ "promotions": 2918,
+ "chat": {
+  "ordinary": 2656,
+  "promotions": 36
+ },
+ "light": {
+  "f1": {
+   "random": 0.961758,
+   "video": 0.94083,
+   "site": 0.669236
+  },
+  "precisionNewSites": 0.992917,
+  "recallSeen": 0.949289,
+  "recallNew": 0.439877,
+  "disguiseDrop": 36.264991,
+  "otherSource": [
+   {
+    "flagged": 4,
+    "caught": 2
+   },
+   {
+    "flagged": 6,
+    "caught": 2
+   },
+   {
+    "flagged": 3,
+    "caught": 2
+   },
+   {
+    "flagged": 4,
+    "caught": 2
+   },
+   {
+    "flagged": 3,
+    "caught": 2
+   }
+  ]
+ },
+ "indobert": {
+  "f1": {
+   "random": 0.966856,
+   "video": 0.965054,
+   "site": 0.92834
+  },
+  "precisionNewSites": 0.970285,
+  "recallSeen": 0.984249,
+  "recallNew": 0.873223,
+  "disguiseDrop": 8.966305,
+  "otherSource": [
+   {
+    "flagged": 65,
+    "caught": 11
+   },
+   {
+    "flagged": 4,
+    "caught": 4
+   },
+   {
+    "flagged": 311,
+    "caught": 29
+   },
+   {
+    "flagged": 131,
+    "caught": 15
+   },
+   {
+    "flagged": 46,
+    "caught": 25
+   }
+  ]
+ },
+ "sameStrictness": {
+  "light": 73.4,
+  "indobert": 88.5,
+  "gap": 15.1
+ }
+}

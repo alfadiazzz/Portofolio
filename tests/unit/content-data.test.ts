@@ -139,10 +139,10 @@ describe('content files', () => {
     for (const a of about) expect(typeof a.data.draft).toBe('boolean');
   });
 
-  it('data projects have findings, a live link and a case study body', () => {
+  it('data projects have findings, a live page or a notebook to open, and a case study body', () => {
     for (const p of projects.filter((p) => p.data.kind === 'data')) {
       expect(p.data.findings.length, p.file).toBeGreaterThanOrEqual(3);
-      expect(p.data.links.live, p.file).toMatch(/^https:\/\//);
+      expect(p.data.links.live ?? p.data.links.notebook, p.file).toMatch(/^https:\/\//);
       expect(p.body.length, p.file).toBeGreaterThan(400);
     }
   });
