@@ -3,12 +3,14 @@ import matter from 'gray-matter';
 import { describe, expect, it } from 'vitest';
 import olist from '../../src/data/olist.json';
 import ipm from '../../src/data/ipm.json';
+import judol from '../../src/data/judol.json';
 import { caseChart, formatNumber, regions, splitCharts, type ChartName } from '../../src/lib/case-charts';
 
 const read = (slug: string, locale: string) => matter(readFileSync(`src/content/projects/${slug}.${locale}.md`, 'utf8'));
 const CHARTS: Record<string, ChartName[]> = {
   'olist-ecommerce-analytics': ['olist-monthly', 'olist-repeat', 'olist-rating', 'olist-segments'],
   'eda-ipm-kemiskinan-ump': ['ipm-poverty', 'ipm-wage', 'ipm-trend'],
+  'deteksi-judol': ['judol-tests', 'judol-recall', 'judol-chat'],
 };
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 const province = (name: string) => ipm.provinces.find((p) => p.name === name)!;
@@ -139,5 +141,36 @@ describe.each(['id', 'en'] as const)('data case studies (%s)', (locale) => {
       `${num((last.realWage! / first.realWage! - 1) * 100)}%`,
     ];
     for (const fact of facts) expect(content, fact).toContain(fact);
+  });
+
+  it('gambling spam numbers match the exported data', () => {
+    const { content, data } = read('deteksi-judol', locale);
+    const { light, indobert, chat, sameStrictness } = judol;
+    const drop = (m: typeof light) => (m.recallSeen - m.recallNew) * 100;
+    const flagged = (m: typeof light) => m.otherSource.map((x) => x.flagged / chat.ordinary);
+    const mean = (values: number[]) => sum(values) / values.length;
+    const most = indobert.otherSource.reduce((a, b) => (b.flagged > a.flagged ? b : a));
+    expect(most.caught).toBe(Math.max(...indobert.otherSource.map((x) => x.caught)));
+    expect(light.otherSource.every((x) => x.caught === 2)).toBe(true);
+    // The verdicts follow the thresholds the text gives: 5 to 15 points is mixed, above 15 is names.
+    expect(drop(indobert)).toBeGreaterThan(5);
+    expect(drop(indobert)).toBeLessThan(15);
+    expect(drop(light)).toBeGreaterThan(15);
+    const facts = [
+      num(judol.comments),
+      num(judol.promotions),
+      num(chat.ordinary),
+      ...[light, indobert].flatMap((m) => [pct(m.f1.random, 1), pct(m.f1.site, 1), num(drop(m), 1), num(m.disguiseDrop, 1)]),
+      pct(mean(flagged(indobert)), 1),
+      pct(mean(flagged(light)), 2),
+      pct(Math.min(...flagged(indobert)), 2),
+      pct(Math.max(...flagged(indobert)), 1),
+      `${num(sameStrictness.gap, 1)} `,
+      `${num(sameStrictness.indobert, 1)}%`,
+      `${num(sameStrictness.light, 1)}%`,
+    ];
+    for (const fact of facts) expect(content, fact).toContain(fact);
+    const findings = JSON.stringify(data.findings);
+    for (const m of [light, indobert]) for (const v of [m.recallSeen, m.recallNew]) expect(findings).toContain(pct(v, 1));
   });
 });

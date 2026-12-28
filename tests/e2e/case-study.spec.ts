@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 const pages = [
   { slug: 'olist-ecommerce-analytics', charts: 4 },
   { slug: 'eda-ipm-kemiskinan-ump', charts: 3 },
+  { slug: 'deteksi-judol', charts: 3 },
 ];
 
 for (const { slug, charts } of pages) {

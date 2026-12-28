@@ -1,5 +1,6 @@
 import olist from '../data/olist.json';
 import ipm from '../data/ipm.json';
+import judol from '../data/judol.json';
 import type { Locale } from './i18n';
 
 /** A row of marks can carry a tooltip: first the name, then its value. */
@@ -49,6 +50,7 @@ const source = (repo: string, commit: string, file: string) => ({
   href: `https://github.com/alfadiazzz/${repo}/blob/${commit}/${file}`,
 });
 const olistSource = (file: string) => source('olist-ecommerce-analytics', olist.commit, `app/data/${file}.parquet`);
+const judolSource = (file: string) => source('deteksi-judol', judol.commit, file);
 const ipmSource = () => source('eda-ipm-kemiskinan-ump', ipm.commit, 'data/processed/panel.csv');
 
 function olistMonthly(l: Locale): CaseChart {
@@ -302,6 +304,110 @@ function ipmTrend(l: Locale): CaseChart {
   };
 }
 
+function judolTests(l: Locale): CaseChart {
+  const id = l === 'id';
+  const models = id ? (['Model ringan', 'IndoBERT'] as const) : (['Light model', 'IndoBERT'] as const);
+  const tests = (
+    [
+      ['random', 'Pembagian acak', 'Random split', 'cara uji yang biasa dipakai', 'the usual way to test'],
+      ['video', 'Video baru', 'New videos', 'video yang belum pernah dilihat', 'videos never seen in training'],
+      ['site', 'Situs baru', 'New sites', 'nama situs yang belum pernah dilihat', 'site names never seen in training'],
+    ] as const
+  ).map(([key, nameId, nameEn, hintId, hintEn]) => ({
+    name: id ? nameId : nameEn,
+    hint: id ? hintId : hintEn,
+    light: judol.light.f1[key],
+    bert: judol.indobert.f1[key],
+  }));
+  return {
+    kind: 'bars',
+    title: id ? 'Uji acak membuat kedua model tampak sama. Situs baru membongkar bedanya' : 'A random split makes the two models look equal. New sites tell them apart',
+    note: id ? 'Skor F1 untuk promosi, rata-rata dari 5 lipatan.' : 'F1 score for promotions, averaged over 5 folds.',
+    summary: `${id ? 'Diagram batang skor F1' : 'Bar chart of F1 scores'}: ${tests
+      .map((x) => `${x.name} ${models[0]} ${percent(x.light, l)}, ${models[1]} ${percent(x.bert, l)}`)
+      .join('; ')}.`,
+    source: judolSource('hasil/ringkasan.csv'),
+    legend: [models[0], models[1]],
+    rows: tests.map((x) => ({
+      name: x.name,
+      hint: x.hint,
+      bars: [
+        { size: x.light * 100, hot: false, value: percent(x.light, l) },
+        { size: x.bert * 100, hot: true, value: percent(x.bert, l) },
+      ],
+    })),
+    table: {
+      head: [id ? 'Ujian' : 'Test', ...models],
+      rows: tests.map((x) => [x.name, percent(x.light, l), percent(x.bert, l)]),
+    },
+  };
+}
+
+function judolRecall(l: Locale): CaseChart {
+  const id = l === 'id';
+  const head = id ? ['Situs pernah dilihat', 'Situs baru'] : ['Sites seen in training', 'New sites'];
+  const rows = [
+    { name: id ? 'Model ringan' : 'Light model', hint: 'TF-IDF + Logistic Regression', ...judol.light },
+    { name: 'IndoBERT', hint: id ? 'dilatih lanjut' : 'fine-tuned', ...judol.indobert },
+  ];
+  return {
+    kind: 'bars',
+    title: id ? 'Begitu nama situsnya baru, model ringan kehilangan lebih dari separuh tangkapannya' : 'Once the site name is new, the light model loses more than half of its catch',
+    note: id ? 'Bagian promosi bernama situs yang tertangkap.' : 'Share of promotions naming a site that were caught.',
+    summary: `${id ? 'Diagram batang promosi yang tertangkap' : 'Bar chart of promotions caught'}: ${rows
+      .map((r) => `${r.name} ${percent(r.recallSeen, l)} ${id ? 'pada situs yang pernah dilihat dan' : 'on seen sites and'} ${percent(r.recallNew, l)} ${id ? 'pada situs baru' : 'on new sites'}`)
+      .join('; ')}.`,
+    source: judolSource('hasil/ringkasan.csv'),
+    legend: [head[0]!, head[1]!],
+    rows: rows.map((r) => ({
+      name: r.name,
+      hint: r.hint,
+      bars: [
+        { size: r.recallSeen * 100, hot: false, value: percent(r.recallSeen, l) },
+        { size: r.recallNew * 100, hot: true, value: percent(r.recallNew, l) },
+      ],
+    })),
+    table: {
+      head: ['Model', ...head],
+      rows: rows.map((r) => [r.name, percent(r.recallSeen, l), percent(r.recallNew, l)]),
+    },
+  };
+}
+
+function judolChat(l: Locale): CaseChart {
+  const id = l === 'id';
+  const { ordinary, promotions } = judol.chat;
+  const head = id ? ['Obrolan biasa yang dituduh', 'Promosi yang tertangkap'] : ['Ordinary messages flagged', 'Promotions caught'];
+  const rows = judol.indobert.otherSource
+    .map((m) => ({ ...m, flaggedShare: m.flagged / ordinary, caughtShare: m.caught / promotions }))
+    .sort((a, b) => a.flagged - b.flagged)
+    .map((m, i) => ({ ...m, name: `IndoBERT ${i + 1}` }));
+  const of = id ? 'dari' : 'of';
+  return {
+    kind: 'bars',
+    title: id ? 'Lima model dengan pengaturan sama, hasilnya jauh berbeda di sumber lain' : 'Five models with the same settings behave very differently on another source',
+    note: id
+      ? `Diuji pada satu live chat: ${formatNumber(ordinary, l)} obrolan biasa dan ${promotions} promosi. Urut dari yang paling jarang menuduh.`
+      : `Tested on one live chat: ${formatNumber(ordinary, l)} ordinary messages and ${promotions} promotions. Sorted from the fewest false flags.`,
+    summary: `${id ? 'Diagram batang per model' : 'Bar chart by model'}: ${rows
+      .map((r) => `${r.name} ${id ? 'menuduh' : 'flagged'} ${percent(r.flaggedShare, l)}, ${id ? 'menangkap' : 'caught'} ${percent(r.caughtShare, l)}`)
+      .join('; ')}.`,
+    source: judolSource('hasil/prediksi'),
+    legend: [head[0]!, head[1]!],
+    rows: rows.map((r) => ({
+      name: r.name,
+      bars: [
+        { size: r.flaggedShare * 100, hot: false, value: percent(r.flaggedShare, l) },
+        { size: r.caughtShare * 100, hot: true, value: percent(r.caughtShare, l) },
+      ],
+    })),
+    table: {
+      head: ['Model', ...head],
+      rows: rows.map((r) => [r.name, `${r.flagged} ${of} ${formatNumber(ordinary, l)}`, `${r.caught} ${of} ${promotions}`]),
+    },
+  };
+}
+
 const CHARTS = {
   'olist-monthly': olistMonthly,
   'olist-repeat': olistRepeat,
@@ -310,6 +416,9 @@ const CHARTS = {
   'ipm-poverty': ipmPoverty,
   'ipm-wage': ipmWage,
   'ipm-trend': ipmTrend,
+  'judol-tests': judolTests,
+  'judol-recall': judolRecall,
+  'judol-chat': judolChat,
 } satisfies Record<string, (l: Locale) => CaseChart>;
 
 export type ChartName = keyof typeof CHARTS;
