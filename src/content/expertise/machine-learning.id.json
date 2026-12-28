@@ -3,12 +3,16 @@
   "locale": "id",
   "order": 4,
   "title": "Statistik & machine learning (dalam proses)",
-  "description": "Korelasi dan regresi linear sederhana untuk mencari provinsi yang menyimpang dari pola IPM dan kemiskinan. Machine learning masih saya pelajari.",
+  "description": "Melatih lanjut IndoBERT untuk mengenali komentar promosi judi online, lalu mengujinya pada nama situs yang belum pernah dilihat. Korelasi dan regresi linear sederhana untuk mencari provinsi yang menyimpang dari pola IPM dan kemiskinan. Machine learning masih saya pelajari.",
   "stack": [
     "Python",
-    "pandas"
+    "pandas",
+    "scikit-learn",
+    "PyTorch",
+    "IndoBERT"
   ],
   "projects": [
+    "deteksi-judol",
     "eda-ipm-kemiskinan-ump"
   ],
   "draft": false
