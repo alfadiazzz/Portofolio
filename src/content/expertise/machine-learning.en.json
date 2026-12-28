@@ -3,7 +3,7 @@
   "locale": "en",
   "order": 4,
   "title": "Statistics & machine learning (in progress)",
-  "description": "Fine-tuning IndoBERT to spot online gambling spam in comments, then testing it on site names it had never seen. Correlation and simple linear regression to find provinces that deviate from the pattern between human development and poverty. I'm still learning machine learning.",
+  "description": "Fine-tuning IndoBERT to spot online gambling spam in comments, then testing it on site names it had never seen. Logistic regression to warn of chili price spikes, tested once on 2025-2026 prices. Correlation and simple linear regression to find provinces that deviate from the pattern between human development and poverty. I'm still learning machine learning.",
   "stack": [
     "Python",
     "pandas",
@@ -13,6 +13,7 @@
   ],
   "projects": [
     "deteksi-judol",
+    "peringatan-harga-cabai",
     "eda-ipm-kemiskinan-ump"
   ],
   "draft": false

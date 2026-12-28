@@ -346,6 +346,7 @@
 .case-body th,
 .case-body td {
   padding: 0.4rem 0.75rem;
+  overflow-wrap: normal; /* keep "96,7%" whole on phones; the table scrolls instead */
   border: 1px solid var(--line);
   text-align: left;
 }

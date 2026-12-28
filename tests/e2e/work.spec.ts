@@ -30,7 +30,7 @@ test('all cards are visible without JavaScript', async ({ browser }) => {
 test('web pill hides the data cards; all restores', async ({ page }) => {
   await page.goto('/');
   const data = page.locator('#work [data-project-card][data-kind="data"]');
-  expect(await data.count()).toBe(4);
+  expect(await data.count()).toBe(5);
   const pill = page.locator('#work [data-filter="web"]');
   await pill.scrollIntoViewIfNeeded(); // client:visible hydrates on scroll
   await expect(async () => {
