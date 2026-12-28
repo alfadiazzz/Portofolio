@@ -13,6 +13,7 @@ import {
   trailDecayForDt,
   type PortraitGL,
 } from './portrait-gl';
+import { createAura } from './aura';
 import type { HeroImage } from './assets';
 
 export interface SwitchLabels {
@@ -68,6 +69,7 @@ export default function RibbonReveal({
   const photoImg = useRef<HTMLImageElement>(null);
   const altImg = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const auraRef = useRef<HTMLCanvasElement>(null);
 
   const pointerMoveRef = useRef<(clientX: number, clientY: number, pointerType: string) => void>(() => {});
   const pointerLeaveRef = useRef<() => void>(() => {});
@@ -98,7 +100,8 @@ export default function RibbonReveal({
     const pImg = photoImg.current;
     const aImg = altImg.current;
     const html = document.documentElement;
-    if (!el || !canvas || !pImg || !aImg) return;
+    const auraCanvas = auraRef.current;
+    if (!el || !canvas || !auraCanvas || !pImg || !aImg) return;
 
     // Decided once at initial hydration: only perform the load burn if the head script opened on `alt`
     // and `alt` is already decoded (never burn away an image that wasn't on screen yet).
@@ -129,8 +132,11 @@ export default function RibbonReveal({
     const onExternalToggle = () => toggleRef.current();
     toggleBtn?.addEventListener('click', onExternalToggle);
 
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const aura = createAura(auraCanvas, aImg, { still, maxDpr: mobile ? 1.5 : 2 });
+
     // Reduced motion: no load burn, no trail, no mobile ribbon loop; button/click swaps cleanly.
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (still) {
       currentFace = 'photo';
       setFaceAttr('photo');
       syncToggleUi('photo');
@@ -143,10 +149,12 @@ export default function RibbonReveal({
         currentFace = currentFace === 'photo' ? 'alt' : 'photo';
         setFaceAttr(currentFace);
         syncToggleUi(currentFace);
+        aura.set(currentFace === 'alt');
       };
       pointerMoveRef.current = () => {};
       pointerLeaveRef.current = () => {};
       return () => {
+        aura.dispose();
         toggleBtn?.removeEventListener('click', onExternalToggle);
         el.removeAttribute('data-face');
         toggleRef.current = () => {};
@@ -160,6 +168,7 @@ export default function RibbonReveal({
       setFaceAttr('photo');
       setState('static');
       return () => {
+        aura.dispose();
         toggleBtn?.removeEventListener('click', onExternalToggle);
         el.removeAttribute('data-face');
       };
@@ -478,6 +487,7 @@ export default function RibbonReveal({
       prevMobilePt = null;
       if (mobile) mobilePhase = 'rest';
       syncToggleUi(nextFace);
+      aura.set(nextFace === 'alt');
       el.setAttribute('data-burning', '');
       setPhaseAttr('burn');
       if (!el.hasAttribute('data-active')) {
@@ -489,6 +499,7 @@ export default function RibbonReveal({
 
     // ---- visibility & off-screen pause -----------------------------------------------------
     const pause = () => {
+      aura.pause(true);
       if (!started) return;
       if (rafId) {
         cancelAnimationFrame(rafId);
@@ -501,7 +512,9 @@ export default function RibbonReveal({
       setState('paused');
     };
     const resume = () => {
-      if (!started || isPaused()) return;
+      if (isPaused()) return;
+      aura.pause(false);
+      if (!started) return;
       setState('running');
       if (!readyDone) return;
       if (progress !== target || trailHoldSec > 0 || (mobile && mobilePhase === 'wander')) {
@@ -614,6 +627,7 @@ export default function RibbonReveal({
 
     return () => {
       cancelled = true;
+      aura.dispose();
       introMo?.disconnect();
       io.disconnect();
       ro.disconnect();
@@ -662,6 +676,7 @@ export default function RibbonReveal({
       onPointerLeave={onPointerLeave}
       onClick={onPortraitClick}
     >
+      <canvas ref={auraRef} className="ribbon-aura" aria-hidden="true" />
       <picture
         data-photo-dark={photoLight ? JSON.stringify({ src: photo.src, sources: photo.sources }) : undefined}
         data-photo-light={photoLight ? JSON.stringify({ src: photoLight.src, sources: photoLight.sources }) : undefined}
