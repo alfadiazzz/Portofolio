@@ -30,6 +30,8 @@ const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 /** Letter in the envelope: rises once the flap is out of the way, drops back before it closes. */
 const LETTER_OUT = `transform 0.4s ${EASE} 0.28s, opacity 0.12s ease`;
 const LETTER_IN = `transform 0.3s ${EASE}, opacity 0.12s ease`;
+/** Envelope pose changes (closed ↔ open). Turned off while the letter is out. */
+const ENVELOPE_T = `transform 0.75s ${EASE}, filter 0.6s ease, z-index 0s linear 0.3s`;
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]):not([tabindex="-1"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -246,6 +248,52 @@ export function initHandReach(section: HTMLElement): () => void {
     gsap.set(letter, { clearProps: 'transform,transformOrigin' });
   };
 
+  // ---- FLIP between the letter in the envelope and the centred dialog ----
+  type Box = { cx: number; cy: number; w: number; h: number; rot: number };
+  /** Centre, untransformed size and on-screen rotation of the letter as laid out now (rotation from the envelope). */
+  const boxOf = (): Box => {
+    const r = letter.getBoundingClientRect();
+    const m = new DOMMatrix(letter.parentElement === envelope && envelope.dataset.envelopeState !== 'letter-out' ? getComputedStyle(envelope).transform : 'none');
+    const k = Math.hypot(m.a, m.b) || 1;
+    const own = new DOMMatrix(getComputedStyle(letter).transform);
+    return {
+      cx: r.left + r.width / 2,
+      cy: r.top + r.height / 2,
+      w: letter.offsetWidth * k * Math.hypot(own.a, own.b),
+      h: letter.offsetHeight * k * Math.hypot(own.c, own.d),
+      rot: (Math.atan2(m.b, m.a) * 180) / Math.PI,
+    };
+  };
+  /** Transform that draws the letter laid out as `to` where `from` is. */
+  const flipFrom = (from: Box, to: Box) => ({
+    x: from.cx - to.cx,
+    y: from.cy - to.cy,
+    scaleX: from.w / to.w,
+    scaleY: from.h / to.h,
+    rotation: from.rot - to.rot,
+    transformOrigin: '50% 50%',
+  });
+  const FLIP_TO = { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0 };
+  // While the letter is scaled its 100vmax backdrop shadow would scale too and dim only part of the page, so a
+  // plain layer of the same colour fades the page instead, and the shadow keeps only its soft edges.
+  const DIM = 'rgba(4, 6, 10, 0.78)';
+  let activeDim: HTMLElement | null = null;
+  const addDim = (opacity: number) => {
+    activeDim?.remove(); // left over from a FLIP that was cut short
+    const dim = (activeDim = document.createElement('div'));
+    dim.setAttribute('aria-hidden', 'true');
+    Object.assign(dim.style, { position: 'fixed', inset: '0', zIndex: '999', background: DIM, pointerEvents: 'none', opacity: String(opacity) });
+    envelope.insertBefore(dim, letter);
+    letter.style.boxShadow = '0 30px 80px rgba(0, 0, 0, 0.6), 0 0 40px rgba(214, 255, 63, 0.12)';
+    return dim;
+  };
+  const endFlip = (dim: HTMLElement) => {
+    gsap.set(letter, { clearProps: 'transform,transformOrigin' });
+    letter.style.boxShadow = '';
+    dim.remove();
+    if (activeDim === dim) activeDim = null;
+  };
+
   async function openLetter() {
     if (isOut || opening) return;
     if (busy) interrupt(); // re-opening while the letter is still going back in
@@ -284,28 +332,23 @@ export function initHandReach(section: HTMLElement): () => void {
     letter.style.transition = 'none';
     await tween(gsap.to(letter, { yPercent: -95, duration: 0.4, ease: 'power2.out' }));
     if (my !== seq) return;
-    const first = letter.getBoundingClientRect();
+    const first = boxOf();
     gsap.set(letter, { clearProps: 'transform' });
     spinState.ry = spinState.y = 0;
     applySpin();
+    // The envelope must drop its pose transform/filter at once: while either is still transitioning it is the
+    // containing block of the `position: fixed` letter, which then lands off centre and jumps.
+    envelope.style.transition = 'none';
     setEnv('letter-out');
     isOut = true;
     setDialog(true);
     firstField()?.focus({ preventScroll: true });
-    const last = letter.getBoundingClientRect();
-    await tween(
-      gsap.fromTo(
-        letter,
-        {
-          x: first.left - last.left,
-          y: first.top - last.top,
-          scaleX: first.width / last.width,
-          scaleY: first.height / last.height,
-          transformOrigin: '0 0',
-        },
-        { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.7, ease: 'power3.inOut', clearProps: 'transform,transformOrigin' },
-      ),
-    );
+    const dim = addDim(0);
+    await Promise.all([
+      tween(gsap.fromTo(letter, flipFrom(first, boxOf()), { ...FLIP_TO, duration: 0.7, ease: 'power3.inOut' })),
+      tween(gsap.to(dim, { opacity: 1, duration: 0.45, ease: 'power1.out' })),
+    ]);
+    endFlip(dim);
     if (my === seq) busy = false;
   }
 
@@ -356,23 +399,30 @@ export function initHandReach(section: HTMLElement): () => void {
     }
     gsap.killTweensOf(letter);
     letter.style.transition = 'none';
-    const first = letter.getBoundingClientRect();
+    // Shrink while still `letter-out` (fixed, upright, page dimmed), towards where the letter sits in the
+    // envelope; only then hand it back to the envelope, so it never tilts or jumps on the way.
+    const first = boxOf();
     setEnv('flap-open');
-    const last = letter.getBoundingClientRect();
-    await tween(
-      gsap.fromTo(
-        letter,
-        {
-          x: first.left - last.left,
-          y: first.top - last.top,
-          scaleX: first.width / last.width,
-          scaleY: first.height / last.height,
-          transformOrigin: '0 0',
-        },
-        { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.6, ease: 'power3.inOut', clearProps: 'transform,transformOrigin' },
+    const target = boxOf();
+    setEnv('letter-out');
+    const dim = addDim(1);
+    await Promise.all([
+      tween(
+        gsap.fromTo(
+          letter,
+          { ...FLIP_TO, transformOrigin: '50% 50%' },
+          { ...flipFrom(target, first), duration: 0.6, ease: 'power3.inOut' },
+        ),
       ),
-    );
-    if (my !== seq) return;
+      tween(gsap.to(dim, { opacity: 0, duration: 0.5, ease: 'power1.in' })),
+    ]);
+    if (my !== seq) {
+      endFlip(dim);
+      return;
+    }
+    setEnv('flap-open');
+    endFlip(dim);
+    envelope.style.transition = ENVELOPE_T;
     await shut(my);
   }
 
@@ -463,7 +513,7 @@ export function initHandReach(section: HTMLElement): () => void {
   const transitions: [HTMLElement | null, string][] = [
     [arm, `transform 0.75s ${EASE}`],
     [front, `opacity 0.6s ${EASE}`],
-    [envelope, `transform 0.75s ${EASE}, filter 0.6s ease, z-index 0s linear 0.3s`],
+    [envelope, ENVELOPE_T],
     [letter, LETTER_OUT],
   ];
   for (const [el, t] of transitions) if (el) el.style.transition = t;

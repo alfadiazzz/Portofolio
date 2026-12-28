@@ -72,6 +72,42 @@ test('Send message opens the hand first, then the letter; Escape puts it back an
   await expect(btn).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('the letter grows straight to the centre: no off-centre frame, no jump', async ({ page }) => {
+  await page.setViewportSize({ width: 1512, height: 860 });
+  await page.goto('/en/');
+  await toContact(page);
+  await expect(page.locator(section)).toHaveAttribute('data-state', 'open');
+  await page.waitForTimeout(600);
+  // sample every frame from the click until the letter has settled
+  const samples = page.evaluate(
+    () =>
+      new Promise<{ dx: number; out: boolean }[]>((done) => {
+        const l = document.querySelector<HTMLElement>('[data-letter]')!;
+        const env = document.querySelector<HTMLElement>('[data-envelope]')!;
+        const mid = document.documentElement.clientWidth / 2;
+        const got: { dx: number; out: boolean }[] = [];
+        const t0 = performance.now();
+        const tick = () => {
+          const r = l.getBoundingClientRect();
+          got.push({ dx: r.left + r.width / 2 - mid, out: env.dataset.envelopeState === 'letter-out' });
+          if (performance.now() - t0 < 3500) requestAnimationFrame(tick);
+          else done(got);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+  await page.locator(send).click();
+  const got = await samples;
+  const out = got.filter((g) => g.out);
+  expect(out.length).toBeGreaterThan(10);
+  for (const g of out) expect(Math.abs(g.dx)).toBeLessThan(24);
+  // (a few px of slack: the viewport may or may not count a classic scrollbar)
+  expect(Math.abs(out[out.length - 1].dx)).toBeLessThan(10);
+  const box = await page.locator('#contact-letter').boundingBox();
+  const vh = await page.evaluate(() => innerHeight);
+  expect(Math.abs(box!.y + box!.height / 2 - vh / 2)).toBeLessThan(10);
+});
+
 test('the close button and the dimmed backdrop both close the letter', async ({ page }) => {
   await page.goto('/en/');
   await toContact(page);
