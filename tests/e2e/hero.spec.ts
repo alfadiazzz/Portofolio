@@ -36,6 +36,10 @@ for (const path of ['/', '/en/']) {
       await page.waitForTimeout(300);
       const sw = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(sw).toBeLessThanOrEqual(360);
+      // the aura is wider than the screen but never makes the page scroll sideways
+      await page.locator('[data-hero-toggle]').click();
+      await expect(page.locator('.ribbon-aura')).toHaveAttribute('data-aura', 'on');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 
       // h1 itself stays within the viewport
       const box = await h1.boundingBox();
@@ -243,6 +247,19 @@ test.describe('ribbon reveal on desktop (1440x900)', () => {
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-hero-photo]')!).opacity)).toBe('1');
   });
 
+  test('the aura rises behind the alt portrait and closes with it', async ({ page }) => {
+    await page.goto('/en/');
+    await waitPhase(page, 'idle', 5000);
+    const aura = page.locator('.ribbon-aura');
+    await expect(aura).toBeHidden();
+    const toggle = page.locator('[data-hero-toggle]');
+    await toggle.click();
+    await expect(aura).toHaveAttribute('data-aura', 'on');
+    await expect(aura).toBeVisible();
+    await toggle.click();
+    await expect(aura).not.toHaveAttribute('data-aura', 'on');
+  });
+
   test('pauses while the tab is hidden or the hero is off-screen', async ({ page }) => {
     await page.goto('/en/');
     await waitPhase(page, 'idle', 5000);
@@ -256,6 +273,15 @@ test.describe('ribbon reveal on desktop (1440x900)', () => {
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('ribbon stays static, photo visible, toggle swaps instantly without burn', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __draws: number };
+      w.__draws = 0;
+      const draw = WebGL2RenderingContext.prototype.drawArrays;
+      WebGL2RenderingContext.prototype.drawArrays = function (...args) {
+        w.__draws++;
+        return draw.apply(this, args);
+      };
+    });
     await page.goto('/');
     await expect(page.locator('[data-hero-photo]')).toBeVisible();
     await page.waitForFunction(() => !document.querySelector('astro-island[ssr]:not([client="visible"])'));
@@ -268,6 +294,17 @@ test.describe('reduced motion', () => {
       getComputedStyle(document.querySelector('.ribbon-canvas')!).visibility,
     ]);
     expect(op).toEqual(['1', '0', 'hidden']);
+
+    // the aura is a still picture here
+    await page.locator('[data-hero-toggle]').click();
+    const aura = page.locator('.ribbon-aura');
+    await expect(aura).toHaveAttribute('data-aura', 'on');
+    const draws = () => page.evaluate(() => (window as unknown as { __draws: number }).__draws);
+    await page.waitForTimeout(200);
+    const before = await draws();
+    expect(before).toBeGreaterThan(0);
+    await page.waitForTimeout(400);
+    expect(await draws()).toBe(before);
   });
 });
 

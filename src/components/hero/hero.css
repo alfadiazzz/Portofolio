@@ -134,6 +134,20 @@ html.hero-alt .ribbon-alt-full {
 html.hero-alt [data-hero-photo] {
   filter: none;
 }
+/* The rising digits behind the alternate portrait (aura.ts). Wider than the frame: size and offsets
+   follow AURA_W / AURA_H / AURA_X / AURA_Y in aura-gl.ts. */
+.ribbon-aura {
+  position: absolute;
+  left: -40%;
+  top: -25.6%;
+  width: 180%;
+  height: 125.6%;
+  pointer-events: none;
+  visibility: hidden;
+}
+.ribbon-aura[data-aura='on'] {
+  visibility: visible;
+}
 /* The WebGL FBM burn and cursor-trail cutout are rendered here when active. */
 .ribbon-canvas {
   pointer-events: none;
@@ -226,6 +240,14 @@ html:not(.js) .ribbon-toggle {
   letter-spacing: 0.01em;
   line-height: 1.15;
   color: var(--muted);
+}
+
+/* On a phone the portrait sits under the text: keep the digits off the bullets and the button. */
+@media (max-width: 767px) {
+  .ribbon-aura {
+    -webkit-mask-image: linear-gradient(transparent 7%, #000 24%);
+    mask-image: linear-gradient(transparent 7%, #000 24%);
+  }
 }
 
 @media (min-width: 768px) {

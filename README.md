@@ -210,6 +210,11 @@ pustaka 3D.
 - **Tombol "Mode aura / Foto asli"** di kanan atas hero, atau klik langsung di potret, membakar
   seluruh potret ke foto yang lain. Labelnya dari `src/i18n/strings.ts` (`hero.showAlt`,
   `hero.showPhoto`, `hero.switchSub`), dan tombolnya memakai `aria-pressed`.
+- **Aura angka** (`src/components/hero/aura.ts`, `aura-gl.ts`): selama "Mode aura" menyala, angka dan
+  simbol menguap dari siluet `alt.png` di belakang potret, dengan warna sendiri untuk tema gelap dan
+  terang. Bentuknya dihitung dari alpha gambar, jadi ikut berubah kalau `alt.png` diganti. Kodenya
+  baru dimuat saat tombol pertama kali ditekan, berhenti saat hero di luar layar, dan menjadi satu
+  gambar diam kalau gerakan dikurangi. Tanpa WebGL2 potretnya tampil tanpa aura.
 - **HP (< 768 px)**: tidak ada jejak kursor. Sebagai gantinya pita bergerak sendiri mengikuti path
   `RIBBON_MOBILE` di `src/components/hero/ribbon-paths.ts`, pertama 0,5 detik setelah siap lalu
   setiap 2 detik istirahat. Resolusi kanvas dibatasi 1,5x (desktop 2x).
@@ -287,7 +292,7 @@ menggantinya, timpa file berikut, tanpa mengubah kode:
 - `public/hero/photo.png`: foto utama (tema gelap).
 - `public/hero/photo-light.png`: foto utama untuk tema terang. Saat tema diganti, sumber foto
   ditukar (`src/lib/hero-photo.ts`) dan teksturnya diunggah ulang ke WebGL.
-- `public/hero/alt.png`: versi lain dari foto yang sama (misalnya versi "aura"/krom), yang muncul
+- `public/hero/alt.png`: versi lain dari foto yang sama (sekarang: jas almamater), yang muncul
   lewat efek bakar, jejak kursor, pita di HP, dan tombol "Mode aura".
 
 Syarat:
