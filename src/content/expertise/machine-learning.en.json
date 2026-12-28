@@ -3,12 +3,16 @@
   "locale": "en",
   "order": 4,
   "title": "Statistics & machine learning (in progress)",
-  "description": "Correlation and simple linear regression to find provinces that deviate from the pattern between human development and poverty. I'm still learning machine learning.",
+  "description": "Fine-tuning IndoBERT to spot online gambling spam in comments, then testing it on site names it had never seen. Correlation and simple linear regression to find provinces that deviate from the pattern between human development and poverty. I'm still learning machine learning.",
   "stack": [
     "Python",
-    "pandas"
+    "pandas",
+    "scikit-learn",
+    "PyTorch",
+    "IndoBERT"
   ],
   "projects": [
+    "deteksi-judol",
     "eda-ipm-kemiskinan-ump"
   ],
   "draft": false

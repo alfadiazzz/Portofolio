@@ -3,14 +3,18 @@
   "locale": "id",
   "order": 5,
   "title": "Web development (Laravel & React)",
-  "description": "Aplikasi Laravel: PinjamLab untuk peminjaman lab (dengan React), LogikaKu untuk belajar logika, Aplikasi Kasir untuk toko, dan Perpustakaan (proyek kelompok).",
+  "description": "Aplikasi Laravel: Sillo untuk toko parfum (dengan React dan beranda 3D), Tani 99 untuk kasir dan stok toko tani (dengan aplikasi Flutter), PinjamLab untuk peminjaman lab (dengan React), LogikaKu untuk belajar logika, Aplikasi Kasir untuk toko, dan Perpustakaan (proyek kelompok).",
   "stack": [
     "Laravel",
     "PHP",
     "React",
-    "Tailwind CSS"
+    "Tailwind CSS",
+    "Three.js",
+    "Flutter"
   ],
   "projects": [
+    "sillo",
+    "tani-99",
     "pinjamlab",
     "logikaku",
     "aplikasi-kasir",

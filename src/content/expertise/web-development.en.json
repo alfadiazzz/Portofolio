@@ -3,14 +3,18 @@
   "locale": "en",
   "order": 5,
   "title": "Web development (Laravel & React)",
-  "description": "Laravel apps: PinjamLab for lab bookings (with React), LogikaKu for learning logic, Aplikasi Kasir for shops, and Perpustakaan (a group project).",
+  "description": "Laravel apps: Sillo for a perfume shop (with React and a 3D home page), Tani 99 for checkout and stock at farm shops (with Flutter apps), PinjamLab for lab bookings (with React), LogikaKu for learning logic, Aplikasi Kasir for shops, and Perpustakaan (a group project).",
   "stack": [
     "Laravel",
     "PHP",
     "React",
-    "Tailwind CSS"
+    "Tailwind CSS",
+    "Three.js",
+    "Flutter"
   ],
   "projects": [
+    "sillo",
+    "tani-99",
     "pinjamlab",
     "logikaku",
     "aplikasi-kasir",

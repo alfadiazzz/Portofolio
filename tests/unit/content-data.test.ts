@@ -134,6 +134,13 @@ describe('content files', () => {
     }
   });
 
+  it('every data and web project is linked from an expertise entry', () => {
+    for (const locale of ['id', 'en']) {
+      const linked = new Set(expertise.filter((e) => e.locale === locale).flatMap((e) => e.data.projects));
+      for (const p of projects.filter((p) => p.locale === locale && p.data.kind !== 'other')) expect([...linked], p.file).toContain(p.slug);
+    }
+  });
+
   it('about main exists and has a draft flag', () => {
     expect(slugsOf(about, 'id')).toEqual(['main']);
     for (const a of about) expect(typeof a.data.draft).toBe('boolean');
