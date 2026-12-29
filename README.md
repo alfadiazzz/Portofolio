@@ -21,6 +21,7 @@ struktur proyeknya. Silakan pelajari kodenya, tapi ganti isi, foto, dan nama den
 - [Keputusan pembangun yang perlu dikonfirmasi](#keputusan-pembangun-yang-perlu-dikonfirmasi)
 - [Kontak dan tautan sosial](#kontak-dan-tautan-sosial)
 - [Deploy ke Vercel](#deploy-ke-vercel)
+- [Statistik pengunjung](#statistik-pengunjung)
 
 ## Stack
 
@@ -380,3 +381,14 @@ yang masih `draft: true`.
 
 `vercel.json` mengatur trailing slash (`/en/`, `/projects/slug/`) agar sama dengan build Astro,
 header keamanan dasar, dan cache panjang untuk aset `/_astro/`.
+
+## Statistik pengunjung
+
+Setiap halaman memuat [Vercel Web Analytics](https://vercel.com/docs/analytics) lewat
+`src/layouts/BaseLayout.astro`, tanpa cookie. Aktifkan sekali di dasbor Vercel: buka proyek ini,
+pilih **Analytics**, klik **Enable**, lalu deploy ulang. Panel **Pages** menunjukkan proyek yang
+paling sering dibuka (`/projects/...` untuk Indonesia, `/en/projects/...` untuk Inggris).
+
+Di luar Vercel (lokal) skripnya tidak ada, jadi kunjungan tidak dihitung; pesan "Failed to load
+script" di konsol browser itu wajar. Paket Hobby mencakup 50.000 kunjungan halaman per bulan
+dengan data satu bulan terakhir.

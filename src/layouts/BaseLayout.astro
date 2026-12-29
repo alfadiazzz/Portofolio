@@ -5,6 +5,7 @@ import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/700.css';
 import '../styles/global.css';
+import Analytics from '@vercel/analytics/astro';
 import type { SectionId } from '../lib/content';
 import { t } from '../lib/i18n';
 import PillNav from '../components/shell/PillNav';
@@ -223,6 +224,8 @@ const introPhotoPreload = intro
       {chrome && <Footer locale={locale} />}
     </div>
     {chrome && <BottomBar client:load sections={sections} locale={locale} base={navBase} />}
+    {/* Visitor statistics: counted only where Vercel Web Analytics is enabled for the project. */}
+    <Analytics />
     <script>
       import { initReveal } from '../lib/reveal';
       import { initSmoothScroll } from '../lib/smooth-scroll';
