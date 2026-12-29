@@ -1,7 +1,7 @@
 """Export the numbers behind the data case studies to src/data/*.json.
 
 Usage (needs pandas and pyarrow), with a clone of each repository; only the ones named are exported:
-  python scripts/case-study-data.py olist=<olist-ecommerce-analytics> ipm=<eda-ipm-kemiskinan-ump> judol=<deteksi-judol>
+  python scripts/case-study-data.py olist=<olist-ecommerce-analytics> olist-explorer=<olist-ecommerce-analytics> ipm=<eda-ipm-kemiskinan-ump> judol=<deteksi-judol>
 """
 import json
 import re
@@ -63,6 +63,47 @@ def olist(repo: Path) -> dict:
             {"name": s.segment, "customers": int(s.customers), "revenue": round(s.revenue, 2)}
             for s in read("rfm_segments").itertuples()
         ],
+    }
+
+
+def olist_explorer(repo: Path) -> dict:
+    """The same exports per year, for the filters on the Olist page. Every view keeps its 8 largest rows."""
+    read = lambda name: pd.read_parquet(repo / f"app/data/{name}.parquet")
+    kpis, delivery = (read(name).set_index("year") for name in ("kpis", "delivery_summary"))
+    ratings = read("delivery_vs_rating")
+    tables = {"category": read("sales_by_category"), "state": read("sales_by_state").rename(columns={"customer_state": "state"})}
+
+    def top(key: str, year: str, metric: str) -> list:
+        rows = tables[key][tables[key].year == year].nlargest(8, metric)
+        return [{"name": r[key], "revenue": round(r.revenue, 2), "orders": int(r.orders)} for _, r in rows.iterrows()]
+
+    return {
+        "commit": commit(repo),
+        "monthly": [
+            {"month": str(m.month)[:7], "orders": int(m.orders), "revenue": round(m.revenue, 2)}
+            for m in read("sales_monthly").itertuples()
+        ],
+        "years": {
+            year: {
+                "revenue": round(float(kpis.loc[year].revenue), 2),
+                "orders": int(kpis.loc[year].orders),
+                "repeatRate": round(float(kpis.loc[year].repeat_rate), 6),
+                "rating": round(float(kpis.loc[year].avg_rating), 4),
+                "lateRate": round(float(delivery.loc[year].late_rate), 6),
+                "ratings": [
+                    {"orders": int(r.orders), "rating": round(r.avg_rating, 4)}
+                    for r in ratings[ratings.year == year].sort_values("bucket_order").itertuples()
+                ],
+                **{
+                    key: {
+                        "count": int((table.year == year).sum()),
+                        **{metric: top(key, year, metric) for metric in ("revenue", "orders")},
+                    }
+                    for key, table in tables.items()
+                },
+            }
+            for year in ("All", "2017", "2018")
+        },
     }
 
 
@@ -145,7 +186,7 @@ def judol(repo: Path) -> dict:
     }
 
 
-EXPORTS = {"olist": olist, "ipm": ipm, "judol": judol}
+EXPORTS = {"olist": olist, "olist-explorer": olist_explorer, "ipm": ipm, "judol": judol}
 
 if __name__ == "__main__":
     for arg in sys.argv[1:]:

@@ -5,6 +5,9 @@ import { projectSrcset } from '../../lib/project-image';
 import { projectLinks } from '../../lib/project-links';
 import { splitCharts } from '../../lib/case-charts';
 import CaseChart from './CaseChart.astro';
+import OlistExplorer from './OlistExplorer';
+import './case-chart.css';
+import './olist-explorer.css';
 import './work.css';
 
 export interface Props {
@@ -72,6 +75,8 @@ const links = projectLinks(d.links, locale);
       </>
     )
   }
+
+  {d.slug === 'olist-ecommerce-analytics' && <OlistExplorer client:visible locale={locale} />}
 
   <div class="case-body">
     {

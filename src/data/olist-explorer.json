@@ -1,0 +1,716 @@
+{
+ "commit": "8aef1fe",
+ "monthly": [
+  {
+   "month": "2017-01",
+   "orders": 750,
+   "revenue": 111798.36
+  },
+  {
+   "month": "2017-02",
+   "orders": 1653,
+   "revenue": 234223.4
+  },
+  {
+   "month": "2017-03",
+   "orders": 2546,
+   "revenue": 359198.85
+  },
+  {
+   "month": "2017-04",
+   "orders": 2303,
+   "revenue": 340669.68
+  },
+  {
+   "month": "2017-05",
+   "orders": 3546,
+   "revenue": 489338.25
+  },
+  {
+   "month": "2017-06",
+   "orders": 3135,
+   "revenue": 421923.37
+  },
+  {
+   "month": "2017-07",
+   "orders": 3872,
+   "revenue": 481604.52
+  },
+  {
+   "month": "2017-08",
+   "orders": 4193,
+   "revenue": 554699.7
+  },
+  {
+   "month": "2017-09",
+   "orders": 4150,
+   "revenue": 607399.67
+  },
+  {
+   "month": "2017-10",
+   "orders": 4478,
+   "revenue": 648247.65
+  },
+  {
+   "month": "2017-11",
+   "orders": 7289,
+   "revenue": 987765.37
+  },
+  {
+   "month": "2017-12",
+   "orders": 5513,
+   "revenue": 726033.19
+  },
+  {
+   "month": "2018-01",
+   "orders": 7069,
+   "revenue": 924645.0
+  },
+  {
+   "month": "2018-02",
+   "orders": 6555,
+   "revenue": 826437.13
+  },
+  {
+   "month": "2018-03",
+   "orders": 7003,
+   "revenue": 953356.25
+  },
+  {
+   "month": "2018-04",
+   "orders": 6798,
+   "revenue": 973534.09
+  },
+  {
+   "month": "2018-05",
+   "orders": 6749,
+   "revenue": 977544.69
+  },
+  {
+   "month": "2018-06",
+   "orders": 6099,
+   "revenue": 856077.86
+  },
+  {
+   "month": "2018-07",
+   "orders": 6159,
+   "revenue": 867953.46
+  },
+  {
+   "month": "2018-08",
+   "orders": 6351,
+   "revenue": 838576.64
+  }
+ ],
+ "years": {
+  "All": {
+   "revenue": 13181027.13,
+   "orders": 96211,
+   "repeatRate": 0.029956,
+   "rating": 4.1566,
+   "lateRate": 0.067888,
+   "ratings": [
+    {
+     "orders": 89672,
+     "rating": 4.2914
+    },
+    {
+     "orders": 1869,
+     "rating": 3.2907
+    },
+    {
+     "orders": 1802,
+     "rating": 2.1055
+    },
+    {
+     "orders": 1478,
+     "rating": 1.6715
+    },
+    {
+     "orders": 1382,
+     "rating": 1.7269
+    }
+   ],
+   "category": {
+    "count": 72,
+    "revenue": [
+     {
+      "name": "health_beauty",
+      "revenue": 1229557.5,
+      "orders": 8610
+     },
+     {
+      "name": "watches_gifts",
+      "revenue": 1163465.91,
+      "orders": 5491
+     },
+     {
+      "name": "bed_bath_table",
+      "revenue": 1022955.77,
+      "orders": 9267
+     },
+     {
+      "name": "sports_leisure",
+      "revenue": 952840.4,
+      "orders": 7513
+     },
+     {
+      "name": "computers_accessories",
+      "revenue": 888055.59,
+      "orders": 6518
+     },
+     {
+      "name": "furniture_decor",
+      "revenue": 706237.17,
+      "orders": 6258
+     },
+     {
+      "name": "housewares",
+      "revenue": 614341.62,
+      "orders": 5734
+     },
+     {
+      "name": "cool_stuff",
+      "revenue": 609158.0,
+      "orders": 3552
+     }
+    ],
+    "orders": [
+     {
+      "name": "bed_bath_table",
+      "revenue": 1022955.77,
+      "orders": 9267
+     },
+     {
+      "name": "health_beauty",
+      "revenue": 1229557.5,
+      "orders": 8610
+     },
+     {
+      "name": "sports_leisure",
+      "revenue": 952840.4,
+      "orders": 7513
+     },
+     {
+      "name": "computers_accessories",
+      "revenue": 888055.59,
+      "orders": 6518
+     },
+     {
+      "name": "furniture_decor",
+      "revenue": 706237.17,
+      "orders": 6258
+     },
+     {
+      "name": "housewares",
+      "revenue": 614341.62,
+      "orders": 5734
+     },
+     {
+      "name": "watches_gifts",
+      "revenue": 1163465.91,
+      "orders": 5491
+     },
+     {
+      "name": "telephony",
+      "revenue": 309631.94,
+      "orders": 4086
+     }
+    ]
+   },
+   "state": {
+    "count": 27,
+    "revenue": [
+     {
+      "name": "SP",
+      "revenue": 5055587.13,
+      "orders": 40406
+     },
+     {
+      "name": "RJ",
+      "revenue": 1751433.85,
+      "orders": 12310
+     },
+     {
+      "name": "MG",
+      "revenue": 1548206.88,
+      "orders": 11319
+     },
+     {
+      "name": "RS",
+      "revenue": 726373.92,
+      "orders": 5328
+     },
+     {
+      "name": "PR",
+      "revenue": 664048.0,
+      "orders": 4903
+     },
+     {
+      "name": "SC",
+      "revenue": 504774.07,
+      "orders": 3537
+     },
+     {
+      "name": "BA",
+      "revenue": 493339.26,
+      "orders": 3253
+     },
+     {
+      "name": "DF",
+      "revenue": 295454.64,
+      "orders": 2074
+     }
+    ],
+    "orders": [
+     {
+      "name": "SP",
+      "revenue": 5055587.13,
+      "orders": 40406
+     },
+     {
+      "name": "RJ",
+      "revenue": 1751433.85,
+      "orders": 12310
+     },
+     {
+      "name": "MG",
+      "revenue": 1548206.88,
+      "orders": 11319
+     },
+     {
+      "name": "RS",
+      "revenue": 726373.92,
+      "orders": 5328
+     },
+     {
+      "name": "PR",
+      "revenue": 664048.0,
+      "orders": 4903
+     },
+     {
+      "name": "SC",
+      "revenue": 504774.07,
+      "orders": 3537
+     },
+     {
+      "name": "BA",
+      "revenue": 493339.26,
+      "orders": 3253
+     },
+     {
+      "name": "DF",
+      "revenue": 295454.64,
+      "orders": 2074
+     }
+    ]
+   }
+  },
+  "2017": {
+   "revenue": 5962902.01,
+   "orders": 43428,
+   "repeatRate": 0.027767,
+   "rating": 4.1743,
+   "lateRate": 0.056487,
+   "ratings": [
+    {
+     "orders": 40973,
+     "rating": 4.283
+    },
+    {
+     "orders": 703,
+     "rating": 3.2518
+    },
+    {
+     "orders": 656,
+     "rating": 2.2204
+    },
+    {
+     "orders": 552,
+     "rating": 1.7519
+    },
+    {
+     "orders": 542,
+     "rating": 1.7732
+    }
+   ],
+   "category": {
+    "count": 72,
+    "revenue": [
+     {
+      "name": "bed_bath_table",
+      "revenue": 490596.92,
+      "orders": 4423
+     },
+     {
+      "name": "watches_gifts",
+      "revenue": 475610.71,
+      "orders": 2073
+     },
+     {
+      "name": "health_beauty",
+      "revenue": 473833.0,
+      "orders": 3305
+     },
+     {
+      "name": "sports_leisure",
+      "revenue": 435674.14,
+      "orders": 3540
+     },
+     {
+      "name": "computers_accessories",
+      "revenue": 391786.29,
+      "orders": 2546
+     },
+     {
+      "name": "cool_stuff",
+      "revenue": 381414.3,
+      "orders": 2161
+     },
+     {
+      "name": "furniture_decor",
+      "revenue": 324587.6,
+      "orders": 3111
+     },
+     {
+      "name": "toys",
+      "revenue": 299056.71,
+      "orders": 2404
+     }
+    ],
+    "orders": [
+     {
+      "name": "bed_bath_table",
+      "revenue": 490596.92,
+      "orders": 4423
+     },
+     {
+      "name": "sports_leisure",
+      "revenue": 435674.14,
+      "orders": 3540
+     },
+     {
+      "name": "health_beauty",
+      "revenue": 473833.0,
+      "orders": 3305
+     },
+     {
+      "name": "furniture_decor",
+      "revenue": 324587.6,
+      "orders": 3111
+     },
+     {
+      "name": "computers_accessories",
+      "revenue": 391786.29,
+      "orders": 2546
+     },
+     {
+      "name": "toys",
+      "revenue": 299056.71,
+      "orders": 2404
+     },
+     {
+      "name": "housewares",
+      "revenue": 222518.16,
+      "orders": 2383
+     },
+     {
+      "name": "cool_stuff",
+      "revenue": 381414.3,
+      "orders": 2161
+     }
+    ]
+   },
+   "state": {
+    "count": 27,
+    "revenue": [
+     {
+      "name": "SP",
+      "revenue": 2136258.96,
+      "orders": 17071
+     },
+     {
+      "name": "RJ",
+      "revenue": 876499.71,
+      "orders": 5968
+     },
+     {
+      "name": "MG",
+      "revenue": 708034.68,
+      "orders": 5240
+     },
+     {
+      "name": "RS",
+      "revenue": 350792.78,
+      "orders": 2591
+     },
+     {
+      "name": "PR",
+      "revenue": 287424.81,
+      "orders": 2192
+     },
+     {
+      "name": "BA",
+      "revenue": 227453.44,
+      "orders": 1527
+     },
+     {
+      "name": "SC",
+      "revenue": 223249.33,
+      "orders": 1653
+     },
+     {
+      "name": "GO",
+      "revenue": 133801.01,
+      "orders": 917
+     }
+    ],
+    "orders": [
+     {
+      "name": "SP",
+      "revenue": 2136258.96,
+      "orders": 17071
+     },
+     {
+      "name": "RJ",
+      "revenue": 876499.71,
+      "orders": 5968
+     },
+     {
+      "name": "MG",
+      "revenue": 708034.68,
+      "orders": 5240
+     },
+     {
+      "name": "RS",
+      "revenue": 350792.78,
+      "orders": 2591
+     },
+     {
+      "name": "PR",
+      "revenue": 287424.81,
+      "orders": 2192
+     },
+     {
+      "name": "SC",
+      "revenue": 223249.33,
+      "orders": 1653
+     },
+     {
+      "name": "BA",
+      "revenue": 227453.44,
+      "orders": 1527
+     },
+     {
+      "name": "ES",
+      "revenue": 115752.57,
+      "orders": 945
+     }
+    ]
+   }
+  },
+  "2018": {
+   "revenue": 7218125.12,
+   "orders": 52783,
+   "repeatRate": 0.021042,
+   "rating": 4.142,
+   "lateRate": 0.077269,
+   "ratings": [
+    {
+     "orders": 48699,
+     "rating": 4.2984
+    },
+    {
+     "orders": 1166,
+     "rating": 3.314
+    },
+    {
+     "orders": 1146,
+     "rating": 2.0404
+    },
+    {
+     "orders": 926,
+     "rating": 1.6239
+    },
+    {
+     "orders": 840,
+     "rating": 1.6975
+    }
+   ],
+   "category": {
+    "count": 71,
+    "revenue": [
+     {
+      "name": "health_beauty",
+      "revenue": 755724.5,
+      "orders": 5305
+     },
+     {
+      "name": "watches_gifts",
+      "revenue": 687855.2,
+      "orders": 3418
+     },
+     {
+      "name": "bed_bath_table",
+      "revenue": 532358.85,
+      "orders": 4844
+     },
+     {
+      "name": "sports_leisure",
+      "revenue": 517166.26,
+      "orders": 3973
+     },
+     {
+      "name": "computers_accessories",
+      "revenue": 496269.3,
+      "orders": 3972
+     },
+     {
+      "name": "housewares",
+      "revenue": 391823.46,
+      "orders": 3351
+     },
+     {
+      "name": "furniture_decor",
+      "revenue": 381649.57,
+      "orders": 3147
+     },
+     {
+      "name": "auto",
+      "revenue": 343288.3,
+      "orders": 2419
+     }
+    ],
+    "orders": [
+     {
+      "name": "health_beauty",
+      "revenue": 755724.5,
+      "orders": 5305
+     },
+     {
+      "name": "bed_bath_table",
+      "revenue": 532358.85,
+      "orders": 4844
+     },
+     {
+      "name": "sports_leisure",
+      "revenue": 517166.26,
+      "orders": 3973
+     },
+     {
+      "name": "computers_accessories",
+      "revenue": 496269.3,
+      "orders": 3972
+     },
+     {
+      "name": "watches_gifts",
+      "revenue": 687855.2,
+      "orders": 3418
+     },
+     {
+      "name": "housewares",
+      "revenue": 391823.46,
+      "orders": 3351
+     },
+     {
+      "name": "furniture_decor",
+      "revenue": 381649.57,
+      "orders": 3147
+     },
+     {
+      "name": "auto",
+      "revenue": 343288.3,
+      "orders": 2419
+     }
+    ]
+   },
+   "state": {
+    "count": 27,
+    "revenue": [
+     {
+      "name": "SP",
+      "revenue": 2919328.17,
+      "orders": 23335
+     },
+     {
+      "name": "RJ",
+      "revenue": 874934.14,
+      "orders": 6342
+     },
+     {
+      "name": "MG",
+      "revenue": 840172.2,
+      "orders": 6079
+     },
+     {
+      "name": "PR",
+      "revenue": 376623.19,
+      "orders": 2711
+     },
+     {
+      "name": "RS",
+      "revenue": 375581.14,
+      "orders": 2737
+     },
+     {
+      "name": "SC",
+      "revenue": 281524.74,
+      "orders": 1884
+     },
+     {
+      "name": "BA",
+      "revenue": 265885.82,
+      "orders": 1726
+     },
+     {
+      "name": "DF",
+      "revenue": 164284.94,
+      "orders": 1193
+     }
+    ],
+    "orders": [
+     {
+      "name": "SP",
+      "revenue": 2919328.17,
+      "orders": 23335
+     },
+     {
+      "name": "RJ",
+      "revenue": 874934.14,
+      "orders": 6342
+     },
+     {
+      "name": "MG",
+      "revenue": 840172.2,
+      "orders": 6079
+     },
+     {
+      "name": "RS",
+      "revenue": 375581.14,
+      "orders": 2737
+     },
+     {
+      "name": "PR",
+      "revenue": 376623.19,
+      "orders": 2711
+     },
+     {
+      "name": "SC",
+      "revenue": 281524.74,
+      "orders": 1884
+     },
+     {
+      "name": "BA",
+      "revenue": 265885.82,
+      "orders": 1726
+     },
+     {
+      "name": "DF",
+      "revenue": 164284.94,
+      "orders": 1193
+     }
+    ]
+   }
+  }
+ }
+}
