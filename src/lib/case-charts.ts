@@ -1,7 +1,10 @@
 import olist from '../data/olist.json';
 import ipm from '../data/ipm.json';
 import judol from '../data/judol.json';
+import { formatNumber, percent } from './format';
 import type { Locale } from './i18n';
+
+export { formatNumber };
 
 /** A row of marks can carry a tooltip: first the name, then its value. */
 export type Tip = [name: string, value: string];
@@ -37,10 +40,6 @@ export type CaseChart = Base &
     | { kind: 'line'; xTicks: Tick[]; yTicks: Tick[]; yName: string; paths: { d: string; dashed: boolean }[]; marks: Mark[] }
   );
 
-export function formatNumber(v: number, locale: Locale, digits = 0): string {
-  return v.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
-}
-const percent = (v: number, locale: Locale, digits = 1) => `${formatNumber(v * 100, locale, digits)}%`;
 const times = (v: number, locale: Locale) => `${formatNumber(v, locale, 1)}×`;
 /** Position of `v` between `min` and `max`, in percent of the plot. */
 const place = (v: number, min: number, max: number) => ((v - min) / (max - min)) * 100;
