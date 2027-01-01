@@ -61,11 +61,16 @@
   color: var(--fg);
 }
 
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.4rem;
+}
 .hero-cta {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  margin-top: 1.4rem;
   padding: 0.55rem 1rem;
   border: 1px solid var(--fg);
   border-radius: 999px;

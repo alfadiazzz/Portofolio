@@ -17,6 +17,29 @@
 .about-copy p {
   margin: 0 0 1.25rem;
 }
+.about-cv {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--fg);
+  border-radius: 999px;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  text-decoration: none;
+  color: var(--fg);
+  transition: background 0.2s, color 0.2s;
+}
+.about-cv:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-cv {
+    transition: none;
+  }
+}
 
 /* Lanyard */
 .lanyard {

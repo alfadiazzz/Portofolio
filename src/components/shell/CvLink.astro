@@ -1,0 +1,17 @@
+---
+import { t, type Locale } from '../../lib/i18n';
+import cv from '../../data/cv.json';
+
+export interface Props {
+  locale: Locale;
+  class?: string;
+}
+const { locale, class: className } = Astro.props;
+---
+
+<a class={className} href={`/cv/${cv[locale].file}`} download aria-label={t(locale, 'cv.downloadAria')} data-cv>
+  <span>{t(locale, 'cv.download')}</span>
+  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+    <path d="M12 4v11M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+</a>

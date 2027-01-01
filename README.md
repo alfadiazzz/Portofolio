@@ -19,6 +19,7 @@ struktur proyeknya. Silakan pelajari kodenya, tapi ganti isi, foto, dan nama den
 - [Bagian yang muncul otomatis saat datanya ada](#bagian-yang-muncul-otomatis-saat-datanya-ada)
 - [Draf yang perlu ditinjau](#draf-yang-perlu-ditinjau)
 - [Keputusan pembangun yang perlu dikonfirmasi](#keputusan-pembangun-yang-perlu-dikonfirmasi)
+- [Memperbarui CV](#memperbarui-cv)
 - [Kontak dan tautan sosial](#kontak-dan-tautan-sosial)
 - [Deploy ke Vercel](#deploy-ke-vercel)
 - [Statistik pengunjung](#statistik-pengunjung)
@@ -349,6 +350,14 @@ yang masih `draft: true`.
 - **Kata-kata `role`** di setiap proyek (`src/content/projects/*.md`), misalnya "Analisis, SQL,
   dan dasbor" atau "Proyek kelompok": pastikan sesuai peranmu yang sebenarnya.
 - Monogram ikon untuk teknologi tanpa logo di `simple-icons` (Excel, Power BI, SQL, Tableau, VS Code) di bagian Stack.
+
+## Memperbarui CV
+
+CV satu halaman (ID dan EN) ada di `public/cv/`, ditautkan dari hero dan bagian Tentang.
+Isinya di `src/data/cv.json`; kontak diambil dari `src/config.ts`, tautan proyek dari
+`src/content/projects/`. Setelah mengubah isinya, jalankan `npm run cv` lalu commit PDF-nya.
+Skrip ini gagal kalau isinya lebih dari satu halaman. Kalau angka di studi kasus berubah,
+sesuaikan juga `cv.json`.
 
 ## Kontak dan tautan sosial
 
