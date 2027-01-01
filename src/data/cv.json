@@ -1,0 +1,184 @@
+{
+  "id": {
+    "file": "CV-Muhammad-Syahrial-Alfadiaz-ID.pdf",
+    "title": "CV Muhammad Syahrial Alfadiaz",
+    "headline": "Mahasiswa Pendidikan Teknologi Informasi · Analisis data dengan SQL dan Python",
+    "location": "Malang, Indonesia",
+    "profile": "Mahasiswa Fakultas Ilmu Komputer Universitas Brawijaya angkatan 2025 yang mencari magang atau pekerjaan di bidang data. Sudah menyelesaikan lima proyek data dari data mentah sampai dasbor, laporan, atau demo, dengan metode dan keterbatasan yang ditulis terbuka. Juga membangun aplikasi web dengan Laravel dan React.",
+    "sections": {
+      "profile": "Profil",
+      "projects": "Proyek data",
+      "web": "Proyek web",
+      "education": "Pendidikan",
+      "experience": "Kepanitiaan",
+      "skills": "Keahlian",
+      "certificates": "Sertifikat dan pelatihan"
+    },
+    "projects": [
+      {
+        "slug": "olist-ecommerce-analytics",
+        "title": "Olist E-Commerce Analytics",
+        "stack": "SQL, DuckDB, Python, Streamlit, Plotly",
+        "links": [["Dasbor", "live"], ["Repo", "repo"]],
+        "bullets": [
+          "Menganalisis 96,2 ribu pesanan terkirim dari marketplace Brasil dengan sepuluh query SQL (CTE, window function, kohort, segmentasi RFM).",
+          "Menemukan bahwa hanya 3,0% pelanggan memesan lagi, dan rating rata-rata turun dari 4,29 ke sekitar 1,7 saat pesanan terlambat 8 hari atau lebih.",
+          "Menyajikan hasilnya dalam dasbor interaktif dan empat rekomendasi bisnis, dengan 25 tes otomatis."
+        ]
+      },
+      {
+        "slug": "eda-ipm-kemiskinan-ump",
+        "title": "IPM, Kemiskinan, dan UMP 34 Provinsi",
+        "stack": "Python, pandas, Plotly, Streamlit",
+        "links": [["Dasbor", "live"], ["Repo", "repo"]],
+        "bullets": [
+          "Membersihkan dan menggabungkan tabel BPS 2015 sampai 2024 menjadi satu panel provinsi dan tahun.",
+          "Menemukan bahwa IPM tinggi sejalan dengan kemiskinan rendah (r = −0,68), tetapi tidak dengan UMP relatif terhadap garis kemiskinan (r = −0,07)."
+        ]
+      },
+      {
+        "slug": "deteksi-judol",
+        "title": "Deteksi Komentar Promosi Judi Online",
+        "stack": "Python, PyTorch, IndoBERT, scikit-learn",
+        "links": [["Repo", "repo"]],
+        "bullets": [
+          "Melatih lanjut IndoBERT pada 8.934 komentar YouTube dan mengujinya pada nama situs yang belum pernah dilihat: 87,3% promosi tertangkap, dibanding 44,0% untuk model ringan (TF-IDF dan regresi logistik)."
+        ]
+      },
+      {
+        "slug": "peringatan-harga-cabai",
+        "title": "Peringatan Harga Cabai Jawa Timur",
+        "stack": "Python, scikit-learn, pandas",
+        "links": [["Demo", "live"], ["Repo", "repo"]],
+        "bullets": [
+          "Menguji model regresi logistik satu kali pada harga 2025-2026 yang tidak dipakai melatih, lalu melaporkan apa adanya bahwa model belum terbukti lebih baik daripada aturan sederhana."
+        ]
+      },
+      {
+        "slug": "gempa",
+        "title": "Gempa: 56% Energi dalam Satu Gempa",
+        "stack": "USGS API, TypeScript, WebGL",
+        "links": [["Cerita", "live"], ["Repo", "repo"]],
+        "bullets": [
+          "Membuat cerita data interaktif tentang 215 gempa besar di Indonesia dan sekitarnya sejak 1970. Gempa Aceh 2004 menyumbang sekitar 56% energinya."
+        ]
+      }
+    ],
+    "web": [
+      { "slug": "tani-99", "title": "Tani 99", "text": "Kasir, stok, dan toko online untuk usaha toko tani keluarga (Laravel, Flutter), dengan 608 tes otomatis di server." },
+      { "slug": "sillo", "title": "Sillo", "text": "Toko decant parfum dengan stok per botol (Laravel, React, Three.js), dengan 220 tes otomatis. Belum dibuka." }
+    ],
+    "education": {
+      "title": "Universitas Brawijaya",
+      "text": "Pendidikan Teknologi Informasi, Fakultas Ilmu Komputer",
+      "date": "2025 – sekarang"
+    },
+    "experience": {
+      "title": "Staf Acara, Filkom League 2026",
+      "text": "Fakultas Ilmu Komputer, Universitas Brawijaya",
+      "date": "16 – 31 Mei 2026"
+    },
+    "skills": [
+      ["Data", "SQL, DuckDB, Python, pandas, Jupyter"],
+      ["Visualisasi", "Streamlit, Plotly, matplotlib"],
+      ["Machine learning (masih dipelajari)", "scikit-learn, PyTorch, IndoBERT"],
+      ["Web dan alat", "Laravel, PHP, React, MySQL, Git, GitHub Actions, pytest"]
+    ],
+    "certificates": [
+      { "slug": "dicoding-dasar-data-science", "text": "Belajar Dasar Data Science, Dicoding Academy", "date": "Jan 2026" },
+      { "slug": "idea-ai-generative-ai", "text": "Generative Artificial Intelligence, IDEA-AI, Australia", "date": "Des 2025" },
+      { "slug": "data-science-mini-bootcamp-2025", "text": "Data Science Mini Bootcamp 2025 (peserta), BCC FILKOM UB", "date": "Okt 2025" }
+    ]
+  },
+  "en": {
+    "file": "CV-Muhammad-Syahrial-Alfadiaz-EN.pdf",
+    "title": "Muhammad Syahrial Alfadiaz CV",
+    "headline": "Information Technology Education student · Data analysis with SQL and Python",
+    "location": "Malang, Indonesia",
+    "profile": "Student at the Faculty of Computer Science, Universitas Brawijaya (started 2025), looking for an internship or job in data. Completed five data projects, from raw data to a dashboard, report or demo, with methods and limitations written up openly. Also builds web apps with Laravel and React.",
+    "sections": {
+      "profile": "Profile",
+      "projects": "Data projects",
+      "web": "Web projects",
+      "education": "Education",
+      "experience": "Event committee",
+      "skills": "Skills",
+      "certificates": "Certificates and training"
+    },
+    "projects": [
+      {
+        "slug": "olist-ecommerce-analytics",
+        "title": "Olist E-Commerce Analytics",
+        "stack": "SQL, DuckDB, Python, Streamlit, Plotly",
+        "links": [["Dashboard", "live"], ["Repo", "repo"]],
+        "bullets": [
+          "Analyzed 96.2K delivered orders from a Brazilian marketplace with ten SQL queries (CTEs, window functions, cohorts, RFM segmentation).",
+          "Found that only 3.0% of customers ordered again, and that the average rating fell from 4.29 to about 1.7 when an order was 8 or more days late.",
+          "Presented the results in an interactive dashboard and four business recommendations, backed by 25 automated tests."
+        ]
+      },
+      {
+        "slug": "eda-ipm-kemiskinan-ump",
+        "title": "HDI, Poverty and Minimum Wage across 34 Provinces",
+        "stack": "Python, pandas, Plotly, Streamlit",
+        "links": [["Dashboard", "live"], ["Repo", "repo"]],
+        "bullets": [
+          "Cleaned and merged 2015 to 2024 tables from Statistics Indonesia (BPS) into one panel of provinces and years.",
+          "Found that a high HDI goes with low poverty (r = −0.68) but not with a higher minimum wage relative to the poverty line (r = −0.07)."
+        ]
+      },
+      {
+        "slug": "deteksi-judol",
+        "title": "Online Gambling Spam Detection",
+        "stack": "Python, PyTorch, IndoBERT, scikit-learn",
+        "links": [["Repo", "repo"]],
+        "bullets": [
+          "Fine-tuned IndoBERT on 8,934 Indonesian YouTube comments and tested it on site names it had never seen: it caught 87.3% of promotions, against 44.0% for a light model (TF-IDF and logistic regression)."
+        ]
+      },
+      {
+        "slug": "peringatan-harga-cabai",
+        "title": "Chili Price Warnings in East Java",
+        "stack": "Python, scikit-learn, pandas",
+        "links": [["Demo", "live"], ["Repo", "repo"]],
+        "bullets": [
+          "Tested a logistic regression model once on held-out 2025-2026 prices, and reported plainly that it is not yet proven better than a simple rule."
+        ]
+      },
+      {
+        "slug": "gempa",
+        "title": "Quake: 56% of the Energy in One Earthquake",
+        "stack": "USGS API, TypeScript, WebGL",
+        "links": [["Story", "live"], ["Repo", "repo"]],
+        "bullets": [
+          "Built an interactive data story about 215 major earthquakes in and around Indonesia since 1970. The 2004 Aceh earthquake accounts for about 56% of their energy."
+        ]
+      }
+    ],
+    "web": [
+      { "slug": "tani-99", "title": "Tani 99", "text": "Point of sale, stock and online shop for a family farm-supply business (Laravel, Flutter), with 608 automated server tests." },
+      { "slug": "sillo", "title": "Sillo", "text": "Perfume decant shop with stock tracked per bottle (Laravel, React, Three.js), with 220 automated tests. Not launched yet." }
+    ],
+    "education": {
+      "title": "Universitas Brawijaya",
+      "text": "Information Technology Education, Faculty of Computer Science",
+      "date": "2025 – present"
+    },
+    "experience": {
+      "title": "Event Staff, Filkom League 2026",
+      "text": "Faculty of Computer Science, Universitas Brawijaya",
+      "date": "16 – 31 May 2026"
+    },
+    "skills": [
+      ["Data", "SQL, DuckDB, Python, pandas, Jupyter"],
+      ["Visualization", "Streamlit, Plotly, matplotlib"],
+      ["Machine learning (still learning)", "scikit-learn, PyTorch, IndoBERT"],
+      ["Web and tools", "Laravel, PHP, React, MySQL, Git, GitHub Actions, pytest"]
+    ],
+    "certificates": [
+      { "slug": "dicoding-dasar-data-science", "text": "Data Science Fundamentals (Belajar Dasar Data Science), Dicoding Academy", "date": "Jan 2026" },
+      { "slug": "idea-ai-generative-ai", "text": "Generative Artificial Intelligence, IDEA-AI, Australia", "date": "Dec 2025" },
+      { "slug": "data-science-mini-bootcamp-2025", "text": "Data Science Mini Bootcamp 2025 (participant), BCC FILKOM UB", "date": "Oct 2025" }
+    ]
+  }
+}

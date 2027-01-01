@@ -2,6 +2,7 @@
 import { t, type Locale } from '../../lib/i18n';
 import { heroImage } from './assets';
 import RibbonReveal from './RibbonReveal';
+import CvLink from '../shell/CvLink.astro';
 import './hero.css';
 
 export interface Props {
@@ -70,16 +71,19 @@ const name = ['SYAHRIAL', 'ALFADIAZ'];
         ))
       }
     </ul>
-    {
-      hasWork && (
-        <a class="hero-cta" href="#work" data-enter style="--i: 4">
-          <span>{t(locale, 'hero.cta')}</span>
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
-            <path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </a>
-      )
-    }
+    <div class="hero-actions" data-enter style="--i: 4">
+      {
+        hasWork && (
+          <a class="hero-cta" href="#work">
+            <span>{t(locale, 'hero.cta')}</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+              <path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+        )
+      }
+      <CvLink locale={locale} class="hero-cta" />
+    </div>
   </div>
   <div class="hero-visual">
     <RibbonReveal
